@@ -1,0 +1,48 @@
+services:
+  website:
+    image: ${FORTITUDE_WEBSITE_IMAGE:-fortitude-website:latest}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PORT: "8080"
+      RUST_LOG: "warn"
+      TOKIO_WORKER_THREADS: "2"
+    networks:
+      - traefik
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      update_config:
+        order: stop-first
+        parallelism: 1
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+        reservations:
+          memory: 64M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.constraint-label=traefik"
+        - "traefik.docker.network=traefik"
+        - "traefik.http.routers.fortitude-website-http.entrypoints=http"
+        - "traefik.http.routers.fortitude-website-http.rule=Host(`${FORTITUDE_HOST:-fortitude.grexie.com}`)"
+        - "traefik.http.routers.fortitude-website-http.middlewares=fortitude-https-redirect"
+        - "traefik.http.routers.fortitude-website-http.service=fortitude-website"
+        - "traefik.http.middlewares.fortitude-https-redirect.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.fortitude-https-redirect.redirectscheme.permanent=true"
+        - "traefik.http.routers.fortitude-website-https.entrypoints=https"
+        - "traefik.http.routers.fortitude-website-https.rule=Host(`${FORTITUDE_HOST:-fortitude.grexie.com}`)"
+        - "traefik.http.routers.fortitude-website-https.service=fortitude-website"
+        - "traefik.http.routers.fortitude-website-https.tls=true"
+        - "traefik.http.routers.fortitude-website-https.tls.certresolver=le"
+        - "traefik.http.services.fortitude-website.loadbalancer.server.port=8080"
+
+networks:
+  traefik:
+    external: true
