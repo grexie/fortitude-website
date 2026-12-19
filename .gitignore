@@ -1,0 +1,5 @@
+/target
+/dist
+*.solid
+Cargo.lock
+.DS_Store

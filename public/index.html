@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fortitude (FORT) — Quantum-Resistant, Privacy-Preserving Solid Chain</title>
+  <meta name="description" content="Work in Progress: Fortitude (FORT) is an ultra-fast, low-gas, post-quantum, privacy-preserving smart contract network built on the deterministic integer-only Solid runtime." />
+  <meta property="og:title" content="Fortitude (FORT) — Private by default. Quantum-resistant by design." />
+  <meta property="og:description" content="Work in Progress: Deterministic integer-only smart contracts, NIST ML-DSA & ML-KEM-768 privacy, unlinkable shielded transactions, and 250ms–500ms parallel slots." />
+  <meta property="og:url" content="https://fortitude.grexie.com" />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Work in Progress Top Ribbon -->
+  <div class="wip-ribbon" role="status" aria-live="polite">
+    <div class="container wip-ribbon-inner">
+      <span class="wip-dot" aria-hidden="true"></span>
+      <span><strong>Work in Progress</strong> — Fortitude is in active pre-mainnet R&amp;D and not yet audited. Follow development on <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+    </div>
+  </div>
+
+  <!-- Sticky Frosted-Glass Apple Nav -->
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span>Fortitude</span>
+        <span class="wip-pill">WIP</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#principles">Principles</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#lab">Interactive Lab</a>
+        <a href="#crypto">Post-Quantum</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#roadmap">Roadmap</a>
+        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section id="top" class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <span class="hero-dot"></span>
+        <span>Work in Progress · NIST FIPS 203/204/205 · Built on Solid</span>
+      </div>
+      <h1>Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
+      <p class="hero-sub">
+        Fortitude (<code>FORT</code>) is an open-source, deterministic integer-only smart contract network built on <a href="https://solid.grexie.com" target="_blank" rel="noopener">Solid</a>—combining unlinkable shielded balances, anonymous contract invocations, NIST post-quantum cryptography, and 250ms–500ms parallel slots.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">View Open-Source Repo</a>
+        <a class="btn btn-secondary" href="#lab">Try Privacy Lab</a>
+        <a class="btn btn-secondary" href="https://github.com/grexie/fortitude/blob/main/FORTITUDE.md" target="_blank" rel="noopener">Read Technical Brief</a>
+      </div>
+
+      <div class="hero-terminal" aria-label="Fortitude CLI preview">
+        <div class="win-chrome">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <span>fort — post-quantum shielded wallet &amp; PoA validator</span>
+          <span class="chrome-tag">WIP · devnet</span>
+        </div>
+        <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (spend key + ML-KEM-768 viewing key)</span>
+<span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
+<span class="tok-ok">✓ Payment Display ID: fort1q8x9... (never published on-chain)</span>
+
+<span class="tok-dim"># 2. Send an unlinkable shielded FORT transfer (hides sender, recipient &amp; amount)</span>
+<span class="tok-cmd">fort shielded-send</span> <span class="tok-arg">--wallet alice.wallet.json --to-address bob.pub.json --leaf-index 0 --amount 1250000</span>
+<span class="tok-ok">✓ Fresh ML-KEM-768 stealth note + ephemeral ML-DSA-65 proof accepted</span>
+
+<span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (zero address exposure)</span>
+<span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 0104686974732a00000000000000</span>
+<span class="tok-ok">✓ Finalized in 300ms PoA slot · anonymous caller-tag · bit-for-bit deterministic</span></pre>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric">
+          <div class="metric-val">0 floats</div>
+          <div class="metric-label">Strict integer-only Wasm gate</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val">250–500ms</div>
+          <div class="metric-label">Sub-second parallel block slots</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val">ML-DSA + ML-KEM</div>
+          <div class="metric-label">NIST FIPS 203 / 204 / 205 native</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val">Zero link</div>
+          <div class="metric-label">Stealth notes &amp; anonymous calls</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Principles -->
+  <section id="principles" class="section section-subtle">
+    <div class="container">
+      <div class="section-head centered">
+        <div class="eyebrow">Design Principles</div>
+        <h2>Five hard constraints.<br />Zero compromises.</h2>
+        <p>Every layer of Fortitude—from the Wasmtime validation gate to the shielded note tree—is engineered from first principles for determinism, post-quantum longevity, and true user privacy.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-icon">01</div>
+          <h3>Integer-Only Determinism</h3>
+          <p><code>solid-core</code> Chain Mode rejects every <code>f32.*</code> and <code>f64.*</code> opcode, float type, SIMD/relaxed-SIMD instruction, and unbounded memory at deploy time. Every validator produces bit-for-bit identical state roots and fuel counts across all CPU architectures.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">02</div>
+          <h3>Post-Quantum First</h3>
+          <p>Classical <code>secp256k1</code> and <code>ed25519</code> are replaced end-to-end with NIST-standardized <strong>ML-DSA-65/87</strong> (FIPS 204), <strong>SLH-DSA</strong> (FIPS 205), <strong>ML-KEM-768</strong> (FIPS 203), and <strong>SHA3-256 / BLAKE3</strong>.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">03</div>
+          <h3>Unlinkable Privacy</h3>
+          <p>Balances live in shielded note commitments. A transaction to one user shares zero identifiers, zero public addresses, zero reused signing keys, and identical ciphertext sizes with a transaction to another user.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">04</div>
+          <h3>Anonymous Contracts</h3>
+          <p>Smart contracts never learn a user's persistent <code>fort1...</code> address. Instead, <code>solid:chain-ctx</code> supplies a fresh one-time or contract-scoped <code>caller-tag</code> plus a hiding <code>attached-value-commitment</code> and atomic <code>emit-shielded-output</code>.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">05</div>
+          <h3>Parallel Zero-JIT Speed</h3>
+          <p>Validated contracts precompile once to <code>.cwasm</code> and execute concurrently across pooled Wasmtime slots in conflict-free waves, with parallel host signature pre-verification and witness-separated blocks.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">06</div>
+          <h3>Low-Gas Local Fee Markets</h3>
+          <p>Native transfers skip the Wasm VM entirely. EIP-1559-style congestion pricing is tracked per hot contract strictly in <code>u128</code> integer arithmetic so one busy dApp cannot spike fees for unrelated users.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy Architecture (Apple Dark Band) -->
+  <section id="privacy" class="section section-dark">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Post-Quantum Privacy Architecture</div>
+        <h2>What happens on Fortitude<br />stays between you and your counterparty.</h2>
+        <p>Traditional blockchains broadcast your balance, your counterparties, and every contract you touch forever. Fortitude eliminates transaction graph correlation using quantum-safe hash and lattice primitives.</p>
+      </div>
+
+      <div class="bento">
+        <div class="bento-card span-7">
+          <div>
+            <div class="bento-tag">Shielded Note Pool · Depth-32 SHA3-256 Tree</div>
+            <h3>Private balances &amp; unlinkable spends.</h3>
+            <p>Funds exist as hiding SHA3-256 note commitments <code>cm = H(value || stealth_pk || asset || blinding)</code>. Spending publishes only an unlinkable nullifier <code>nf = H(spend_key || cm)</code> against a historical <code>note_root</code> anchor—preventing double-spends without ever revealing which note was spent.</p>
+          </div>
+          <div class="pill-list">
+            <span class="pill">note_root</span>
+            <span class="pill">nullifier_root</span>
+            <span class="pill">u128 Conservation</span>
+            <span class="pill">Zero Public Balances</span>
+          </div>
+        </div>
+
+        <div class="bento-card span-5">
+          <div>
+            <div class="bento-tag">Zero Recipient Correlation</div>
+            <h3>One-time ML-KEM-768 stealth notes.</h3>
+            <p>Every output performs a fresh FIPS 203 ML-KEM-768 encapsulation to derive a one-time stealth owner hash and a fixed 144-byte SHAKE256-CTR + SHA3-256 MAC ciphertext, padded to at least 2 outputs per transaction.</p>
+          </div>
+          <div class="pill-list">
+            <span class="pill">IND-CCA2</span>
+            <span class="pill">Fixed 144B Ciphertext</span>
+            <span class="pill">Decoy Padding</span>
+          </div>
+        </div>
+
+        <div class="bento-card span-5">
+          <div>
+            <div class="bento-tag">Anonymous Contract Execution</div>
+            <h3>Invoke contracts without exposing your address.</h3>
+            <p><code>solid:chain-ctx</code> omits persistent caller addresses completely. Contracts receive an unlinkable 32-byte <code>caller-tag</code> and can emit shielded payout notes back into the note tree—reverted atomically on trap or <code>OutOfFuel</code>.</p>
+          </div>
+          <div class="pill-list">
+            <span class="pill">caller-tag</span>
+            <span class="pill">attached-value-commitment</span>
+            <span class="pill">emit-shielded-output</span>
+          </div>
+        </div>
+
+        <div class="bento-card span-7">
+          <div>
+            <div class="bento-tag">Zero Sender Correlation · Witness Separation</div>
+            <h3>Fresh one-time ephemeral ML-DSA-65 keys.</h3>
+            <p>Shielded transactions carry no static sender field and no sequential account nonce. Each transaction is bound by a brand-new throwaway ML-DSA-65 keypair stored in the block's separate witness section—never reused, never linkable across transactions.</p>
+          </div>
+          <div class="pill-list">
+            <span class="pill">Ephemeral ML-DSA-65</span>
+            <span class="pill">Witness Separation</span>
+            <span class="pill">Parallel Batch Pre-Verify</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Privacy & Determinism Lab -->
+  <section id="lab" class="section section-dark" style="padding-top: 24px;">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Interactive Architecture Preview</div>
+        <h2>See what observers see—and what they don't.</h2>
+        <p>Explore how Fortitude eliminates transaction correlation and rejects non-deterministic floating-point bytecode before it can ever reach consensus.</p>
+      </div>
+
+      <div class="workbench">
+        <div class="win-chrome">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <span>Fortitude Architecture Inspector · Client-Side Simulation</span>
+          <span class="chrome-tag">WIP Preview</span>
+        </div>
+
+        <div class="wb-tabs" role="tablist">
+          <button class="wb-tab active" data-tab="unlinkable">Unlinkable Transfers</button>
+          <button class="wb-tab" data-tab="anon-call">Anonymous Contract Call</button>
+          <button class="wb-tab" data-tab="int-gate">Integer-Only Gate</button>
+        </div>
+
+        <!-- Tab 1: Unlinkable Transfers -->
+        <div class="wb-panel active" id="panel-unlinkable">
+          <div class="wb-toolbar">
+            <p class="wb-desc">Compare two transactions sent by Alice—one to <strong>Bob</strong> and one to <strong>Carol</strong>. Every on-chain field is statistically independent and identical in size.</p>
+            <button class="btn btn-primary btn-sm" id="btn-sim-transfers">Generate Fresh Pair</button>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <div class="compare-head">
+                <span class="badge-private">Tx A · Private Wallet View</span>
+                <span>Alice → Bob · 1.25 FORT</span>
+              </div>
+              <pre class="mono-box" id="tx-a-onchain"></pre>
+            </div>
+            <div class="compare-card">
+              <div class="compare-head">
+                <span class="badge-private">Tx B · Private Wallet View</span>
+                <span>Alice → Carol · 420.00 FORT</span>
+              </div>
+              <pre class="mono-box" id="tx-b-onchain"></pre>
+            </div>
+          </div>
+          <div class="invariant-bar" id="unlink-invariants"></div>
+        </div>
+
+        <!-- Tab 2: Anonymous Contract Call -->
+        <div class="wb-panel" id="panel-anon-call">
+          <div class="wb-toolbar">
+            <p class="wb-desc">Inspect the exact <code>solid:chain-ctx</code> environment visible inside a Fortitude smart contract. Toggle between fresh unlinkable calls and opt-in contract-scoped pseudonyms.</p>
+            <div class="toggle-group">
+              <button class="btn btn-secondary btn-sm active-toggle" id="btn-mode-ephemeral">One-Time Unlinkable</button>
+              <button class="btn btn-secondary btn-sm" id="btn-mode-scoped">Contract-Scoped Pseudonym</button>
+            </div>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <div class="compare-head">
+                <span class="badge-private">Caller's Private Device</span>
+                <span>Never leaves wallet</span>
+              </div>
+              <pre class="mono-box" id="anon-wallet-view"></pre>
+            </div>
+            <div class="compare-card">
+              <div class="compare-head">
+                <span class="badge-ok">Contract solid:chain-ctx View</span>
+                <span>Zero persistent address</span>
+              </div>
+              <pre class="mono-box" id="anon-contract-view"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Integer-Only Gate -->
+        <div class="wb-panel" id="panel-int-gate">
+          <div class="wb-toolbar">
+            <p class="wb-desc">Every <code>.solid</code> / <code>.wasm</code> contract passes through <code>solid_core::validate_chain_wasm</code> at deployment. Click an example to inspect the gate verdict.</p>
+            <div class="toggle-group">
+              <button class="btn btn-secondary btn-sm active-toggle" id="btn-wasm-good">Integer-Only Contract</button>
+              <button class="btn btn-secondary btn-sm" id="btn-wasm-float">Float f64 Opcode</button>
+              <button class="btn btn-secondary btn-sm" id="btn-wasm-unbounded">Unbounded Memory</button>
+            </div>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <div class="compare-head">
+                <span>Contract WAT / Bytecode</span>
+                <span id="wasm-sample-label">Bounded integer counter</span>
+              </div>
+              <pre class="mono-box" id="wasm-sample-code"></pre>
+            </div>
+            <div class="compare-card">
+              <div class="compare-head">
+                <span>solid-core Chain Mode Gate</span>
+                <span id="wasm-verdict-badge" class="badge-ok">ACCEPTED</span>
+              </div>
+              <pre class="mono-box" id="wasm-verdict-detail"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Post-Quantum Cryptography Table -->
+  <section id="crypto" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Post-Quantum Primitives</div>
+        <h2>Standardized NIST cryptography,<br />fuel-metered on the host.</h2>
+        <p>Every cryptographic operation in <code>solid:crypto-pq</code> executes in pure Rust on the host and deducts calibrated deterministic fuel from the caller's Wasmtime <code>Store</code>.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table-clean">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Algorithm</th>
+              <th>Standard</th>
+              <th>Purpose in Fortitude</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tx &amp; Ephemeral Auth</strong></td>
+              <td><code>ML-DSA-65</code></td>
+              <td>NIST FIPS 204</td>
+              <td>Primary account signing &amp; fresh one-time shielded transaction binding</td>
+            </tr>
+            <tr>
+              <td><strong>Validator Consensus</strong></td>
+              <td><code>ML-DSA-65 / ML-DSA-87</code></td>
+              <td>NIST FIPS 204</td>
+              <td>Block header signing and BFT finality votes</td>
+            </tr>
+            <tr>
+              <td><strong>Long-Lived Treasury Fallback</strong></td>
+              <td><code>SLH-DSA (SHAKE-128f)</code></td>
+              <td>NIST FIPS 205</td>
+              <td>Stateless hash-based signatures with zero lattice assumption</td>
+            </tr>
+            <tr>
+              <td><strong>Stealth Notes &amp; P2P Transport</strong></td>
+              <td><code>ML-KEM-768</code></td>
+              <td>NIST FIPS 203</td>
+              <td>IND-CCA2 unlinkable note encryption &amp; authenticated validator P2P</td>
+            </tr>
+            <tr>
+              <td><strong>Merkle Trees &amp; Commitments</strong></td>
+              <td><code>SHA3-256 / SHAKE256 / BLAKE3</code></td>
+              <td>FIPS 202</td>
+              <td>256-bit quantum-resistant state roots, note tree, nullifiers &amp; addresses</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workspace Architecture & WIT Contracts -->
+  <section id="architecture" class="section section-subtle">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Open-Source Workspace</div>
+        <h2>Modular pure-Rust crates.<br />Clean WIT contract boundaries.</h2>
+        <p>Built cleanly atop upstream <code>solid-core</code> Chain Mode with zero C shims and zero ambient authority for guest smart contracts.</p>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-card">
+          <h3>Workspace Crates</h3>
+          <ul class="crate-list">
+            <li><code>crates/fort-crypto</code><span>ML-DSA-65/87, SLH-DSA, ML-KEM-768, Bech32m <code>fort1...</code>, shielded notes, proofs &amp; fuel schedule</span></li>
+            <li><code>crates/fort-state</code><span>SHA3-256 Merkle trie, depth-32 note tree, nullifier set, Block/Tx overlays &amp; <code>SqliteStateProvider</code></span></li>
+            <li><code>crates/fort-vm</code><span><code>solid-core</code> Chain Mode wrapper, integer-only gate, <code>.cwasm</code> hot cache &amp; atomic revert-on-trap</span></li>
+            <li><code>crates/fort-node</code><span>Parallel wave scheduler, witness-separated PoA blocks, local fee market, PQ P2P &amp; bounded-queue RPC</span></li>
+            <li><code>crates/fort-cli</code><span><code>fort</code> CLI for keygen, shielded wallet scan/send, <code>.solid</code> deploy, anonymous calls &amp; validator node</span></li>
+          </ul>
+        </div>
+
+        <div class="arch-card">
+          <div class="wit-header">
+            <h3>WIT Contract World</h3>
+            <div class="wit-pills">
+              <button class="wit-pill active" data-wit="contract">contract.wit</button>
+              <button class="wit-pill" data-wit="ctx">chain-ctx.wit</button>
+              <button class="wit-pill" data-wit="state">chain-state.wit</button>
+              <button class="wit-pill" data-wit="pq">crypto-pq.wit</button>
+            </div>
+          </div>
+          <div class="code-wrap">
+            <button class="copy-btn" id="btn-copy-wit">Copy</button>
+            <pre id="wit-code"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Work-in-Progress Roadmap -->
+  <section id="roadmap" class="section">
+    <div class="container">
+      <div class="section-head centered">
+        <div class="eyebrow">Work in Progress · Roadmap</div>
+        <h2>Building in the open.</h2>
+        <p>Fortitude is under active engineering development. Phase 1 deterministic execution, post-quantum cryptography, and shielded privacy primitives are implemented and tested; multi-node BFT and full FRI STARK proving are next.</p>
+      </div>
+
+      <div class="roadmap-grid">
+        <div class="roadmap-card active-phase">
+          <div class="phase-tag phase-wip">Phase 1 · Active Prototype</div>
+          <h3>Deterministic Core &amp; Shielded Devnet</h3>
+          <ul>
+            <li>Upstream <code>solid-core</code> integer-only Chain Mode &amp; pooling allocator</li>
+            <li>NIST ML-DSA-65/87, SLH-DSA &amp; ML-KEM-768 primitives</li>
+            <li>Unlinkable shielded notes, nullifiers &amp; anonymous <code>caller-tag</code> calls</li>
+            <li>Parallel wave scheduler, witness separation &amp; 250–500ms PoA slots</li>
+            <li>SQLite state provider &amp; bounded-queue RPC for <code>solid-hosted</code></li>
+          </ul>
+        </div>
+
+        <div class="roadmap-card">
+          <div class="phase-tag phase-next">Phase 2 · Planned</div>
+          <h3>Multi-Node Post-Quantum BFT</h3>
+          <ul>
+            <li>HotStuff / CometBFT-style single-slot finality consensus</li>
+            <li>Encrypted validator P2P mesh using ML-KEM-768 + ML-DSA-87</li>
+            <li>Swappable distributed <code>StateProvider</code> &amp; state sync snapshots</li>
+            <li>Public testnet &amp; block explorer hosted as <code>.solid</code> services</li>
+          </ul>
+        </div>
+
+        <div class="roadmap-card">
+          <div class="phase-tag phase-future">Phase 3 · Research</div>
+          <h3>Recursive STARK Proving &amp; Audits</h3>
+          <ul>
+            <li>Drop-in Plonky3 / FRI post-quantum zero-knowledge proof backend</li>
+            <li>Private contract state proofs &amp; shielded DeFi primitives</li>
+            <li>Independent cryptographic &amp; VM determinism security audits</li>
+            <li>Mainnet genesis &amp; decentralized validator set</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Fortitude (FORT)</strong> · Work in Progress · Pure Rust · MIT / Apache-2.0
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/grexie/fortitude/blob/main/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>
+        <a href="https://solid.grexie.com" target="_blank" rel="noopener">Solid Runtime</a>
+        <a href="https://github.com/grexie/fortitude-website" target="_blank" rel="noopener">Website Source</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
