@@ -5,6 +5,25 @@
     return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
   }
 
+  // Smooth scroll-reveal observer for Apple-style slide transitions
+  const revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -32px 0px" }
+    );
+    revealEls.forEach((el) => io.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add("is-visible"));
+  }
+
   // Tabs
   document.querySelectorAll(".wb-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -26,6 +45,7 @@
         "0x" + randHex(16) + "...",
         "0x" + randHex(16) + "...",
       ],
+      encrypted_notes_hash: "0x" + randHex(16) + "... (bound in proof)",
       encrypted_notes: [
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
@@ -41,7 +61,7 @@
     document.getElementById("tx-a-onchain").textContent = JSON.stringify(a, null, 2);
     document.getElementById("tx-b-onchain").textContent = JSON.stringify(b, null, 2);
     document.getElementById("unlink-invariants").textContent =
-      "✓ Zero shared identifiers · Identical 144B ciphertext & 2-output shape · Distinct ephemeral ML-DSA-65 keys · Distinct ML-KEM-768 encapsulations";
+      "✓ Zero shared identifiers · Identical 144B ciphertext & 2-output shape · encrypted_notes_hash bound against relayer malleability · Distinct ML-KEM-768 encapsulations";
   }
   document.getElementById("btn-sim-transfers")?.addEventListener("click", renderTransfers);
   renderTransfers();
@@ -56,7 +76,7 @@
     document.getElementById("anon-wallet-view").textContent = JSON.stringify(
       {
         persistent_display_id: "fort1q8x9k4v2m... (private, never sent)",
-        spend_key: "<32-byte local secret>",
+        spend_key: "<32-byte local secret, zeroized on drop>",
         private_balance: "50,000,000,000 base units",
         attached_fort_value: "1,500,000 base units (hidden)",
         tag_mode: isEphemeral
@@ -75,6 +95,7 @@
         "attached-value-commitment()": "0x" + randHex(32),
         "disclosed-value-le()": null,
         "gas-remaining()": 1941280,
+        "emit-shielded-output(...)": "host-sealed · FIPS 203 deterministic · balance-checked",
         "real_user_address": "<UNAVAILABLE BY DESIGN>",
       },
       null,
@@ -98,11 +119,11 @@
     i64.add))`,
       detail: `solid_core::validate_chain_wasm(...) -> Ok(())
 
-✓ Bytecode size: 64 bytes <= 512 KiB
+✓ Bytecode size: 64 bytes <= 512 KiB (binary .solid/.wasm only)
 ✓ Memory bounds: 1..64 pages (4 MiB <= 16 MiB)
-✓ Instructions: integer-only (i32/i64), zero floats
-✓ Proposals: threads=false, simd=false, relaxed_simd=false
-✓ Precompiled once to .cwasm & cached in pooled Wasmtime slot`,
+✓ Operator allow-list: strict integer-only (i32/i64), zero floats
+✓ Proposals: threads=false, simd=false, relaxed_simd=false, gc=false
+✓ Precompiled once to .cwasm & cached in semaphore-pooled slot`,
     },
     float: {
       label: "Non-deterministic f64 opcode",
@@ -116,9 +137,9 @@
     f64.sqrt))`,
       detail: `solid_core::validate_chain_wasm(...) -> Err(SolidError::ChainValidation)
 
-✗ REJECTED at deployment gate:
+✗ REJECTED by strict integer-only allow-list:
   "floating-point type f64 is forbidden in integer-only chain mode (function param)"
-  "floating-point opcode F64Sqrt is forbidden in integer-only chain mode"
+  "operator F64Sqrt is not in the integer-only chain mode allow-list"
 
 → Contract never reaches consensus or .cwasm cache.`,
     },
@@ -156,7 +177,7 @@
   document.getElementById("btn-wasm-unbounded")?.addEventListener("click", () => renderWasmSample("unbounded"));
   renderWasmSample("good");
 
-  // WIT Viewer
+  // WIT Viewer (synced with Fortitude v0.1.1)
   const witSpecs = {
     contract: `package fort:contract@0.1.0;
 
@@ -179,11 +200,19 @@ interface context {
     attached-value-commitment: func() -> list<u8>;
     disclosed-value-le: func() -> option<list<u8>>;
     gas-remaining: func() -> u64;
-    emit-shielded-output: func(note-commitment: list<u8>, encrypted-note: list<u8>);
+
+    /// Host-enforced, deterministic FIPS 203, balance-checked shielded payout (v0.1.1).
+    emit-shielded-output: func(
+        recipient-ek: list<u8>,
+        spend-pk: list<u8>,
+        value-le: list<u8>,
+        memo: list<u8>,
+    ) -> result<list<u8>, string>;
 }`,
     state: `package solid:chain-state@0.1.0;
 
-/// Transactional Merkleized KV storage scoped per contract address.
+/// Transactional Merkleized KV storage scoped per contract address
+/// with runtime AccessScope enforcement during parallel waves.
 interface kv {
     get: func(key: list<u8>) -> option<list<u8>>;
     set: func(key: list<u8>, value: list<u8>);
@@ -191,7 +220,7 @@ interface kv {
 }`,
     pq: `package solid:crypto-pq@0.1.0;
 
-/// Host-accelerated, fuel-metered NIST Post-Quantum primitives.
+/// Host-accelerated, size-capped, fuel-metered NIST Post-Quantum primitives.
 interface primitives {
     sha3256: func(data: list<u8>) -> list<u8>;
     blake3: func(data: list<u8>) -> list<u8>;
@@ -226,5 +255,48 @@ interface primitives {
       e.target.textContent = "Copied";
       setTimeout(() => (e.target.textContent = "Copy"), 1500);
     } catch {}
+  });
+
+  // Live Testnet Faucet (rpc-testnet-v0.1.2.fortitude.grexie.com)
+  const TESTNET_RPC = "https://rpc-testnet-v0.1.2.fortitude.grexie.com";
+  const faucetStatusEl = document.getElementById("faucet-net-status");
+  const faucetOutEl = document.getElementById("faucet-output");
+  if (faucetStatusEl) {
+    fetch(`${TESTNET_RPC}/faucet/info`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (info && info.enabled) {
+          faucetStatusEl.textContent = `LIVE · Chain ${info.chain_id}`;
+          faucetStatusEl.className = "badge-ok";
+        }
+      })
+      .catch(() => {});
+  }
+
+  document.getElementById("btn-faucet-drip")?.addEventListener("click", async () => {
+    const asset = document.getElementById("faucet-asset")?.value || "FORT";
+    const target = (document.getElementById("faucet-target")?.value || "").trim();
+    if (!target) {
+      if (faucetOutEl) faucetOutEl.textContent = "Please enter a fort1... address or 64-char hex owner_tag.";
+      return;
+    }
+    if (faucetOutEl) faucetOutEl.textContent = `Requesting ${asset} from ${TESTNET_RPC}/faucet ...`;
+    try {
+      const body =
+        asset === "FIR1" && !target.startsWith("fort1")
+          ? { asset: "FIR1", owner_tag_hex: target }
+          : { asset, address: target };
+      const resp = await fetch(`${TESTNET_RPC}/faucet`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await resp.json();
+      if (faucetOutEl) faucetOutEl.textContent = JSON.stringify(json, null, 2);
+    } catch (err) {
+      if (faucetOutEl) {
+        faucetOutEl.textContent = `RPC request failed (${err.message || err}). Ensure rpc-testnet-v0.1.2.fortitude.grexie.com is reachable.`;
+      }
+    }
   });
 })();

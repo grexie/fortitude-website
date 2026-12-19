@@ -1,10 +1,14 @@
 #![no_std]
 
-//! Fortitude (FORT) Website Server — built on Solid (`wasi:http/incoming-handler`).
+//! Fortitude (FORT) Website Server v0.1.1 — built on Solid (`wasi:http/incoming-handler`).
 //!
 //! Ultra-compact `no_std` WASI Preview 2 component embedding gzip-compressed static assets
-//! (`index.html`, `styles.css`, `app.js`, `FORTITUDE.md`, `/wit/*.wit`) directly into a
-//! single portable `.solid` artifact for Solid Hosted (`https://fortitude.grexie.com`).
+//! and crisp Fortitude brand PNGs into a single portable `.solid` artifact.
+//!
+//! Security hardening (`v0.1.1`):
+//! - Per-request bump allocator reset (zero heap exhaustion across pooled invocations)
+//! - Full security headers (`CSP`, `HSTS`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Vary`)
+//! - Strict `GET` / `HEAD` method allow-list (`405 Method Not Allowed` otherwise)
 
 extern crate alloc;
 
@@ -12,7 +16,7 @@ use alloc::alloc::{GlobalAlloc, Layout};
 use alloc::string::ToString;
 use core::cell::UnsafeCell;
 use wasi::http::types::{
-    Fields, IncomingRequest, OutgoingBody, OutgoingResponse, ResponseOutparam,
+    Fields, IncomingRequest, Method, OutgoingBody, OutgoingResponse, ResponseOutparam,
 };
 
 struct BumpAlloc<const N: usize> {
@@ -21,6 +25,15 @@ struct BumpAlloc<const N: usize> {
 }
 
 unsafe impl<const N: usize> Sync for BumpAlloc<N> {}
+
+impl<const N: usize> BumpAlloc<N> {
+    /// Resets bump cursor at the beginning of each single-threaded WASI HTTP invocation
+    /// so pooled Wasmtime instances never exhaust linear memory (`[S-04]`).
+    #[inline]
+    unsafe fn reset(&self) {
+        *self.offset.get() = 0;
+    }
+}
 
 unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
@@ -86,11 +99,17 @@ const INDEX_HTML_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/index.
 const STYLES_CSS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/styles.css.gz"));
 const APP_JS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/app.js.gz"));
 const FORTITUDE_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FORTITUDE.md.gz"));
+const FIR1_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FIR1.md.gz"));
 const CONTRACT_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/contract.wit.gz"));
 const CHAIN_CTX_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-ctx.wit.gz"));
 const CHAIN_STATE_WIT_GZ: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-state.wit.gz"));
 const CRYPTO_PQ_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/crypto-pq.wit.gz"));
+
+const LOGO_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/logo.png"));
+const FAVICON_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/favicon.png"));
+const APPLE_TOUCH_ICON_PNG: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/raw/apple-touch-icon.png"));
 
 struct FortitudeWebsiteServer;
 
@@ -98,6 +117,26 @@ wasi::http::proxy::export!(FortitudeWebsiteServer);
 
 impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
+        // SAFETY: Wasm32 is single-threaded; no live allocations survive between HTTP invocations.
+        unsafe {
+            ALLOC.reset();
+        }
+
+        let method = request.method();
+        let is_head = matches!(method, Method::Head);
+        if !matches!(method, Method::Get | Method::Head) {
+            send_response(
+                response_out,
+                405,
+                "text/plain; charset=utf-8",
+                false,
+                false,
+                "no-store",
+                b"Method Not Allowed",
+            );
+            return;
+        }
+
         let raw_path = request.path_with_query().unwrap_or_else(|| "/".to_string());
         let path = raw_path.split('?').next().unwrap_or("/");
 
@@ -107,7 +146,29 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 200,
                 "application/json; charset=utf-8",
                 false,
-                br#"{"status":"ok","service":"fortitude-website","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
+                is_head,
+                "no-store",
+                br#"{"status":"ok","service":"fortitude-website","version":"0.1.2","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
+            );
+            return;
+        }
+
+        // Binary PNG assets (already compressed; cache for 24h)
+        let png_asset: Option<&[u8]> = match path {
+            "/logo.png" => Some(LOGO_PNG),
+            "/favicon.png" | "/favicon.ico" => Some(FAVICON_PNG),
+            "/apple-touch-icon.png" => Some(APPLE_TOUCH_ICON_PNG),
+            _ => None,
+        };
+        if let Some(bytes) = png_asset {
+            send_response(
+                response_out,
+                200,
+                "image/png",
+                false,
+                is_head,
+                "public, max-age=86400",
+                bytes,
             );
             return;
         }
@@ -117,6 +178,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/styles.css" => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
             "/app.js" => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
             "/FORTITUDE.md" => Some(("text/markdown; charset=utf-8", FORTITUDE_MD_GZ)),
+            "/FIR1.md" => Some(("text/markdown; charset=utf-8", FIR1_MD_GZ)),
             "/wit/contract.wit" => Some(("text/plain; charset=utf-8", CONTRACT_WIT_GZ)),
             "/wit/chain-ctx.wit" => Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ)),
             "/wit/chain-state.wit" => Some(("text/plain; charset=utf-8", CHAIN_STATE_WIT_GZ)),
@@ -125,13 +187,23 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         };
 
         match asset {
-            Some((ct, gz)) => send_response(response_out, 200, ct, true, gz),
+            Some((ct, gz)) => send_response(
+                response_out,
+                200,
+                ct,
+                true,
+                is_head,
+                "public, max-age=300",
+                gz,
+            ),
             None => send_response(
                 response_out,
                 404,
                 "text/html; charset=utf-8",
                 false,
-                b"<!doctype html><html><head><meta charset=utf-8><title>404 - Fortitude</title></head><body style='font-family:-apple-system,sans-serif;padding:64px;text-align:center;background:#fbfbfd;color:#1d1d1f'><h1>404</h1><p>Resource not found.</p><p><a href='/' style='color:#0071e3'>Return to Fortitude</a></p></body></html>",
+                is_head,
+                "no-store",
+                b"<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title></head><body style='font-family:-apple-system,sans-serif;padding:64px 20px;text-align:center;background:#07070c;color:#f5f5f7'><img src='/logo.png' width='56' height='56' alt='Fortitude' style='margin-bottom:16px'><h1>404</h1><p style='color:#a1a1a6'>Resource not found.</p><p><a href='/' style='color:#c084fc'>Return to Fortitude</a></p></body></html>",
             ),
         }
     }
@@ -142,6 +214,8 @@ fn send_response(
     status: u16,
     content_type: &str,
     gzip: bool,
+    head_only: bool,
+    cache_control: &str,
     body: &[u8],
 ) {
     let headers = Fields::new();
@@ -150,10 +224,33 @@ fn send_response(
         &"content-length".to_string(),
         &[body.len().to_string().into_bytes()],
     );
-    let _ = headers.set(&"cache-control".to_string(), &[b"public, max-age=300".to_vec()]);
+    let _ = headers.set(
+        &"cache-control".to_string(),
+        &[cache_control.as_bytes().to_vec()],
+    );
     if gzip {
         let _ = headers.set(&"content-encoding".to_string(), &[b"gzip".to_vec()]);
+        let _ = headers.set(&"vary".to_string(), &[b"Accept-Encoding".to_vec()]);
     }
+    // Security headers (`[S-04]`)
+    let _ = headers.set(
+        &"content-security-policy".to_string(),
+        &[b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://rpc-testnet-v0.1.2.fortitude.grexie.com https://rpc.fortitude.grexie.com; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+    );
+    let _ = headers.set(&"x-content-type-options".to_string(), &[b"nosniff".to_vec()]);
+    let _ = headers.set(&"x-frame-options".to_string(), &[b"DENY".to_vec()]);
+    let _ = headers.set(
+        &"referrer-policy".to_string(),
+        &[b"strict-origin-when-cross-origin".to_vec()],
+    );
+    let _ = headers.set(
+        &"permissions-policy".to_string(),
+        &[b"camera=(), microphone=(), geolocation=()".to_vec()],
+    );
+    let _ = headers.set(
+        &"strict-transport-security".to_string(),
+        &[b"max-age=31536000; includeSubDomains".to_vec()],
+    );
     let _ = headers.set(&"x-powered-by".to_string(), &[b"solid-hosted-wasip2".to_vec()]);
 
     let resp = OutgoingResponse::new(headers);
@@ -161,13 +258,15 @@ fn send_response(
     let ob = resp.body().expect("outgoing body");
     ResponseOutparam::set(out, Ok(resp));
 
-    if let Ok(stream) = ob.write() {
-        for chunk in body.chunks(4096) {
-            if stream.blocking_write_and_flush(chunk).is_err() {
-                break;
+    if !head_only {
+        if let Ok(stream) = ob.write() {
+            for chunk in body.chunks(4096) {
+                if stream.blocking_write_and_flush(chunk).is_err() {
+                    break;
+                }
             }
+            drop(stream);
         }
-        drop(stream);
     }
     let _ = OutgoingBody::finish(ob, None);
 }
