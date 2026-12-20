@@ -1,16 +1,23 @@
-/* Tracked public claim & spec consistency check for fortitude-website (A05, A16, A17). */
+/* Tracked single-source release label, public claim & spec consistency check (A05, A16, A17). */
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
 
-const pubDir = path.join(__dirname, "..", "public");
+const webRoot = path.join(__dirname, "..");
+const pubDir = path.join(webRoot, "public");
+const release = JSON.parse(fs.readFileSync(path.join(webRoot, "release.json"), "utf8"));
+const ver = `v${release.version}`;
+const chain = String(release.chain_id);
+
 const html = fs.readFileSync(path.join(pubDir, "index.html"), "utf8");
 const brief = fs.readFileSync(path.join(pubDir, "FORTITUDE.md"), "utf8");
+const catalog = fs.readFileSync(path.join(pubDir, "specs", "README.md"), "utf8");
 const fip104 = fs.readFileSync(path.join(pubDir, "specs", "FIP-104.md"), "utf8");
 const fip106 = fs.readFileSync(path.join(pubDir, "specs", "FIP-106.md"));
 const fip107 = fs.readFileSync(path.join(pubDir, "specs", "FIP-107.md"), "utf8");
 const fip110 = fs.readFileSync(path.join(pubDir, "specs", "FIP-110.md"), "utf8");
+const fip1559 = fs.readFileSync(path.join(pubDir, "specs", "FIP-1559.md"), "utf8");
 
 // 1. Content-hashed app script matches exact SHA-256 prefix
 const m = html.match(/src="\/(app\.([a-f0-9]+)\.js)"/);
@@ -18,17 +25,58 @@ assert(m, "missing hashed app script reference");
 const jsHash = crypto.createHash("sha256").update(fs.readFileSync(path.join(pubDir, m[1]))).digest("hex");
 assert(jsHash.startsWith(m[2]), `script hash prefix mismatch: ${jsHash} vs ${m[2]}`);
 
-// 2. Qualified privacy & demo claims (A05)
+// 2. Check EVERY individual current-release field matches release.json (A05)!
+const checks = [
+  ["<title>", html.match(/<title>([^<]+)<\/title>/)?.[1]],
+  ["meta description", html.match(/<meta name="description" content="([^"]+)"/)?.[1]],
+  ["og:title", html.match(/<meta property="og:title" content="([^"]+)"/)?.[1]],
+  ["og:description", html.match(/<meta property="og:description" content="([^"]+)"/)?.[1]],
+  ["wip-ribbon", html.match(/<strong>(Work in Progress · [^<]+)<\/strong>/)?.[1]],
+  ["wip-pill", html.match(/<span class="wip-pill">([^<]+)<\/span>/)?.[1]],
+  ["hero-badge", html.match(/<div class="hero-badge[^"]*">[\s\S]*?<span>([^<]+)<\/span>/)?.[1]],
+  ["spec button", html.match(/>(Spec \([^)]+\))<\/a>/)?.[1]],
+  ["win-title", html.match(/<span class="win-title">([^<]+)<\/span>/)?.[1]],
+  ["hero chrome-tag", html.match(/<span class="chrome-tag">([^<]*chain[^<]*)<\/span>/)?.[1]],
+  ["lab chrome-tag", html.match(/<span class="chrome-tag">([^<]*Lab)<\/span>/)?.[1]],
+  ["faucet eyebrow", html.match(/<div class="eyebrow">(Fortitude [^<]*Shielded Faucet[^<]*)<\/div>/)?.[1]],
+  ["faucet h2", html.match(/<h2>(Claim private testnet FORT[^<]*<br \/>Explore verifiable [^<]+)<\/h2>/)?.[1]],
+  ["continuity line", html.match(/<strong>(Chain \d+ Continuity \([^)]+\):)<\/strong>/)?.[1]],
+  ["hardening eyebrow", html.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+ Shielded-Only [^<]+)<\/div>/)?.[1]],
+  ["hardening intro", html.match(/<p>(Release <strong>[^<]+<\/strong> upgrades Chain <code>\d+<\/code> in place)/)?.[1]],
+];
+
+for (const [label, val] of checks) {
+  assert(val, `missing rendered field: ${label}`);
+  assert(val.includes(ver), `field ${label} does not contain ${ver}: ${val}`);
+  assert(!/v0\.4\.[123]\b/.test(val), `stale v0.4.1/2/3 found in ${label}: ${val}`);
+  if (!["<title>", "wip-pill", "spec button", "lab chrome-tag", "faucet h2", "win-title", "og:title", "hardening eyebrow"].includes(label)) {
+    assert(val.includes(chain), `field ${label} does not reference chain ${chain}: ${val}`);
+  }
+}
+
+// Brief & catalog current-release lines
+const briefRel = brief.match(/^\*\*Release:\*\* (.+)$/m)?.[1] || "";
+assert(briefRel.includes(`\`${ver}\``), `FORTITUDE.md Release line must use ${ver}: ${briefRel}`);
+const briefStatus = brief.match(/^> \*\*Status Note:\*\* (.+)$/m)?.[1] || "";
+assert(briefStatus.includes(`**\`${ver}\`**`) && briefStatus.includes("Protocol V6"), `FORTITUDE.md Status Note must use ${ver}/V6: ${briefStatus}`);
+const catHead = catalog.match(/^## Core Protocol Standards .+$/m)?.[0] || "";
+assert(catHead.includes(`\`${ver}\``), `specs/README.md active heading must use ${ver}: ${catHead}`);
+const catPosture = catalog.match(/^> \*\*Implementation Posture:\*\* (.+)$/m)?.[1] || "";
+assert(catPosture.includes(`\`${ver}\``) && catPosture.includes("Protocol V6"), `specs/README.md posture must use ${ver}/V6: ${catPosture}`);
+
+// 3. Qualified privacy & demo claims (A05)
 assert(!html.includes("eliminates transaction graph correlation"), "unqualified correlation claim found");
 assert(!html.includes("statistically independent and identical in size"), "unqualified demo equality claim found");
-assert(!brief.includes("Live testnet **`v0.4.1`**"), "stale v0.4.1 status note found in FORTITUDE.md");
-assert(brief.includes("v0.4.3") && brief.includes("Protocol V6"), "FORTITUDE.md must state v0.4.3 / Protocol V6");
-assert(html.includes("v0.4.3") && html.includes("Protocol V6"), "index.html must state v0.4.3 / Protocol V6");
+assert(fip1559.includes("Proposed `FIP-103` Sponsorship (Draft"), "FIP-1559 must mark FIP-103 sponsorship proposed/inactive");
 
-// 3. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
+// 4. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
 assert(fip104.includes("260,622,330"), "FIP-104 must state 260,622,330 frozen V5 dust");
 assert(fip110.includes("260,622,330"), "FIP-110 must state 260,622,330 frozen V5 dust");
 const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
+assert.equal(fip106Hash, "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21", "FIP-106.md hash must stay pinned");
 assert(fip107.includes(fip106Hash), "FIP-107 must reference exact SHA-256 of FIP-106.md");
 
-console.log("claims.cjs PASS:", { script: m[1], fip106Hash });
+console.log(`claims.cjs PASS (${ver}, ${checks.length} HTML fields + brief + catalog + FIP-1559 + A16/FIP-106):`, {
+  script: m[1],
+  fip106Hash,
+});
