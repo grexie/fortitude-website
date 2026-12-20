@@ -421,6 +421,43 @@
           </ul>
         </div>
       </div>
+
+      <!-- Mainnet Monetary Policy & Proof-of-Storage Consensus Roadmap (FIP-100..113) -->
+      <div class="arch-grid" style="margin-top:24px;">
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Monetary Policy &amp; Onboarding (FIP-100–104)</h3>
+            <span class="wit-pill">Draft · v0.7–v1.0</span>
+          </div>
+          <p class="faucet-sub">No-ICO, hard-capped <strong>100,000,000 FORT</strong> monetary policy, 10-year consensus-enforced Grexie treasury vesting (pinned <code>forts1:…</code>), calibrated shielded fees (<code>0.0001</code> / <code>0.0005 FORT</code>), Honeypot fee sponsorship, and publicly verifiable aggregate supply commitments.</p>
+          <ul class="crate-list">
+            <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Monetary Policy, 100M Max Supply &amp; Calibrated Shielded Fee Floor (<code>10^14</code> / <code>5×10^14</code> base units).</span></li>
+            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis Allocations (60/15/10/10/5%), No-ICO Rules &amp; Pinned 10-Year Grexie Treasury Vesting.</span></li>
+            <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required, Staged <code>v0.5</code>→<code>v1.0</code> Rollout).</span></li>
+            <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps).</span></li>
+            <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>).</span></li>
+            <li><a href="/specs/FIP-110.md" target="_blank" rel="noopener"><code>FIP-110</code></a><span>Shielded Validator Coinbase Rewards (40/30/20/10% Split, 7-Day Maturity, Replaces Public Tips).</span></li>
+            <li><a href="/specs/FIP-112.md" target="_blank" rel="noopener"><code>FIP-112</code></a><span>Storage-Based Monetary Emissions (60M FORT Pool, 4-Year Halvings over 20+ Years).</span></li>
+          </ul>
+        </div>
+
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Proof of Storage &amp; BFT Research (FIP-105–113)</h3>
+            <span class="wit-pill">Draft · v0.5–v1.0</span>
+          </div>
+          <p class="faucet-sub">Permissionless <strong>32 GiB</strong> sector storage proofs (<code>PoRep</code> + <code>PoSt</code> + <code>PoR</code>) paired with rotating <code>300–500 ms</code> BFT finality (uniform <code>1×</code> consensus weight/GiB) and erasure-coded distributed history—disabled until independent PQ security review.</p>
+          <ul class="crate-list">
+            <li><a href="/specs/FIP-105.md" target="_blank" rel="noopener"><code>FIP-105</code></a><span>Proof of Storage &amp; Committed Capacity (<code>32 GiB</code> Sectors, Atomic Archive Replacement, Limitations).</span></li>
+            <li><a href="/specs/FIP-106.md" target="_blank" rel="noopener"><code>FIP-106</code></a><span>Proof of Replication (<code>PoRep</code> — Sealing Asymmetry, 6-Field Registration, PQ Criteria).</span></li>
+            <li><a href="/specs/FIP-107.md" target="_blank" rel="noopener"><code>FIP-107</code></a><span>Proof of Spacetime (<code>PoSt</code> — Unpredictable Time-Limited Challenges Outside Fast BFT).</span></li>
+            <li><a href="/specs/FIP-108.md" target="_blank" rel="noopener"><code>FIP-108</code></a><span>Distributed Historical Archive &amp; Erasure Coding (<code>6</code>-of-<code>10</code> Immutable Segments, Replacing S3).</span></li>
+            <li><a href="/specs/FIP-109.md" target="_blank" rel="noopener"><code>FIP-109</code></a><span>Storage-Weighted BFT Committee Selection (100 Seats, Uniform <code>1×</code> Weight, Leader Recovery).</span></li>
+            <li><a href="/specs/FIP-111.md" target="_blank" rel="noopener"><code>FIP-111</code></a><span>Storage Faults, Equivocation Exclusion &amp; Automatic Erasure-Coded Shard Reassignment.</span></li>
+            <li><a href="/specs/FIP-113.md" target="_blank" rel="noopener"><code>FIP-113</code></a><span>Decentralised Snapshot, Proof of Retrievability (<code>PoR</code>) &amp; Historical Receipt Recovery.</span></li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
