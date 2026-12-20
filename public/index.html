@@ -349,8 +349,8 @@
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Asset</label>
             <select id="faucet-asset" class="f-input">
-              <option value="FORT">Native FORT (10,000,000,000 base units)</option>
-              <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20)</option>
+              <option value="FORT">Native FORT (10 FORT · 18 decimals)</option>
+              <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · 18 decimals)</option>
             </select>
 
             <label class="f-label" for="faucet-target">Recipient <code>fort1...</code> Address or 32-byte FRC-20 <code>tag32</code> hex</label>
@@ -369,17 +369,18 @@
             <h3 style="display:flex;align-items:center;gap:8px;"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />FRC-20 Token Standard</h3>
             <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
           </div>
-          <p class="faucet-sub">Supersedes draft FIR1. Pure integer-only <code>u128</code> ERC-20 equivalent with contract-scoped <code>tag32</code> privacy, SVG <code>iconUrl()</code>, <strong>FRC-165</strong> interface ID <code>0x786fdb69</code>, and 1-for-1 reproducible <strong>FIP-4</strong> <code>SHA3-256(sig)[0..4]</code> selectors (no core faucet).</p>
+          <p class="faucet-sub">Authored in <strong>Forlica (<code>.for</code>)</strong> and compiled by <code>forc</code>. Pure integer-only <code>uint256</code> ERC-20 equivalent (18 decimals) with contract-scoped <code>tag32</code> privacy, SVG <code>iconUrl()</code>, <strong>FRC-165</strong> interface ID <code>0xb03c3088</code>, and 1-for-1 reproducible <strong>FIP-4</strong> <code>SHA3-256(sig)[0..4]</code> selectors (no core faucet).</p>
           <ul class="crate-list">
             <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
-            <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>Integer decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
-            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>u128</code> supply &amp; privacy-preserving <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
-            <li><code>0x83aac79f transfer(tag32,u128)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
-            <li><code>0x7334354d approve · 0x9078e1e9 allowance · 0xd90f35e9 transferFrom</code><span>Full ERC-20 delegated transfer semantics over anonymous 32-byte tags.</span></li>
-            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0x786fdb69</code>).</span></li>
+            <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
+            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>uint256</code> supply &amp; privacy-preserving <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
+            <li><code>0x3b1f033a transfer(tag32,uint256)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
+            <li><code>0x6572bdbb approve · 0x9078e1e9 allowance · 0xbfaf925b transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over anonymous 32-byte tags.</span></li>
+            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0xb03c3088</code>).</span></li>
           </ul>
           <div style="margin-top:16px;font-size:13.5px;color:var(--ink-secondary)">
-            TypeScript SDK &amp; WebAuthn PRF Wallet: <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener" style="color:var(--brand-purple-deep);font-weight:600;text-decoration:none">github.com/grexie/libfortitude</a> (MIT)
+            Forlica Compiler: <a href="/specs/FORLICA.md" target="_blank" rel="noopener" style="color:var(--brand-purple-deep);font-weight:600;text-decoration:none">forc (.for → .wasm/.solid)</a> ·
+            SDK: <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener" style="color:var(--brand-purple-deep);font-weight:600;text-decoration:none">libfortitude</a> (MIT)
           </div>
         </div>
       </div>
@@ -388,13 +389,14 @@
       <div class="arch-grid" style="margin-top:24px;">
         <div class="arch-card reveal">
           <div class="wit-header">
-            <h3>Core Protocol Standards (FIPs)</h3>
+            <h3>Core Protocol Standards (FIPs) &amp; Forlica</h3>
             <a class="wit-pill" href="/specs/README.md" target="_blank" rel="noopener">Index</a>
           </div>
-          <p class="faucet-sub">Applicable Ethereum EIP equivalents adapted for Fortitude's deterministic integer-only Solid VM and NIST post-quantum cryptography.</p>
+          <p class="faucet-sub">Applicable Ethereum EIP equivalents &amp; the Forlica smart contract compiler adapted for Fortitude's deterministic integer-only Solid VM.</p>
           <ul class="crate-list">
+            <li><a href="/specs/FORLICA.md" target="_blank" rel="noopener"><code>Forlica / forc</code></a><span>Solidity-style integer-only language (<code>.for</code>) compiling to WASI P2 <code>.wasm</code>/<code>.solid</code> (base language for all FRCs/FIPs).</span></li>
             <li><a href="/specs/FIP-1.md" target="_blank" rel="noopener"><code>FIP-1</code></a><span>Proposal Process, Lifecycle &amp; 2/3 Consensus Upgrade Governance (EIP-1).</span></li>
-            <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI &amp; Reproducible <code>SHA3-256(sig)[0..4]</code> Selectors.</span></li>
+            <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI (<code>uint256</code>/<code>int256</code>) &amp; Reproducible <code>SHA3-256(sig)[0..4]</code> Selectors.</span></li>
             <li><a href="/specs/FIP-155.md" target="_blank" rel="noopener"><code>FIP-155</code></a><span>Replay-Protected Chain ID Binding &amp; Domain Separation (EIP-155).</span></li>
             <li><a href="/specs/FIP-1559.md" target="_blank" rel="noopener"><code>FIP-1559</code></a><span>Local Per-Contract Fee Markets, Base Fee Burn &amp; Integer Tips (EIP-1559).</span></li>
             <li><a href="/specs/FIP-2930.md" target="_blank" rel="noopener"><code>FIP-2930</code></a><span>Explicit <code>read_set</code> / <code>write_set</code> Access Lists for Parallel Waves (EIP-2930).</span></li>
@@ -407,14 +409,14 @@
             <h3>Application &amp; Contract Standards (FRCs)</h3>
             <a class="wit-pill" href="/specs/FIP-4.md" target="_blank" rel="noopener">FIP-4 Selectors</a>
           </div>
-          <p class="faucet-sub">Applicable Ethereum ERC equivalents with 1-for-1 reproducible 4-byte <code>SHA3-256</code> selectors and <code>FRC-165</code> XOR interface IDs.</p>
+          <p class="faucet-sub">Applicable Ethereum ERC equivalents written in Forlica (<code>.for</code>) with <code>uint256</code> math, 1-for-1 reproducible <code>SHA3-256</code> selectors, and <code>FRC-165</code> XOR IDs.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0x786fdb69</code></a><span>Private Fungible Token Standard with SVG <code>iconUrl()</code> (ERC-20).</span></li>
+            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0xb03c3088</code></a><span>Private Fungible Token Standard (<code>uint256</code>, 18 decimals, SVG <code>iconUrl()</code>).</span></li>
             <li><a href="/specs/FRC-165.md" target="_blank" rel="noopener"><code>FRC-165 · 0x80ada41b</code></a><span>Standard Interface Detection via XOR of FIP-4 Selectors (ERC-165).</span></li>
-            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0xebc6c388</code></a><span>Private Non-Fungible Token (NFT) Standard over <code>tag32</code> (ERC-721).</span></li>
-            <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0xbb46a78d</code></a><span>Multi-Token Batch Integer Standard (ERC-1155).</span></li>
-            <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0xefd6b03d</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (ERC-2612).</span></li>
-            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x46e6de77</code></a><span>Tokenized Vault Standard in Deterministic Integer Math (ERC-4626).</span></li>
+            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Private Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
+            <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0x08726523</code></a><span>Multi-Token Batch Integer Standard (<code>uint256</code>, ERC-1155).</span></li>
+            <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0x5e0c8e99</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (<code>uint256</code>, ERC-2612).</span></li>
+            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x8f78cd9b</code></a><span>Tokenized Vault Standard in Deterministic <code>uint256</code> Integer Math (ERC-4626).</span></li>
           </ul>
         </div>
       </div>
