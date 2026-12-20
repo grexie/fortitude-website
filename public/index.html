@@ -41,7 +41,7 @@
         <a href="#lab">Lab</a>
         <a href="#pipeline">Scale</a>
         <a href="#architecture">Crates</a>
-        <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Wallet Demo</a>
+        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
         <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
@@ -68,7 +68,7 @@
       </p>
 
       <div class="hero-actions reveal">
-        <a class="btn btn-primary" href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Launch WebAuthn Wallet Demo</a>
+        <a class="btn btn-primary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Launch Honeypot Wallet</a>
         <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
         <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.4.0)</a>
         <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
@@ -337,7 +337,7 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Fortitude v0.4.0 Testnet (Chain 4080) · Shielded Faucet, FRC-20 &amp; FIP/FRC Standards</div>
         <h2>Claim private testnet FORT &amp; FRC-20.<br />Explore verifiable v0.4.0 standards.</h2>
-        <p>Request native <code>FORT</code> (18 decimals, shielded STARK or public) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">demo.fortitude.grexie.com</a>.</p>
+        <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V5 ZK-STARK shielded-only) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
       </div>
 
       <div class="arch-grid">
@@ -351,17 +351,17 @@
             <label class="f-label" for="faucet-asset">Shielded Testnet Asset (Non-Anonymous Public Drips Disabled at V5)</label>
             <select id="faucet-asset" class="f-input">
               <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · Anonymous 64-char hex tag32)</option>
-              <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · Use Wallet Demo or Honeypot for forts1:... drips)</option>
+              <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · Use Honeypot Wallet for forts1:... drips)</option>
             </select>
 
-            <label class="f-label" for="faucet-target">Anonymous 64-char hex <code>tag32</code> (for <code>tFRC20</code>) — or open <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Wallet Demo</a> / <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot</a> for 1-click <code>forts1:...</code> shielded FORT drips</label>
+            <label class="f-label" for="faucet-target">Anonymous 64-char hex <code>tag32</code> (for <code>tFRC20</code>) — or open <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a> for 1-click <code>forts1:...</code> shielded FORT drips</label>
             <input id="faucet-target" class="f-input" type="text" placeholder="64-char hex anonymous holder tag32" autocomplete="off" spellcheck="false" />
 
             <div class="faucet-actions">
               <button class="btn btn-primary" id="btn-faucet-drip" type="button">Request Anonymous tFRC20</button>
-              <a class="btn btn-secondary" href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Open Shielded Wallet Demo</a>
+              <a class="btn btn-secondary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Open Honeypot Wallet</a>
             </div>
-            <pre class="faucet-output" id="faucet-output">Ready — enter a 64-char hex anonymous tag32 for tFRC20, or use demo.fortitude.grexie.com / honeypot.grexie.com for shielded FORT notes.</pre>
+            <pre class="faucet-output" id="faucet-output">Ready — enter a 64-char hex anonymous tag32 for tFRC20, or open honeypot.grexie.com for shielded FORT notes.</pre>
           </div>
         </div>
 
@@ -659,7 +659,7 @@
         <span><strong>Fortitude (FORT)</strong> · v0.4.0 Testnet (Chain 4080 · Shielded-Only V5) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
-        <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Wallet Demo</a>
+        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
         <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener">libfortitude</a>
         <a href="/FIR1.md" target="_blank" rel="noopener">FIR1.md</a>
         <a href="/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>

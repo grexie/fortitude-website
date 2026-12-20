@@ -279,14 +279,14 @@ interface primitives {
     if (asset === "FORT_SHIELDED") {
       if (faucetOutEl) {
         faucetOutEl.textContent =
-          "Protocol V5 is shielded-only: use https://demo.fortitude.grexie.com or https://honeypot.grexie.com to claim 10 shielded FORT directly to your forts1:... ML-KEM-768 address.";
+          "Protocol V5 is shielded-only: open https://honeypot.grexie.com to claim 10 shielded FORT directly to your forts1:... ML-KEM-768 address.";
       }
       return;
     }
     if (!target || target.startsWith("fort1")) {
       if (faucetOutEl) {
         faucetOutEl.textContent =
-          "Non-anonymous public fort1... faucet drips are disabled at Protocol V5. Enter a 64-char hex anonymous holder tag32 (from demo.fortitude.grexie.com or honeypot.grexie.com).";
+          "Non-anonymous public fort1... faucet drips are disabled at Protocol V5. Enter a 64-char hex anonymous holder tag32 (from https://honeypot.grexie.com).";
       }
       return;
     }
