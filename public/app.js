@@ -257,10 +257,10 @@ interface primitives {
     } catch {}
   });
 
-  // Live Testnet Faucet & Network Identity Verification (rpc-testnet-v0.1.2.fortitude.grexie.com, Chain 4080 V5)
+  // Live Testnet Faucet & Network Identity Verification (rpc-testnet-v0.1.2.fortitude.grexie.com, Chain 4080 V5/V6 Shielded-Only)
   const TESTNET_RPC = "https://rpc-testnet-v0.1.2.fortitude.grexie.com";
   const EXPECTED_CHAIN_ID = 4080;
-  const EXPECTED_PROTOCOL_VERSION = 5;
+  const MIN_SHIELDED_PROTOCOL_VERSION = 5;
   const faucetStatusEl = document.getElementById("faucet-net-status");
   const faucetOutEl = document.getElementById("faucet-output");
   const faucetBtnEl = document.getElementById("btn-faucet-drip");
@@ -284,8 +284,10 @@ interface primitives {
       const status = await statusResp.json();
       const info = await infoResp.json();
       const chainOk = status.chain_id === EXPECTED_CHAIN_ID && info.chain_id === EXPECTED_CHAIN_ID;
-      const v5Ok = status.protocol_version === EXPECTED_PROTOCOL_VERSION && status.shielded_only === true;
-      if (!chainOk || !v5Ok || !info.enabled) {
+      const shieldedOk =
+        Number(status.protocol_version) >= MIN_SHIELDED_PROTOCOL_VERSION &&
+        status.shielded_only === true;
+      if (!chainOk || !shieldedOk || !info.enabled) {
         throw new Error(
           `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled}`
         );
