@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.4.0 Testnet — Post-Quantum Shielded-Only Smart Contract Network</title>
-  <meta name="description" content="Work in Progress (v0.4.0 Testnet · Chain 4080 · Protocol V5 Shielded-Only): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
+  <title>Fortitude (FORT) v0.4.1 Testnet — Post-Quantum Shielded-Only Smart Contract Network</title>
+  <meta name="description" content="Work in Progress (v0.4.1 Testnet · Chain 4080 · Protocol V5 Shielded-Only): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
   <meta name="theme-color" content="#07070c" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta property="og:title" content="Fortitude (FORT) v0.4.0 — Shielded-only by consensus. Quantum-resistant by design." />
-  <meta property="og:description" content="Work in Progress (v0.4.0 Testnet · Chain 4080): Deterministic integer-only smart contracts, Protocol V5 network-level Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
+  <meta property="og:title" content="Fortitude (FORT) v0.4.1 — Shielded-only by consensus. Quantum-resistant by design." />
+  <meta property="og:description" content="Work in Progress (v0.4.1 Testnet · Chain 4080): Deterministic integer-only smart contracts, Protocol V5 network-level Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
   <meta property="og:url" content="https://fortitude.grexie.com" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/logo.png" />
@@ -22,7 +22,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.4.0 Testnet (Chain 4080 · Protocol V5 Shielded-Only)</strong> — Non-anonymous public transactions are disabled at the network level. Every transfer uses real <strong>Winterfell FRI ZK-STARK</strong> proofs (disposable testnet balances only; independent external crypto audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.4.1 Testnet (Chain 4080 · Protocol V5 Shielded-Only)</strong> — Non-anonymous public transactions are disabled at the network level. Native FORT transfers use <strong>Winterfell 0.13 FRI ZK-STARK</strong> proofs (<code>min_conjectured_security = 96</code> conjectured setting; independent external cryptographic &amp; PQ audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -32,7 +32,7 @@
       <a class="brand" href="#top">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.4.0</span>
+        <span class="wip-pill">v0.4.1</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#principles">Principles</a>
@@ -58,7 +58,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.4.0 Testnet · Chain 4080 · Protocol V5 Shielded-Only · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc)</span>
+        <span>v0.4.1 Testnet · Chain 4080 · Protocol V5 Shielded-Only · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc)</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -70,7 +70,7 @@
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Launch Honeypot Wallet</a>
         <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.4.0)</a>
+        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.4.1)</a>
         <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
         <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
       </div>
@@ -78,8 +78,8 @@
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.4.0 — shielded-only ZK-STARK wallet &amp; validator</span>
-          <span class="chrome-tag">v0.4.0 · chain 4080</span>
+          <span class="win-title">fort v0.4.1 — shielded-only ZK-STARK wallet &amp; validator</span>
+          <span class="chrome-tag">v0.4.1 · chain 4080</span>
         </div>
         <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
 <span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
@@ -108,8 +108,8 @@
           <div class="metric-label">Incremental Sparse Merkle Trie</div>
         </div>
         <div class="metric">
-          <div class="metric-val">&gt;99% less</div>
-          <div class="metric-label">Compact block P2P bandwidth</div>
+          <div class="metric-val">~92% less</div>
+          <div class="metric-label">Compact block announcement size (20-block sample)</div>
         </div>
       </div>
     </div>
@@ -133,7 +133,7 @@
         <article class="card reveal">
           <div class="card-icon">02</div>
           <h3>Post-Quantum First</h3>
-          <p>Classical <code>secp256k1</code> and <code>ed25519</code> are replaced end-to-end with NIST-standardized <strong>ML-DSA-65/87</strong> (FIPS 204), <strong>SLH-DSA</strong> (FIPS 205), <strong>ML-KEM-768</strong> (FIPS 203), and <strong>SHA3-256 / BLAKE3</strong>.</p>
+          <p>Classical <code>secp256k1</code> and <code>ed25519</code> are replaced end-to-end with NIST-standardized <strong>ML-DSA-65/87</strong> (FIPS 204), <strong>SLH-DSA</strong> (FIPS 205), <strong>ML-KEM-768</strong> (FIPS 203), and <strong>SHA3-256 / SHAKE256</strong> (FIPS 202), alongside optional non-NIST <strong>BLAKE3</strong>.</p>
         </article>
         <article class="card reveal">
           <div class="card-icon">03</div>
@@ -174,7 +174,7 @@
           <div>
             <div class="bento-tag">Shielded Note Pool · Depth-20 Rescue-Prime STARK Tree</div>
             <h3>Private balances &amp; real FRI ZK-STARK spends.</h3>
-            <p>Funds exist as hiding Rescue-Prime (<code>Rp64_256</code>) note commitments inside a depth-20 Merkle tree. Spending generates a real <strong>Winterfell 0.13 FRI ZK-STARK</strong> (~61 KB, 2 ms verify, 536 ZK blinding rows, zero trusted setup) proving membership, ownership, 128-bit range bounds, and exact conservation against a 1,024-block rolling <code>note_root</code> window.</p>
+            <p>Native <code>FORT</code> exists as hiding Rescue-Prime (<code>Rp64_256</code>) note commitments inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Winterfell 0.13 FRI ZK-STARK</strong> (~60 KB proof, ~1.2 ms warm verify, <code>min_conjectured_security = 96</code> conjectured setting, zero trusted setup; independent PQ soundness audit pending). Note: <code>FRC-20</code> contract calls still carry visible calldata (selector, recipient <code>tag32</code>, <code>uint256</code> amount) linkable within that contract.</p>
           </div>
           <div class="pill-list">
             <span class="pill">note_root</span>
@@ -213,8 +213,8 @@
         <div class="bento-card span-7 reveal">
           <div>
             <div class="bento-tag">Zero Sender Correlation · Witness Separation</div>
-            <h3>Fresh one-time ephemeral ML-DSA-65 keys.</h3>
-            <p>Shielded transactions carry no static sender field and no sequential account nonce. Every body field—including <code>encrypted_notes_hash</code>, <code>gas_limit</code>, <code>access_list_hash</code>, and <code>genesis_hash</code>—is bound by a throwaway ML-DSA-65 keypair in the witness section.</p>
+            <h3>Zero-knowledge STARK transaction binding.</h3>
+            <p>Protocol V5 shielded transactions carry no static sender field, no public account nonce, and no public ML-DSA transaction witness. Every body field—including <code>encrypted_notes_hash</code>, <code>fee</code>, <code>gas_limit</code>, <code>access_list_hash</code>, <code>caller_tag</code>, and <code>genesis_hash</code>—is bound directly into the Winterfell FRI STARK public-input transcript.</p>
           </div>
           <div class="pill-list">
             <span class="pill">Zero Malleability</span>
@@ -239,7 +239,7 @@
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
           <span class="win-title">Fortitude Inspector · Client-Side Simulation</span>
-          <span class="chrome-tag">v0.4.0 Lab</span>
+          <span class="chrome-tag">v0.4.1 Lab</span>
         </div>
 
         <div class="wb-tabs" role="tablist">
@@ -335,8 +335,8 @@
   <section id="faucet" class="section section-subtle">
     <div class="container">
       <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.4.0 Testnet (Chain 4080) · Shielded Faucet, FRC-20 &amp; FIP/FRC Standards</div>
-        <h2>Claim private testnet FORT &amp; FRC-20.<br />Explore verifiable v0.4.0 standards.</h2>
+        <div class="eyebrow">Fortitude v0.4.1 Testnet (Chain 4080) · Shielded Faucet, FRC-20 &amp; FIP/FRC Standards</div>
+        <h2>Claim private testnet FORT &amp; FRC-20.<br />Explore verifiable v0.4.1 standards.</h2>
         <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V5 ZK-STARK shielded-only) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
       </div>
 
@@ -344,9 +344,9 @@
         <div class="arch-card reveal">
           <div class="wit-header">
             <h3>Testnet Faucet &amp; Network Identity</h3>
-            <span class="badge-ok" id="faucet-net-status">v0.4.0 · Chain 4080</span>
+            <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
           </div>
-          <p class="faucet-sub"><strong>v0.4.0 Shielded-Only Reset Record:</strong> Clean network identity <code>chain_id = 4080</code> (Protocol V5, S3 prefix <code>testnet-v0.4.0</code>) isolating <code>v0.4.0</code> from superseded Chains <code>4079</code> &amp; <code>4078</code>. Non-anonymous public transactions are disabled at the consensus level; disposable testnet balances do not carry over. Clients verify receipts against the pinned 3-validator roster and <code>/finality/at/:height</code>.</p>
+          <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.1):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Protocol V5 shielded-only, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances while migrating root validators onto EFS-backed single-writer fenced signer storage. Clients verify receipts against the pinned 3-validator roster and <code>/finality/at/:height</code>.</p>
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Shielded Testnet Asset (Non-Anonymous Public Drips Disabled at V5)</label>
             <select id="faucet-asset" class="f-input">
@@ -370,7 +370,7 @@
             <h3 style="display:flex;align-items:center;gap:8px;"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />FRC-20 Token Standard</h3>
             <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
           </div>
-          <p class="faucet-sub">Standard authored in <strong>Forlica (<code>.for</code>)</strong> and compiled by <code>forc v0.4.0</code> (<code>examples/forlica/FRC20.for</code>, 11,283B, SHA3-256 <code>efc631a000635842…</code>, with FIP-1 <code>freeze()</code>). The live testnet faucet contract deploys the ABI-identical Rust reference build (<code>examples/fir1-token</code>, 17,249B, SHA3-256 <code>431cb73ed35dc58f…</code>) via shielded ZK-STARK deployment with <code>uint256</code> (18 decimals), anonymous <code>tag32</code> balances, SVG <code>iconUrl()</code>, <strong>FRC-165</strong> ID <code>0xb03c3088</code>, and <strong>FIP-4</strong> selectors.</p>
+          <p class="faucet-sub">Standard authored in <strong>Forlica (<code>.for</code>)</strong> and compiled by <code>forc v0.4.1</code> (<code>examples/forlica/FRC20.for</code>, 11,351B, SHA3-256 <code>d5d2901731766f18…</code>, with FIP-1 <code>freeze()</code>). The live testnet faucet contract deploys the ABI-identical Rust reference build (<code>examples/fir1-token</code>, 17,249B, SHA3-256 <code>431cb73ed35dc58f…</code>) via shielded ZK-STARK deployment with <code>uint256</code> (18 decimals), pseudonymous <code>tag32</code> balances (visible token calldata), SVG <code>iconUrl()</code>, <strong>FRC-165</strong> ID <code>0xb03c3088</code>, and <strong>FIP-4</strong> selectors.</p>
           <ul class="crate-list">
             <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
             <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
@@ -417,7 +417,7 @@
             <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Private Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
             <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0x08726523</code></a><span>Multi-Token Batch Integer Standard (<code>uint256</code>, ERC-1155).</span></li>
             <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0x5e0c8e99</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (<code>uint256</code>, ERC-2612).</span></li>
-            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x8f78cd9b</code></a><span>Tokenized Vault Standard in Deterministic <code>uint256</code> Integer Math (ERC-4626).</span></li>
+            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x8f78cd9b</code></a><span>Tokenized Vault Interface (<code>uint256</code>, Draft — nested asset calls await cross-contract host support).</span></li>
           </ul>
         </div>
       </div>
@@ -474,7 +474,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 01</div>
           <h3>Fee-Priority Ingress &amp; Batch PQ Verify</h3>
-          <p><code>submit_tx</code> checks wire size in <code>O(1)</code> without JSON allocation, verifies ML-DSA / SLH-DSA signatures &amp; shielded proofs at ingress, and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
+          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap, verifies shielded Winterfell STARK proofs at ingress (rejecting all public V5 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
           <div class="step-chip">rayon parallel · bounded TCP</div>
         </div>
         <div class="pipeline-step reveal">
@@ -493,7 +493,7 @@
           <div class="step-num">STAGE 04</div>
           <h3>Incremental SMT &amp; Compact Blocks</h3>
           <p>Dirty keys update canonical <code>O(K log N)</code> Sparse Merkle Tries &amp; prepared SQLite statements once per block. P2P gossips 8-byte short tx IDs over replay-protected ML-KEM frames.</p>
-          <div class="step-chip">&gt;99% P2P savings · 30× light sync</div>
+          <div class="step-chip">~92% smaller announcements</div>
         </div>
       </div>
     </div>
@@ -503,9 +503,9 @@
   <section id="hardening" class="section section-dark section-hardening">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.4.0 Shielded-Only V5 &amp; Engineering Audit Remediation</div>
+        <div class="eyebrow eyebrow-gold">v0.4.1 Shielded-Only V5 &amp; Audit Remediation (FORT-4080-A17)</div>
         <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.4.0</strong> enforces network-level shielded-only privacy (Protocol V5 on Chain <code>4080</code>: zero non-anonymous public transactions permitted), isolates validator signing watermarks from ledger snapshot imports &amp; DB replacement (<code>P0/02</code>), adds historical <code>/finality/at/:height</code> receipt verification beyond 64 blocks (<code>P1/06</code>), signs <code>schema_id</code> + <code>allocations_root</code> on actual <code>FRC20.for</code> migration cutover (<code>P1/10</code>), and proves remote HTTP/S3 archive recovery beyond the 128-block peer window (<code>P1/13</code>)—verified locally by <strong>41/41</strong> Rust workspace tests and <strong>4/4</strong> TypeScript SDK tests (pending independent re-verification).</p>
+        <p>Release <strong>v0.4.1</strong> upgrades Chain <code>4080</code> in place without resetting history: migrating all root validators to EFS-backed single-writer fenced signer WALs (<code>A01</code>), fixing nearest-certificate lookup across SQLite reopen &amp; eviction (<code>A02</code>), wiring peerless verified archive recovery with resume &amp; gap detection into bootstrap (<code>A03</code>), aligning served browser CSP &amp; verified faucet status (<code>A04</code>), exercising V5 shielded token migration on both <code>FRC20.for</code> and live <code>fir1-token</code> artifacts (<code>A06</code>), adding versioned note-tree epoch rollover (<code>A07</code>), and reconciling <code>FIP-1</code> &amp; <code>FIP-100</code>–<code>FIP-113</code> (<code>A08</code>–<code>A17</code>; storage-proof &amp; issuance proposals remain Draft / observation-only).</p>
       </div>
 
       <div class="grid-3">
@@ -513,7 +513,7 @@
           <div class="df-badge">ZK-STARK &amp; Privacy</div>
           <h3>Real Post-Quantum Soundness</h3>
           <ul>
-            <li>Winterfell 0.13 FRI STARK (Goldilocks + Rescue-Prime, ≥100-bit PQ)</li>
+            <li>Winterfell 0.13 FRI STARK (Goldilocks + Rescue-Prime, conjectured 96-bit setting; independent PQ audit open)</li>
             <li>Zero trusted setup; 536 rows of statistical ZK blinding</li>
             <li>Client-side browser Wasm proving (<code>fort_zk.wasm</code>, ~61 KB proof)</li>
             <li>Unforgeable anonymous <code>caller_tag</code> &amp; ML-KEM-768 notes</li>
@@ -564,16 +564,10 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Tx &amp; Ephemeral Auth</strong></td>
-              <td><code>ML-DSA-65</code></td>
-              <td>NIST FIPS 204</td>
-              <td>Primary account signing &amp; fresh one-time shielded transaction binding</td>
-            </tr>
-            <tr>
-              <td><strong>Validator Consensus</strong></td>
+              <td><strong>Validator &amp; Governance Auth</strong></td>
               <td><code>ML-DSA-65 / ML-DSA-87</code></td>
               <td>NIST FIPS 204</td>
-              <td>Block header signing and BFT finality votes</td>
+              <td>Block header signing, finality checkpoints &amp; upgrade votes (legacy public tx auth disabled at V5)</td>
             </tr>
             <tr>
               <td><strong>Long-Lived Treasury</strong></td>
@@ -589,9 +583,15 @@
             </tr>
             <tr>
               <td><strong>Merkle Tries &amp; Roots</strong></td>
-              <td><code>SHA3-256 / SHAKE256 / BLAKE3</code></td>
-              <td>FIPS 202</td>
-              <td>256-bit quantum-resistant incremental SMTs, note tree &amp; nullifiers</td>
+              <td><code>SHA3-256 / SHAKE256</code></td>
+              <td>NIST FIPS 202</td>
+              <td>Consensus incremental SMTs, transaction digests, transcripts &amp; nullifiers</td>
+            </tr>
+            <tr>
+              <td><strong>Host Fast Hash (Optional)</strong></td>
+              <td><code>BLAKE3</code></td>
+              <td>Non-NIST</td>
+              <td>Fuel-metered host WIT primitive exposed to guest contracts (not a FIPS 202 standard)</td>
             </tr>
           </tbody>
         </table>
@@ -610,7 +610,7 @@
 
       <div class="arch-grid">
         <div class="arch-card reveal">
-          <h3>Workspace Crates (v0.4.0)</h3>
+          <h3>Workspace Crates (v0.4.1)</h3>
           <ul class="crate-list">
             <li><code>crates/fort-zk</code><span>Winterfell 0.13 FRI ZK-STARK AIR, Rescue-Prime <code>Rp64_256</code> hashing &amp; <code>wasm32</code> browser prover (<code>fort_zk.wasm</code>)</span></li>
             <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code></span></li>
@@ -647,12 +647,12 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Work in Progress · Roadmap</div>
         <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Protocol V5 network-level <strong>Winterfell FRI ZK-STARK</strong> shielded-only privacy, browser Wasm proving, isolated signer watermarks, atomic SQLite persistence, and verifiable 2-of-3 finality certificates are shipping live in <strong>v0.4.0 Testnet (Chain 4080)</strong>.</p>
+        <p>Fortitude is under active pre-mainnet engineering. Protocol V5 network-level <strong>Winterfell FRI ZK-STARK</strong> shielded-only privacy, browser Wasm proving, EFS-backed fenced signer WALs, atomic SQLite persistence, and verifiable 2-of-3 finality certificates are shipping live in <strong>v0.4.1 Testnet (Chain 4080)</strong>.</p>
       </div>
 
       <div class="roadmap-grid">
         <div class="roadmap-card active-phase reveal">
-          <div class="phase-tag phase-wip">Phase 1 · v0.4.0 Live on Testnet</div>
+          <div class="phase-tag phase-wip">Phase 1 · v0.4.1 Live on Testnet</div>
           <h3>Post-Quantum ZK-STARK Core &amp; Wallet</h3>
           <ul>
             <li>Real <code>fort-zk</code> Winterfell 0.13 FRI ZK-STARK prover/verifier (native + browser <code>fort_zk.wasm</code>)</li>
@@ -693,7 +693,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.4.0 Testnet (Chain 4080 · Shielded-Only V5) WIP · Pure Rust · MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong> · v0.4.1 Testnet (Chain 4080 · Shielded-Only V5) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>

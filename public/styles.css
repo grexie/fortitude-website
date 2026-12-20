@@ -819,7 +819,7 @@ code {
   color: var(--ink-light-secondary);
 }
 
-.badge-private, .badge-ok, .badge-reject {
+.badge-private, .badge-ok, .badge-reject, .badge-pending {
   font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
@@ -830,6 +830,7 @@ code {
 .badge-private { background: rgba(147, 64, 255, 0.22); color: #d8b4fe; }
 .badge-ok { background: rgba(48, 209, 88, 0.18); color: var(--green); }
 .badge-reject { background: rgba(255, 69, 58, 0.2); color: var(--red); }
+.badge-pending { background: rgba(255, 214, 10, 0.18); color: #ffd60a; }
 
 .mono-box {
   margin: 0;

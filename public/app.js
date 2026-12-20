@@ -50,7 +50,7 @@
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_ephemeral_mldsa65_pk: "0x" + randHex(12) + "... (1952B, throwaway)",
+      witness_proof: "Winterfell FRI ZK-STARK (~60 KB, Goldilocks 64-bit, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -257,21 +257,52 @@ interface primitives {
     } catch {}
   });
 
-  // Live Testnet Faucet (rpc-testnet-v0.1.2.fortitude.grexie.com)
+  // Live Testnet Faucet & Network Identity Verification (rpc-testnet-v0.1.2.fortitude.grexie.com, Chain 4080 V5)
   const TESTNET_RPC = "https://rpc-testnet-v0.1.2.fortitude.grexie.com";
+  const EXPECTED_CHAIN_ID = 4080;
+  const EXPECTED_PROTOCOL_VERSION = 5;
   const faucetStatusEl = document.getElementById("faucet-net-status");
   const faucetOutEl = document.getElementById("faucet-output");
-  if (faucetStatusEl) {
-    fetch(`${TESTNET_RPC}/faucet/info`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((info) => {
-        if (info && info.enabled) {
-          faucetStatusEl.textContent = `LIVE · Chain ${info.chain_id}`;
-          faucetStatusEl.className = "badge-ok";
-        }
-      })
-      .catch(() => {});
+  const faucetBtnEl = document.getElementById("btn-faucet-drip");
+
+  async function verifyTestnetFaucetStatus() {
+    if (!faucetStatusEl) return;
+    faucetStatusEl.textContent = "CHECKING RPC…";
+    faucetStatusEl.className = "badge-pending";
+    if (faucetBtnEl) faucetBtnEl.disabled = true;
+    try {
+      const [statusResp, infoResp] = await Promise.all([
+        fetch(`${TESTNET_RPC}/status`, { cache: "no-store" }),
+        fetch(`${TESTNET_RPC}/faucet/info`, { cache: "no-store" }),
+      ]);
+      if (!statusResp.ok) {
+        throw new Error(`/status returned HTTP ${statusResp.status}`);
+      }
+      if (!infoResp.ok) {
+        throw new Error(`/faucet/info returned HTTP ${infoResp.status}`);
+      }
+      const status = await statusResp.json();
+      const info = await infoResp.json();
+      const chainOk = status.chain_id === EXPECTED_CHAIN_ID && info.chain_id === EXPECTED_CHAIN_ID;
+      const v5Ok = status.protocol_version === EXPECTED_PROTOCOL_VERSION && status.shielded_only === true;
+      if (!chainOk || !v5Ok || !info.enabled) {
+        throw new Error(
+          `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled}`
+        );
+      }
+      faucetStatusEl.textContent = `LIVE · Chain ${status.chain_id} · V${status.protocol_version} Shielded · #${status.finalized_height}`;
+      faucetStatusEl.className = "badge-ok";
+      if (faucetBtnEl) faucetBtnEl.disabled = false;
+    } catch (err) {
+      faucetStatusEl.textContent = "UNAVAILABLE";
+      faucetStatusEl.className = "badge-reject";
+      if (faucetBtnEl) faucetBtnEl.disabled = true;
+      if (faucetOutEl) {
+        faucetOutEl.textContent = `Testnet RPC / faucet unavailable: ${err && err.message ? err.message : String(err)}`;
+      }
+    }
   }
+  verifyTestnetFaucetStatus();
 
   document.getElementById("btn-faucet-drip")?.addEventListener("click", async () => {
     const asset = document.getElementById("faucet-asset")?.value || "FRC20";
