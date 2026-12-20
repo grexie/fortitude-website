@@ -100,6 +100,20 @@ const STYLES_CSS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/styles
 const APP_JS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/app.js.gz"));
 const FORTITUDE_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FORTITUDE.md.gz"));
 const FIR1_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FIR1.md.gz"));
+const TFRC20_SVG_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/tokens/tfrc20.svg.gz"));
+const SPECS_README_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/README.md.gz"));
+const FIP_1_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-1.md.gz"));
+const FIP_4_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-4.md.gz"));
+const FIP_155_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-155.md.gz"));
+const FIP_1559_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-1559.md.gz"));
+const FIP_2930_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-2930.md.gz"));
+const FIP_4337_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-4337.md.gz"));
+const FRC_20_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-20.md.gz"));
+const FRC_165_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-165.md.gz"));
+const FRC_721_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-721.md.gz"));
+const FRC_1155_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-1155.md.gz"));
+const FRC_2612_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-2612.md.gz"));
+const FRC_4626_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-4626.md.gz"));
 const CONTRACT_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/contract.wit.gz"));
 const CHAIN_CTX_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-ctx.wit.gz"));
 const CHAIN_STATE_WIT_GZ: &[u8] =
@@ -179,6 +193,22 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/app.js" => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
             "/FORTITUDE.md" => Some(("text/markdown; charset=utf-8", FORTITUDE_MD_GZ)),
             "/FIR1.md" => Some(("text/markdown; charset=utf-8", FIR1_MD_GZ)),
+            "/tokens/tfrc20.svg" => Some(("image/svg+xml", TFRC20_SVG_GZ)),
+            "/specs" | "/specs/" | "/specs/README.md" => {
+                Some(("text/markdown; charset=utf-8", SPECS_README_GZ))
+            }
+            "/specs/FIP-1.md" => Some(("text/markdown; charset=utf-8", FIP_1_GZ)),
+            "/specs/FIP-4.md" => Some(("text/markdown; charset=utf-8", FIP_4_GZ)),
+            "/specs/FIP-155.md" => Some(("text/markdown; charset=utf-8", FIP_155_GZ)),
+            "/specs/FIP-1559.md" => Some(("text/markdown; charset=utf-8", FIP_1559_GZ)),
+            "/specs/FIP-2930.md" => Some(("text/markdown; charset=utf-8", FIP_2930_GZ)),
+            "/specs/FIP-4337.md" => Some(("text/markdown; charset=utf-8", FIP_4337_GZ)),
+            "/specs/FRC-20.md" => Some(("text/markdown; charset=utf-8", FRC_20_GZ)),
+            "/specs/FRC-165.md" => Some(("text/markdown; charset=utf-8", FRC_165_GZ)),
+            "/specs/FRC-721.md" => Some(("text/markdown; charset=utf-8", FRC_721_GZ)),
+            "/specs/FRC-1155.md" => Some(("text/markdown; charset=utf-8", FRC_1155_GZ)),
+            "/specs/FRC-2612.md" => Some(("text/markdown; charset=utf-8", FRC_2612_GZ)),
+            "/specs/FRC-4626.md" => Some(("text/markdown; charset=utf-8", FRC_4626_GZ)),
             "/wit/contract.wit" => Some(("text/plain; charset=utf-8", CONTRACT_WIT_GZ)),
             "/wit/chain-ctx.wit" => Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ)),
             "/wit/chain-state.wit" => Some(("text/plain; charset=utf-8", CHAIN_STATE_WIT_GZ)),

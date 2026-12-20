@@ -22,7 +22,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.1.2 Testnet</strong> — Pre-mainnet R&amp;D with FIR1 token standard, WebAuthn PRF wallet demo &amp; ECS Fargate testnet. Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.1.2 Testnet</strong> — Pre-mainnet R&amp;D with FRC-20 / FIP standards, WebAuthn PRF wallet demo &amp; ECS Fargate testnet. Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -37,7 +37,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#principles">Principles</a>
         <a href="#privacy">Privacy</a>
-        <a href="#faucet">Faucet &amp; FIR1</a>
+        <a href="#faucet">Faucet &amp; Standards</a>
         <a href="#lab">Lab</a>
         <a href="#pipeline">Scale</a>
         <a href="#architecture">Crates</a>
@@ -58,7 +58,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.1.2 Testnet WIP · NIST FIPS 203/204/205 · FIR1 · Built on Solid</span>
+        <span>v0.1.2 Testnet WIP · NIST FIPS 203/204/205 · FRC-20 &amp; FIPs · Built on Solid</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -69,9 +69,9 @@
 
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Launch WebAuthn Wallet Demo</a>
-        <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FIR1</a>
+        <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
         <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.1.2)</a>
-        <a class="btn btn-secondary" href="/FIR1.md" target="_blank" rel="noopener">FIR1 Standard</a>
+        <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
       </div>
 
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
@@ -330,13 +330,13 @@
     </div>
   </section>
 
-  <!-- Slide 4B: Testnet Faucet & FIR1 (ERC-20 Equivalent Private Token Standard) -->
+  <!-- Slide 4B: Testnet Faucet, FRC-20 & FIP/FRC Standards Catalog -->
   <section id="faucet" class="section section-subtle">
     <div class="container">
       <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.1.2 Testnet · Faucet &amp; FIR1</div>
-        <h2>Claim testnet FORT &amp; FIR1.<br />Test with passkeys in seconds.</h2>
-        <p>Request native <code>FORT</code> or <strong>FIR1</strong> (<code>tFIR1</code> — Fortitude's ERC-20-equivalent private token standard) from the rate-limited public testnet RPC at <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or open the MetaMask-style WebAuthn PRF wallet at <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">demo.fortitude.grexie.com</a>.</p>
+        <div class="eyebrow">Fortitude v0.1.2 Testnet · Faucet, FRC-20 &amp; FIP/FRC Standards</div>
+        <h2>Claim testnet FORT &amp; FRC-20.<br />Explore reproducible FIP &amp; FRC specs.</h2>
+        <p>Request native <code>FORT</code> or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — with SVG <code>iconUrl()</code> and FIP-4 <code>SHA3-256</code> 4-byte selectors) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or open the WebAuthn PRF wallet at <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">demo.fortitude.grexie.com</a>.</p>
       </div>
 
       <div class="arch-grid">
@@ -345,16 +345,16 @@
             <h3>Testnet Faucet</h3>
             <span class="badge-ok" id="faucet-net-status">v0.1.2 Testnet</span>
           </div>
-          <p class="faucet-sub">Rate-limited public RPC node (root consensus validators have public RPC disabled and archive historical blocks to public Requester-Pays S3).</p>
+          <p class="faucet-sub">Rate-limited public RPC + WebSocket node backed by a 3-node root consensus quorum (public RPC disabled on root nodes; blocks archived to public Requester-Pays S3). Note: core <strong>FRC-20</strong> has no faucet method — faucet minting is strictly a separate testnet-only extension.</p>
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Asset</label>
             <select id="faucet-asset" class="f-input">
               <option value="FORT">Native FORT (10,000,000,000 base units)</option>
-              <option value="FIR1">FIR1 Test Token — tFIR1 (1,000 tFIR1)</option>
+              <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20)</option>
             </select>
 
-            <label class="f-label" for="faucet-target">Recipient <code>fort1...</code> Address or 32-byte FIR1 <code>owner_tag</code> hex</label>
-            <input id="faucet-target" class="f-input" type="text" placeholder="fort1... or 64-char hex owner_tag" autocomplete="off" />
+            <label class="f-label" for="faucet-target">Recipient <code>fort1...</code> Address or 32-byte FRC-20 <code>tag32</code> hex</label>
+            <input id="faucet-target" class="f-input" type="text" placeholder="fort1... or 64-char hex tag32" autocomplete="off" spellcheck="false" />
 
             <div class="faucet-actions">
               <button class="btn btn-primary" id="btn-faucet-drip" type="button">Request Testnet Tokens</button>
@@ -366,20 +366,56 @@
 
         <div class="arch-card reveal">
           <div class="wit-header">
-            <h3>FIR1 Token Standard</h3>
-            <a class="wit-pill active" href="/FIR1.md" target="_blank" rel="noopener">Read FIR1.md</a>
+            <h3 style="display:flex;align-items:center;gap:8px;"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />FRC-20 Token Standard</h3>
+            <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
           </div>
-          <p class="faucet-sub"><strong>Fortitude Implementation Reference 1</strong> is Fortitude's integer-only <code>u128</code> ERC-20 equivalent—keyed by anonymous 32-byte <code>owner_tag</code>s instead of persistent user addresses.</p>
+          <p class="faucet-sub">Supersedes draft FIR1. Pure integer-only <code>u128</code> ERC-20 equivalent with contract-scoped <code>tag32</code> privacy, SVG <code>iconUrl()</code>, <strong>FRC-165</strong> interface ID <code>0x786fdb69</code>, and 1-for-1 reproducible <strong>FIP-4</strong> <code>SHA3-256(sig)[0..4]</code> selectors (no core faucet).</p>
           <ul class="crate-list">
-            <li><code>0x01 metadata()</code><span>Returns <code>(decimals, total_supply, name, symbol)</code> in deterministic LE binary.</span></li>
-            <li><code>0x02 balance_of(owner_tag)</code><span>Queries <code>b:&lt;owner_tag&gt;</code> in <code>solid:chain-state/kv</code> with zero address exposure.</span></li>
-            <li><code>0x03 transfer(to_tag, amount)</code><span>Moves checked <code>u128</code> balance from anonymous <code>caller-tag()</code> to <code>to_tag</code>.</span></li>
-            <li><code>0x04–0x06 approve / allowance / transfer_from</code><span>Full ERC-20 delegated spending semantics over anonymous 32-byte tags.</span></li>
-            <li><code>0x07 faucet_drip(to_tag)</code><span>Testnet-only block-height cooldown faucet (disabled on mainnet when <code>faucet_amt == 0</code>).</span></li>
+            <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
+            <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>Integer decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
+            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>u128</code> supply &amp; privacy-preserving <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
+            <li><code>0x83aac79f transfer(tag32,u128)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
+            <li><code>0x7334354d approve · 0x9078e1e9 allowance · 0xd90f35e9 transferFrom</code><span>Full ERC-20 delegated transfer semantics over anonymous 32-byte tags.</span></li>
+            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0x786fdb69</code>).</span></li>
           </ul>
           <div style="margin-top:16px;font-size:13.5px;color:var(--ink-secondary)">
             TypeScript SDK &amp; WebAuthn PRF Wallet: <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener" style="color:var(--brand-purple-deep);font-weight:600;text-decoration:none">github.com/grexie/libfortitude</a> (MIT)
           </div>
+        </div>
+      </div>
+
+      <!-- Full Applicable FIP & FRC Standards Catalog -->
+      <div class="arch-grid" style="margin-top:24px;">
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Core Protocol Standards (FIPs)</h3>
+            <a class="wit-pill" href="/specs/README.md" target="_blank" rel="noopener">Index</a>
+          </div>
+          <p class="faucet-sub">Applicable Ethereum EIP equivalents adapted for Fortitude's deterministic integer-only Solid VM and NIST post-quantum cryptography.</p>
+          <ul class="crate-list">
+            <li><a href="/specs/FIP-1.md" target="_blank" rel="noopener"><code>FIP-1</code></a><span>Proposal Process, Lifecycle &amp; 2/3 Consensus Upgrade Governance (EIP-1).</span></li>
+            <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI &amp; Reproducible <code>SHA3-256(sig)[0..4]</code> Selectors.</span></li>
+            <li><a href="/specs/FIP-155.md" target="_blank" rel="noopener"><code>FIP-155</code></a><span>Replay-Protected Chain ID Binding &amp; Domain Separation (EIP-155).</span></li>
+            <li><a href="/specs/FIP-1559.md" target="_blank" rel="noopener"><code>FIP-1559</code></a><span>Local Per-Contract Fee Markets, Base Fee Burn &amp; Integer Tips (EIP-1559).</span></li>
+            <li><a href="/specs/FIP-2930.md" target="_blank" rel="noopener"><code>FIP-2930</code></a><span>Explicit <code>read_set</code> / <code>write_set</code> Access Lists for Parallel Waves (EIP-2930).</span></li>
+            <li><a href="/specs/FIP-4337.md" target="_blank" rel="noopener"><code>FIP-4337</code></a><span>Post-Quantum Account Abstraction &amp; WebAuthn PRF Passkey Wallets (EIP-4337).</span></li>
+          </ul>
+        </div>
+
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Application &amp; Contract Standards (FRCs)</h3>
+            <a class="wit-pill" href="/specs/FIP-4.md" target="_blank" rel="noopener">FIP-4 Selectors</a>
+          </div>
+          <p class="faucet-sub">Applicable Ethereum ERC equivalents with 1-for-1 reproducible 4-byte <code>SHA3-256</code> selectors and <code>FRC-165</code> XOR interface IDs.</p>
+          <ul class="crate-list">
+            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0x786fdb69</code></a><span>Private Fungible Token Standard with SVG <code>iconUrl()</code> (ERC-20).</span></li>
+            <li><a href="/specs/FRC-165.md" target="_blank" rel="noopener"><code>FRC-165 · 0x80ada41b</code></a><span>Standard Interface Detection via XOR of FIP-4 Selectors (ERC-165).</span></li>
+            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0xebc6c388</code></a><span>Private Non-Fungible Token (NFT) Standard over <code>tag32</code> (ERC-721).</span></li>
+            <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0xbb46a78d</code></a><span>Multi-Token Batch Integer Standard (ERC-1155).</span></li>
+            <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0xefd6b03d</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (ERC-2612).</span></li>
+            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x46e6de77</code></a><span>Tokenized Vault Standard in Deterministic Integer Math (ERC-4626).</span></li>
+          </ul>
         </div>
       </div>
     </div>

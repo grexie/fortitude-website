@@ -9,6 +9,20 @@ const GZ_ASSETS: &[&str] = &[
     "app.js",
     "FORTITUDE.md",
     "FIR1.md",
+    "tokens/tfrc20.svg",
+    "specs/README.md",
+    "specs/FIP-1.md",
+    "specs/FIP-4.md",
+    "specs/FIP-155.md",
+    "specs/FIP-1559.md",
+    "specs/FIP-2930.md",
+    "specs/FIP-4337.md",
+    "specs/FRC-20.md",
+    "specs/FRC-165.md",
+    "specs/FRC-721.md",
+    "specs/FRC-1155.md",
+    "specs/FRC-2612.md",
+    "specs/FRC-4626.md",
     "wit/contract.wit",
     "wit/chain-ctx.wit",
     "wit/chain-state.wit",
@@ -22,6 +36,8 @@ fn main() {
     let gz_root = Path::new(&out_dir).join("gz");
     let raw_root = Path::new(&out_dir).join("raw");
     fs::create_dir_all(gz_root.join("wit")).unwrap();
+    fs::create_dir_all(gz_root.join("specs")).unwrap();
+    fs::create_dir_all(gz_root.join("tokens")).unwrap();
     fs::create_dir_all(&raw_root).unwrap();
 
     for rel in GZ_ASSETS {

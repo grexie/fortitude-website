@@ -283,8 +283,8 @@ interface primitives {
     if (faucetOutEl) faucetOutEl.textContent = `Requesting ${asset} from ${TESTNET_RPC}/faucet ...`;
     try {
       const body =
-        asset === "FIR1" && !target.startsWith("fort1")
-          ? { asset: "FIR1", owner_tag_hex: target }
+        (asset === "FRC20" || asset === "FIR1") && !target.startsWith("fort1")
+          ? { asset: "FRC20", owner_tag_hex: target }
           : { asset, address: target };
       const resp = await fetch(`${TESTNET_RPC}/faucet`, {
         method: "POST",
