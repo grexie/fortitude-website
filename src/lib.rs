@@ -164,7 +164,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 is_head,
                 "no-store",
-                br#"{"status":"ok","service":"fortitude-website","version":"0.3.0","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
+                br#"{"status":"ok","service":"fortitude-website","version":"0.3.1","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
             );
             return;
         }

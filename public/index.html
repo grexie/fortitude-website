@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.3.0 Testnet — Post-Quantum ZK-STARK Smart Contract Network</title>
-  <meta name="description" content="Work in Progress (v0.3.0 Testnet · Chain 4078): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
+  <title>Fortitude (FORT) v0.3.1 Testnet — Post-Quantum ZK-STARK Smart Contract Network</title>
+  <meta name="description" content="Work in Progress (v0.3.1 Testnet · Chain 4078): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
   <meta name="theme-color" content="#07070c" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta property="og:title" content="Fortitude (FORT) v0.3.0 — Private by default. Quantum-resistant by design." />
-  <meta property="og:description" content="Work in Progress (v0.3.0 Testnet): Deterministic integer-only smart contracts, Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
+  <meta property="og:title" content="Fortitude (FORT) v0.3.1 — Private by default. Quantum-resistant by design." />
+  <meta property="og:description" content="Work in Progress (v0.3.1 Testnet): Deterministic integer-only smart contracts, Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
   <meta property="og:url" content="https://fortitude.grexie.com" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/logo.png" />
@@ -22,7 +22,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.3.0 Testnet (Chain 4078)</strong> — Real <strong>Winterfell FRI ZK-STARK</strong> shielded privacy &amp; anonymous contract calls (mock verifier removed; independent external crypto audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.3.1 Testnet (Chain 4078)</strong> — Real <strong>Winterfell FRI ZK-STARK</strong> shielded privacy &amp; anonymous contract calls (mock verifier removed; independent external crypto audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -32,7 +32,7 @@
       <a class="brand" href="#top">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.3.0</span>
+        <span class="wip-pill">v0.3.1</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#principles">Principles</a>
@@ -58,7 +58,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.3.0 Testnet · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc) · Built on Solid</span>
+        <span>v0.3.1 Testnet · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc) · Built on Solid</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -70,7 +70,7 @@
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Launch WebAuthn Wallet Demo</a>
         <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.3.0)</a>
+        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.3.1)</a>
         <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
         <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
       </div>
@@ -370,7 +370,7 @@
             <h3 style="display:flex;align-items:center;gap:8px;"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />FRC-20 Token Standard</h3>
             <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
           </div>
-          <p class="faucet-sub">Standard authored in <strong>Forlica (<code>.for</code>)</strong> and compiled by <code>forc</code> (<code>FRC20.for</code>, 10,530B, SHA3-256 <code>77044107ecd67629…</code>). The live testnet faucet contract deploys the ABI-identical Rust reference build (<code>examples/fir1-token</code>, 17,249B, SHA3-256 <code>431cb73ed35dc58f…</code>) with <code>uint256</code> (18 decimals), anonymous <code>tag32</code> balances, SVG <code>iconUrl()</code>, <strong>FRC-165</strong> ID <code>0xb03c3088</code>, and <strong>FIP-4</strong> selectors.</p>
+          <p class="faucet-sub">Standard authored in <strong>Forlica (<code>.for</code>)</strong> and compiled by <code>forc v0.3.1</code> (<code>examples/forlica/FRC20.for</code>, 10,908B, SHA3-256 <code>02910b91320bceab…</code>). The live testnet faucet contract deploys the ABI-identical Rust reference build (<code>examples/fir1-token</code>, 17,249B, SHA3-256 <code>431cb73ed35dc58f…</code>) with <code>uint256</code> (18 decimals), anonymous <code>tag32</code> balances, SVG <code>iconUrl()</code>, <strong>FRC-165</strong> ID <code>0xb03c3088</code>, and <strong>FIP-4</strong> selectors.</p>
           <ul class="crate-list">
             <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
             <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
@@ -466,9 +466,9 @@
   <section id="hardening" class="section section-dark section-hardening">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.3.0 ZK-STARK &amp; Engineering Audit Release</div>
-        <h2>Audited end-to-end.<br />All 13/13 audit findings closed.</h2>
-        <p>Release <strong>v0.3.0</strong> ships real post-quantum <strong>Winterfell FRI ZK-STARK</strong> privacy (<code>crates/fort-zk</code> + browser <code>fort_zk.wasm</code>) and closes all 13 engineering audit findings—verified by <strong>30/30</strong> Rust workspace tests (including 10 adversarial STARK soundness tests) and <strong>3/3</strong> TypeScript SDK tests.</p>
+        <div class="eyebrow eyebrow-gold">v0.3.1 ZK-STARK &amp; Engineering Audit Remediation</div>
+        <h2>Hardened end-to-end.<br />Built for independent verification.</h2>
+        <p>Release <strong>v0.3.1</strong> ships real post-quantum <strong>Winterfell FRI ZK-STARK</strong> privacy (<code>crates/fort-zk</code> + browser <code>fort_zk.wasm</code>) and implements remediation for all 5 remaining items from the v0.3.0 follow-up audit (pending independent re-verification)—verified locally by <strong>35/35</strong> Rust workspace tests and <strong>3/3</strong> TypeScript SDK tests.</p>
       </div>
 
       <div class="grid-3">
@@ -484,22 +484,22 @@
         </article>
         <article class="dark-feature reveal">
           <div class="df-badge">Durability &amp; Finality</div>
-          <h3>Atomic Persistence &amp; Quorum Proof</h3>
+          <h3>Atomic Persistence &amp; Offline Certs</h3>
           <ul>
-            <li>Single atomic SQLite transaction commits ledger, fees, blocks &amp; receipts</li>
-            <li><code>GET /finality/latest</code> serves verifiable 2-of-3 quorum certificates</li>
-            <li>Mandatory v3+ snapshot <code>manifest_hash</code>; local finality never imported</li>
-            <li>Signed roster readiness votes gate FIP-1 protocol upgrades</li>
+            <li>Single atomic SQLite commit of ledger, fees, blocks &amp; receipts</li>
+            <li><code>FinalityCertificate</code> persisted in SQLite by height &amp; verified client-side</li>
+            <li>Durable <code>SignedReadinessVote</code> persistence + HTTP gossip (<code>/sync/upgrade-votes</code>)</li>
+            <li>Leader handover &amp; FRC-20 tag-remapping successor migration tested</li>
           </ul>
         </article>
         <article class="dark-feature reveal">
           <div class="df-badge">Compiler &amp; Network Scale</div>
-          <h3>Forlica ABI &amp; Bounded Sync</h3>
+          <h3>Forlica ABI &amp; Reverse Backfill</h3>
           <ul>
-            <li>Forlica <code>uint256[]</code> dynamic array ABI + typed event logs (<code>for:log:*</code>)</li>
-            <li>Byte-bounded (8 MiB) paginated <code>/sync/delta</code> catch-up &amp; certified backfill</li>
-            <li>Cached <code>signed_checkpoint()</code> &amp; measured 32 MiB mempool byte caps</li>
-            <li>Strict integer-only Wasm allow-list &amp; <code>Arc</code> zero-clone wave snapshots</li>
+            <li>Forlica <code>uint256[]</code> dynamic arrays + typed event logs (<code>for:log:*</code>)</li>
+            <li>Newest-first reverse backfill (no 16-page cutoff) + <code>history_syncing</code> status</li>
+            <li>Cold gzip archive restore with full continuity verification</li>
+            <li>Unified <code>chain_id = 4078</code> across Rust CLI, SDK, and golden fixtures</li>
           </ul>
         </article>
       </div>
@@ -656,7 +656,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.3.0 Testnet (Chain 4078) WIP · Pure Rust · MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong> · v0.3.1 Testnet (Chain 4078) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Wallet Demo</a>
