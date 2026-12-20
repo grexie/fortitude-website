@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.1.2 Testnet — Quantum-Resistant, Privacy-Preserving Solid Chain</title>
-  <meta name="description" content="Work in Progress (v0.1.1): Fortitude (FORT) is an ultra-fast, low-gas, post-quantum, privacy-preserving smart contract network built on the deterministic integer-only Solid runtime." />
+  <title>Fortitude (FORT) v0.2.0 Testnet — Quantum-Resistant Solid Smart Contract Network</title>
+  <meta name="description" content="Work in Progress (v0.2.0 Testnet): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
   <meta name="theme-color" content="#07070c" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -22,7 +22,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.1.2 Testnet</strong> — Pre-mainnet R&amp;D with FRC-20 / FIP standards, WebAuthn PRF wallet demo &amp; ECS Fargate testnet. Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.2.0 Testnet</strong> — Isolated developer testnet (public ML-DSA-65 transactions; mock shielded proofs disabled on shared networks until PQ-ZK verifier ships). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -32,7 +32,7 @@
       <a class="brand" href="#top">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.1.2</span>
+        <span class="wip-pill">v0.2.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#principles">Principles</a>
@@ -58,7 +58,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.1.2 Testnet WIP · NIST FIPS 203/204/205 · FRC-20 &amp; FIPs · Built on Solid</span>
+        <span>v0.2.0 Testnet · NIST FIPS 203/204/205 · Forlica (forc) · FRC-20 &amp; FIPs · Built on Solid</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -70,8 +70,9 @@
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">Launch WebAuthn Wallet Demo</a>
         <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.1.2)</a>
+        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.2.0)</a>
         <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
+        <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
       </div>
 
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
@@ -334,18 +335,18 @@
   <section id="faucet" class="section section-subtle">
     <div class="container">
       <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.1.2 Testnet · Faucet, FRC-20 &amp; FIP/FRC Standards</div>
+        <div class="eyebrow">Fortitude v0.2.0 Testnet · Faucet, FRC-20 &amp; FIP/FRC Standards</div>
         <h2>Claim testnet FORT &amp; FRC-20.<br />Explore reproducible FIP &amp; FRC specs.</h2>
-        <p>Request native <code>FORT</code> or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — with SVG <code>iconUrl()</code> and FIP-4 <code>SHA3-256</code> 4-byte selectors) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or open the WebAuthn PRF wallet at <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">demo.fortitude.grexie.com</a>.</p>
+        <p>Request native <code>FORT</code> (18 decimals) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors, verified via read-only <code>POST /call</code>) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or open the WebAuthn PRF wallet at <a href="https://demo.fortitude.grexie.com" target="_blank" rel="noopener">demo.fortitude.grexie.com</a>.</p>
       </div>
 
       <div class="arch-grid">
         <div class="arch-card reveal">
           <div class="wit-header">
             <h3>Testnet Faucet</h3>
-            <span class="badge-ok" id="faucet-net-status">v0.1.2 Testnet</span>
+            <span class="badge-ok" id="faucet-net-status">v0.2.0 Testnet</span>
           </div>
-          <p class="faucet-sub">Rate-limited public RPC + WebSocket node backed by a 3-node root consensus quorum (public RPC disabled on root nodes; blocks archived to public Requester-Pays S3). Note: core <strong>FRC-20</strong> has no faucet method — faucet minting is strictly a separate testnet-only extension.</p>
+          <p class="faucet-sub">Rate-limited public RPC + WebSocket + read-only <code>/call</code> follower node syncing verified incremental deltas from a single-leader + 3-validator attesting quorum (public RPC disabled on root nodes; content-addressed blocks archived to public Requester-Pays S3). Testnet transactions are public ML-DSA-65 transfers; mock shielded proofs are disabled on shared networks.</p>
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Asset</label>
             <select id="faucet-asset" class="f-input">

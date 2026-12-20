@@ -103,6 +103,7 @@ const FIR1_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FIR1.md.g
 const TFRC20_SVG_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/tokens/tfrc20.svg.gz"));
 const SPECS_README_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/README.md.gz"));
 const FORLICA_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FORLICA.md.gz"));
+const FIXTURES_JSON_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIXTURES.json.gz"));
 const FIP_1_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-1.md.gz"));
 const FIP_4_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-4.md.gz"));
 const FIP_155_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-155.md.gz"));
@@ -163,7 +164,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 is_head,
                 "no-store",
-                br#"{"status":"ok","service":"fortitude-website","version":"0.1.2","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
+                br#"{"status":"ok","service":"fortitude-website","version":"0.2.0","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
             );
             return;
         }
@@ -199,6 +200,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 Some(("text/markdown; charset=utf-8", SPECS_README_GZ))
             }
             "/specs/FORLICA.md" => Some(("text/markdown; charset=utf-8", FORLICA_MD_GZ)),
+            "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),
             "/specs/FIP-1.md" => Some(("text/markdown; charset=utf-8", FIP_1_GZ)),
             "/specs/FIP-4.md" => Some(("text/markdown; charset=utf-8", FIP_4_GZ)),
             "/specs/FIP-155.md" => Some(("text/markdown; charset=utf-8", FIP_155_GZ)),

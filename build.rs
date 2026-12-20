@@ -12,6 +12,7 @@ const GZ_ASSETS: &[&str] = &[
     "tokens/tfrc20.svg",
     "specs/README.md",
     "specs/FORLICA.md",
+    "specs/FIXTURES.json",
     "specs/FIP-1.md",
     "specs/FIP-4.md",
     "specs/FIP-155.md",
