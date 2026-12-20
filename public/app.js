@@ -274,18 +274,25 @@ interface primitives {
   }
 
   document.getElementById("btn-faucet-drip")?.addEventListener("click", async () => {
-    const asset = document.getElementById("faucet-asset")?.value || "FORT";
+    const asset = document.getElementById("faucet-asset")?.value || "FRC20";
     const target = (document.getElementById("faucet-target")?.value || "").trim();
-    if (!target) {
-      if (faucetOutEl) faucetOutEl.textContent = "Please enter a fort1... address or 64-char hex owner_tag.";
+    if (asset === "FORT_SHIELDED") {
+      if (faucetOutEl) {
+        faucetOutEl.textContent =
+          "Protocol V5 is shielded-only: use https://demo.fortitude.grexie.com or https://honeypot.grexie.com to claim 10 shielded FORT directly to your forts1:... ML-KEM-768 address.";
+      }
       return;
     }
-    if (faucetOutEl) faucetOutEl.textContent = `Requesting ${asset} from ${TESTNET_RPC}/faucet ...`;
+    if (!target || target.startsWith("fort1")) {
+      if (faucetOutEl) {
+        faucetOutEl.textContent =
+          "Non-anonymous public fort1... faucet drips are disabled at Protocol V5. Enter a 64-char hex anonymous holder tag32 (from demo.fortitude.grexie.com or honeypot.grexie.com).";
+      }
+      return;
+    }
+    if (faucetOutEl) faucetOutEl.textContent = `Requesting anonymous ${asset} drip from ${TESTNET_RPC}/faucet ...`;
     try {
-      const body =
-        (asset === "FRC20" || asset === "FIR1") && !target.startsWith("fort1")
-          ? { asset: "FRC20", owner_tag_hex: target }
-          : { asset, address: target };
+      const body = { asset: "FRC20", owner_tag_hex: target };
       const resp = await fetch(`${TESTNET_RPC}/faucet`, {
         method: "POST",
         headers: { "content-type": "application/json" },
