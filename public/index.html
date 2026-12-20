@@ -165,8 +165,8 @@
     <div class="container">
       <div class="section-head reveal">
         <div class="eyebrow eyebrow-gold">Post-Quantum Privacy Architecture</div>
-        <h2>What happens on Fortitude<br />stays between you and your counterparty.</h2>
-        <p>Traditional blockchains broadcast your balance, your counterparties, and every contract you touch forever. Fortitude eliminates transaction graph correlation using quantum-safe hash and lattice primitives.</p>
+        <h2>What happens with native shielded FORT<br />stays between you and your counterparty.</h2>
+        <p>Traditional blockchains broadcast your native balance and counterparties forever. Fortitude's native shielded <code>FORT</code> pool conceals sender, recipient, and amount using quantum-safe hash and lattice primitives. <em>Contract calls (including <code>FRC-20</code>) still expose visible calldata and contract-scoped linkable <code>caller_tag</code>s, and RPC nodes observe query metadata.</em></p>
       </div>
 
       <div class="bento">
@@ -232,14 +232,14 @@
       <div class="section-head reveal">
         <div class="eyebrow">Interactive Architecture Preview</div>
         <h2>See what observers see—and what they don't.</h2>
-        <p>Explore how Fortitude eliminates transaction correlation and rejects non-deterministic floating-point bytecode before it can ever reach consensus.</p>
+        <p>Explore a client-side simulation of native shielded <code>FORT</code> transfers (fixed 144B ciphertexts; FRI proofs ~60 KB) and how Fortitude rejects non-deterministic floating-point bytecode before it can reach consensus. Contract calls such as <code>FRC-20</code> still expose visible calldata on-chain.</p>
       </div>
 
       <div class="workbench reveal">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
           <span class="win-title">Fortitude Inspector · Client-Side Simulation</span>
-          <span class="chrome-tag">v0.4.2 Lab</span>
+          <span class="chrome-tag">v0.4.3 Lab</span>
         </div>
 
         <div class="wb-tabs" role="tablist">
@@ -251,7 +251,7 @@
         <!-- Tab 1: Unlinkable Transfers -->
         <div class="wb-panel active" id="panel-unlinkable">
           <div class="wb-toolbar">
-            <p class="wb-desc">Compare two transactions sent by Alice—one to <strong>Bob</strong> and one to <strong>Carol</strong>. Every on-chain field is statistically independent and identical in size.</p>
+            <p class="wb-desc">Simulated native shielded <code>FORT</code> pair sent by Alice—one to <strong>Bob</strong> and one to <strong>Carol</strong>. Encrypted note ciphertexts are fixed at 144 B (without disclosing recipient or amount on-chain; FRI proof size varies slightly by decommitment path, and contract calls such as <code>FRC-20</code> remain visible).</p>
             <button class="btn btn-primary btn-sm" id="btn-sim-transfers">Generate Fresh Pair</button>
           </div>
           <div class="compare-grid">
@@ -503,9 +503,9 @@
   <section id="hardening" class="section section-dark section-hardening">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.4.2 Shielded-Only V5/V6 &amp; Audit Remediation (FORT-4080-v0.4.2-R14)</div>
+        <div class="eyebrow eyebrow-gold">v0.4.3 Shielded-Only V6 &amp; Audit Remediation (FORT-4080-v0.4.3-R11)</div>
         <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.4.2</strong> upgrades Chain <code>4080</code> in place without resetting history: enforcing first-startup vs lost-WAL continuity on EFS-backed single-writer fenced signers (<code>A01</code>), replicating &amp; preserving the full historical finality certificate index across migration/reopen (<code>A02</code>), wiring peerless verified archive recovery (<code>A03</code>), serving content-hashed browser assets with aligned CSP &amp; verified faucet status (<code>A04</code>), removing overclaimed PQ/unlinkability prose (<code>A05</code>), verifying V5 shielded token migration on both <code>FRC20.for</code> &amp; live <code>fir1-token</code> (<code>A06</code>), implementing automatic deterministic note-tree epoch rollover with historical witness recovery &amp; WAL compaction past 4,096 records (<code>A07</code>), shipping Protocol V6 shielded proposer tip / deterministic burn settlement via 2-of-3 FIP-1 signaling (<code>A16</code>), and cross-checking <code>FIP-1</code> &amp; <code>FIP-100</code>–<code>FIP-113</code> in both Rust and TypeScript (<code>A08</code>–<code>A17</code>; storage-proof penalties &amp; emissions remain Draft / observation-only pending external hardware soak &amp; PQ audit).</p>
+        <p>Release <strong>v0.4.3</strong> upgrades Chain <code>4080</code> in place without resetting history: adding structured per-root <code>A01 SIGNER ATTESTATION</code> &amp; <code>/sync/healthz</code> build/watermark telemetry on EFS-backed single-writer fenced signers (<code>A01</code>), preserving the full historical finality certificate index (<code>A02</code>), wiring peerless verified archive recovery (<code>A03</code>), serving content-hashed browser assets with aligned CSP &amp; verified faucet status (<code>A04</code>), qualifying native-vs-contract privacy &amp; demo claims (<code>A05</code>), verifying V5/V6 shielded token migration (<code>A06</code>), implementing cursor-paged <code>/finality/list</code> &amp; <code>O(depth)</code> indexed historical epoch witnesses with WAL compaction past 4,096 records (<code>A07</code>), running Protocol V6 shielded proposer tip / deterministic burn settlement (<code>A16</code>; <code>260,622,330</code> base units frozen V5 dust across blocks <code>1..=23</code>), and aligning <code>FIP-103</code> v1, <code>FIP-106</code>/<code>107</code>, <code>FIP-108</code> 1,072-byte manifest, systematic Cauchy <code>6</code>-of-<code>10</code> repair, and <code>FIP-109</code> selected-denominator cap tests across Rust and TypeScript (<code>A08</code>–<code>A17</code>; storage-proof voting, penalties &amp; emissions remain Draft / observation-only pending external hardware soak &amp; PQ audit).</p>
       </div>
 
       <div class="grid-3">
@@ -536,7 +536,7 @@
             <li>Forlica <code>uint256[]</code> dynamic arrays + typed event logs (<code>for:log:*</code>)</li>
             <li>Newest-first reverse backfill (no 16-page cutoff) + <code>history_syncing</code> status</li>
             <li>Cold gzip archive restore with full continuity verification</li>
-            <li>Unified <code>chain_id = 4080</code> (Protocol V5 Shielded-Only) across Rust CLI, SDK, and golden fixtures</li>
+            <li>Unified <code>chain_id = 4080</code> (Protocol V6 Shielded-Only) across Rust CLI, SDK, and golden fixtures</li>
           </ul>
         </article>
       </div>

@@ -1,0 +1,86 @@
+/* Tracked faucet handler verification for fortitude-website (loads the exact hashed script from public/index.html). */
+const vm = require("node:vm");
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+
+const pubDir = path.join(__dirname, "..", "public");
+const html = fs.readFileSync(path.join(pubDir, "index.html"), "utf8");
+const m = html.match(/src="\/(app\.[a-f0-9]+\.js)"/);
+assert(m, "public/index.html must reference a content-hashed /app.<hash>.js asset");
+const src = fs.readFileSync(path.join(pubDir, m[1]), "utf8");
+const pos = src.indexOf("  const TESTNET_RPC =");
+assert(pos >= 0 && src.trimEnd().endsWith("})();"));
+const handlers = "(() => {\n" + src.slice(pos);
+
+const healthyStatus = {
+  chain_id: 4080,
+  height: 25,
+  finalized_height: 25,
+  protocol_version: 6,
+  shielded_only: true,
+};
+const healthyInfo = {
+  enabled: true,
+  fort_enabled: true,
+  tfrc20_enabled: true,
+  chain_id: 4080,
+  fort_drip: "10 FORT",
+  tfrc20_drip: "100 tFRC20",
+};
+
+async function run(mode) {
+  const els = {};
+  const get = (id) => (els[id] ??= { addEventListener: (name, handler) => (get(id)[name] = handler) });
+  const calls = [];
+  const fetch = async (url, args = {}) => {
+    const pathname = new URL(url).pathname;
+    calls.push([pathname, args.method || "GET", args.body]);
+    if (mode === "offline") throw new Error("offline mock");
+    if (pathname === "/status") {
+      return {
+        ok: true,
+        json: async () => ({
+          ...healthyStatus,
+          ...({ chain: { chain_id: 1 }, protocol: { protocol_version: 4 }, public: { shielded_only: false } }[mode] || {}),
+        }),
+      };
+    }
+    if (pathname === "/faucet/info") {
+      return { ok: true, json: async () => ({ ...healthyInfo, enabled: mode !== "disabled" }) };
+    }
+    if (pathname === "/faucet") {
+      return { ok: true, json: async () => ({ mockReceipt: true }) };
+    }
+    throw new Error("unexpected request: " + pathname);
+  };
+  vm.runInNewContext(handlers, { document: { getElementById: get }, fetch }, { timeout: 1000 });
+  const badge = get("faucet-net-status");
+  const btn = get("btn-faucet-drip");
+  assert.equal(btn.disabled, true);
+  await new Promise((resolve) => setImmediate(resolve));
+  if (mode === "healthy") {
+    assert.equal(badge.textContent, "LIVE · Chain 4080 · V6 Shielded · #25");
+    assert.equal(btn.disabled, false);
+    get("faucet-target").value = "11".repeat(32);
+    get("faucet-asset").value = "FRC20";
+    await btn.click();
+    assert.deepEqual(JSON.parse(calls[2][2]), { asset: "FRC20", owner_tag_hex: "11".repeat(32) });
+    assert.deepEqual(calls[2].slice(0, 2), ["/faucet", "POST"]);
+    assert.match(get("faucet-output").textContent, /mockReceipt/);
+  } else {
+    assert.equal(badge.textContent, "UNAVAILABLE");
+    assert.equal(btn.disabled, true);
+    assert.equal(calls.length, 2);
+  }
+  console.log(mode, badge.textContent, "button_disabled=" + btn.disabled, "post_count=" + (calls.length - 2));
+}
+
+(async () => {
+  for (const mode of ["healthy", "offline", "chain", "protocol", "public", "disabled"]) {
+    await run(mode);
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
