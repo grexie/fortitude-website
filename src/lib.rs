@@ -164,7 +164,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 is_head,
                 "no-store",
-                br#"{"status":"ok","service":"fortitude-website","version":"0.3.2","wip":true,"runtime":"solid-hosted","wasip2":true}"#,
+                concat!(r#"{"status":"ok","service":"fortitude-website","version":""#,
+                    env!("FORT_RELEASE"), r#"","wip":true,"runtime":"solid-hosted","wasip2":true}"#).as_bytes(),
             );
             return;
         }
@@ -192,7 +193,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         let asset: Option<(&str, &[u8])> = match path {
             "/" | "/index.html" => Some(("text/html; charset=utf-8", INDEX_HTML_GZ)),
             "/styles.css" => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
-            "/app.js" => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
+            "/app.js" | env!("FORT_SCRIPT") => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
             "/FORTITUDE.md" => Some(("text/markdown; charset=utf-8", FORTITUDE_MD_GZ)),
             "/FIR1.md" => Some(("text/markdown; charset=utf-8", FIR1_MD_GZ)),
             "/tokens/tfrc20.svg" => Some(("image/svg+xml", TFRC20_SVG_GZ)),
@@ -200,6 +201,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 Some(("text/markdown; charset=utf-8", SPECS_README_GZ))
             }
             "/specs/FORLICA.md" => Some(("text/markdown; charset=utf-8", FORLICA_MD_GZ)),
+            "/specs/FIP-106-inputs.json" => Some(("application/json; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-106-inputs.json.gz")))),
             "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),
             "/specs/FIP-1.md" => Some(("text/markdown; charset=utf-8", FIP_1_GZ)),
             "/specs/FIP-4.md" => Some(("text/markdown; charset=utf-8", FIP_4_GZ)),
@@ -217,7 +220,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/wit/chain-ctx.wit" => Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ)),
             "/wit/chain-state.wit" => Some(("text/plain; charset=utf-8", CHAIN_STATE_WIT_GZ)),
             "/wit/crypto-pq.wit" => Some(("text/plain; charset=utf-8", CRYPTO_PQ_WIT_GZ)),
-            _ => None,
+            _ => include!(concat!(env!("OUT_DIR"), "/spec_routes.rs")),
         };
 
         match asset {

@@ -63,6 +63,13 @@ async function run(mode) {
   if (mode === "healthy") {
     assert.equal(badge.textContent, "LIVE · Chain 4080 · V6 Shielded · #25 · 13 certs");
     assert.equal(btn.disabled, false);
+    for (const [asset, target] of [["FORT", "11".repeat(32)], ["FRC20", "x".repeat(64)],
+          ["FRC20", "11".repeat(31)], ["FRC20", "fort1public"], ["FORT_SHIELDED", "forts1private"]]) {
+      get("faucet-asset").value = asset;
+      get("faucet-target").value = target;
+      await btn.click();
+      assert.equal(calls.length, 2, "invalid or native requests must stay local");
+    }
     get("faucet-target").value = "11".repeat(32);
     get("faucet-asset").value = "FRC20";
     await btn.click();

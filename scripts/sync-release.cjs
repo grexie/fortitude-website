@@ -123,7 +123,7 @@ if (fs.existsSync(fortRoot)) {
     "FORTITUDE.md",
     "FIR1.md",
     ...fs.readdirSync(path.join(fortRoot, "specs"))
-      .filter((f) => f.endsWith(".md") || f === "FIXTURES.json")
+      .filter((f) => f.endsWith(".md") || f === "FIXTURES.json" || f === "FIP-106-inputs.json")
       .sort()
       .map((f) => path.join("specs", f)),
   ];

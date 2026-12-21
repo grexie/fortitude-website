@@ -69,11 +69,21 @@ assert(!html.includes("eliminates transaction graph correlation"), "unqualified 
 assert(!html.includes("statistically independent and identical in size"), "unqualified demo equality claim found");
 assert(fip1559.includes("Proposed `FIP-103` Sponsorship (Draft"), "FIP-1559 must mark FIP-103 sponsorship proposed/inactive");
 
+const faucet = html.slice(html.indexOf('for="faucet-asset"'), html.indexOf('id="faucet-output"') + 500);
+assert(faucet.includes("Token tags are pseudonymous") && faucet.includes("amounts and call data are public"));
+assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucet));
+assert(html.includes("Local archive tests.") && html.includes("four-sample") && html.includes("observation mode"));
+assert(html.includes("Raw archive pruning remains disabled"));
+assert(fs.readFileSync(path.join(pubDir, m[1])).equals(fs.readFileSync(path.join(pubDir, "app.js"))));
+
 // 4. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
 assert(fip104.includes("260,622,330"), "FIP-104 must state 260,622,330 frozen V5 dust");
 assert(fip110.includes("260,622,330"), "FIP-110 must state 260,622,330 frozen V5 dust");
 const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
 assert.equal(fip106Hash, "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21", "FIP-106.md hash must stay pinned");
+const inputManifest = fs.readFileSync(path.join(pubDir, "specs", "FIP-106-inputs.json"));
+assert(fip107.includes(crypto.createHash("sha3-256").update(inputManifest).digest("hex")));
+assert.deepEqual(JSON.parse(inputManifest).allowlist, []);
 assert(fip107.includes(fip106Hash), "FIP-107 must reference exact SHA-256 of FIP-106.md");
 
 // 5. Semantic A05 checks on FIP-102.md, FIXTURES.json, FIR1.md & index.html
