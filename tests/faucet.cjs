@@ -19,6 +19,7 @@ const healthyStatus = {
   finalized_height: 25,
   protocol_version: 6,
   shielded_only: true,
+  certificates_count: 13,
 };
 const healthyInfo = {
   enabled: true,
@@ -60,7 +61,7 @@ async function run(mode) {
   assert.equal(btn.disabled, true);
   await new Promise((resolve) => setImmediate(resolve));
   if (mode === "healthy") {
-    assert.equal(badge.textContent, "LIVE · Chain 4080 · V6 Shielded · #25");
+    assert.equal(badge.textContent, "LIVE · Chain 4080 · V6 Shielded · #25 · 13 certs");
     assert.equal(btn.disabled, false);
     get("faucet-target").value = "11".repeat(32);
     get("faucet-asset").value = "FRC20";

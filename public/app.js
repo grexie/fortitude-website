@@ -292,7 +292,10 @@ interface primitives {
           `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled}`
         );
       }
-      faucetStatusEl.textContent = `LIVE · Chain ${status.chain_id} · V${status.protocol_version} Shielded · #${status.finalized_height}`;
+      const certLabel = Number.isInteger(status.certificates_count)
+        ? ` · ${status.certificates_count} certs`
+        : "";
+      faucetStatusEl.textContent = `LIVE · Chain ${status.chain_id} · V${status.protocol_version} Shielded · #${status.finalized_height}${certLabel}`;
       faucetStatusEl.className = "badge-ok";
       if (faucetBtnEl) faucetBtnEl.disabled = false;
     } catch (err) {

@@ -48,7 +48,7 @@ const checks = [
 for (const [label, val] of checks) {
   assert(val, `missing rendered field: ${label}`);
   assert(val.includes(ver), `field ${label} does not contain ${ver}: ${val}`);
-  assert(!/v0\.4\.[123]\b/.test(val), `stale v0.4.1/2/3 found in ${label}: ${val}`);
+  assert(!/v0\.4\.[12345]\b/.test(val), `stale v0.4.1..5 found in ${label}: ${val}`);
   if (!["<title>", "wip-pill", "spec button", "lab chrome-tag", "faucet h2", "win-title", "og:title", "hardening eyebrow"].includes(label)) {
     assert(val.includes(chain), `field ${label} does not reference chain ${chain}: ${val}`);
   }
@@ -96,6 +96,11 @@ assert(!html.includes("P2P gossips 8-byte short tx IDs over replay-protected ML-
 assert(html.includes("HTTP/JSON") && html.includes("Phase 2"), "index.html must distinguish deployed HTTP/JSON transport from Phase 2 ML-KEM mesh");
 assert(!html.includes("zero identifiers, zero public addresses, zero reused signing keys, and identical 144B ciphertext sizes"), "index.html #principles card 03 must include calldata/caller_tag/RPC caveats");
 assert(html.includes("contract-scoped <code>caller_tag</code>"), "index.html #principles card 03 must qualify contract-scoped caller_tag");
+assert(!html.includes("full historical 2-of-3 finality certificates"), "index.html must not claim full historical 2-of-3 finality certificates");
+assert(html.includes("13</code> published checkpoint heights") || html.includes("13</code> checkpoint heights"), "index.html must state 13 published checkpoint heights through block 30");
+assert(html.includes("ArchiveRegistry.for"), "index.html must describe replayable ArchiveRegistry.for");
+assert(html.includes("StorageSealAir"), "index.html must describe Winterfell StorageSealAir observation profile");
+assert(fs.readFileSync(path.join(pubDir, m[1]), "utf8").includes("status.certificates_count"), "hashed app script must render dynamic certificates_count");
 assert(fs.existsSync(path.join(pubDir, "FIR1.md")), "FIR1.md must be published (31/31 shared docs)");
 
 console.log(`claims.cjs PASS (${ver}, ${checks.length} HTML fields + brief + catalog + FIP-102/106/1559 + FIXTURES + FIR1 + A05 semantics):`, {
