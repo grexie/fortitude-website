@@ -201,6 +201,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 Some(("text/markdown; charset=utf-8", SPECS_README_GZ))
             }
             "/specs/FORLICA.md" => Some(("text/markdown; charset=utf-8", FORLICA_MD_GZ)),
+            "/specs/FIP-101-treasuries.json" => Some(("application/json; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-101-treasuries.json.gz")))),
             "/specs/FIP-106-inputs.json" => Some(("application/json; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-106-inputs.json.gz")))),
             "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),

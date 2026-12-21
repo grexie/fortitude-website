@@ -13,6 +13,7 @@ const GZ_ASSETS: &[&str] = &[
     "specs/README.md",
     "specs/FORLICA.md",
     "specs/FIXTURES.json",
+    "specs/FIP-101-treasuries.json",
     "specs/FIP-106-inputs.json",
     "specs/FIP-1.md",
     "specs/FIP-4.md",

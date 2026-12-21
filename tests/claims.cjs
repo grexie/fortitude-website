@@ -83,6 +83,28 @@ for (const number of [20, 721, 1155]) {
 }
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-111.md"), "utf8").includes("fort:fip111:appeal:v3:"));
 
+// FIP-101 publishes four draft recipients, each bound to its own allocation.
+const fip101 = fs.readFileSync(path.join(pubDir, "specs", "FIP-101.md"), "utf8");
+const treasuries = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIP-101-treasuries.json"), "utf8"));
+const recipients = {
+  grexie_treasury: ["Grexie Development Treasury", 10_000_000, "715998e8ebe624aaecad8b9b139284ec7d588246fc2d8f9ec6261ff68f550f52"],
+  ecosystem_grants: ["Ecosystem Development", 15_000_000, "acad103abde6a10e6875d808b9e59f701e2e0306d0ccfbd3ad4d544363fd36ac"],
+  community_adoption: ["Community Adoption & Fee Sponsorship", 10_000_000, "0a8012098db56f39ce362f207a81aaa5fb6315c4c098b386b8d994073c88fbdf"],
+  security_research: ["Security & Research", 5_000_000, "ea1fa26f0ccddecad2f9795cc7269459e11ad412e96f85c31d2f9c60e5b94647"],
+};
+assert(html.includes('href="/specs/FIP-101-treasuries.json"'));
+assert.deepEqual(Object.keys(treasuries).sort(), Object.keys(recipients).sort());
+for (const [role, [name, cap, digest]] of Object.entries(recipients)) {
+  const pin = treasuries[role];
+  const section = fip101.split("### " + name + "\n")[1].split("\n##")[0];
+  assert.equal(pin.allocation_fort, cap);
+  assert.equal(pin.address_sha3_256, digest);
+  assert.equal(crypto.createHash("sha3-256").update(pin.address).digest("hex"), digest);
+  for (const value of [role, pin.address, pin.display_id, pin.spend_pk, digest]) {
+    assert(section.includes(value), "FIP-101 mismatch for " + role);
+  }
+}
+
 // 4. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
 assert(fip104.includes("260,622,330"), "FIP-104 must state 260,622,330 frozen V5 dust");
 assert(fip110.includes("260,622,330"), "FIP-110 must state 260,622,330 frozen V5 dust");

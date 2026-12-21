@@ -117,13 +117,13 @@ if (oldHtml !== newHtml) {
   }
 }
 
-// Sync all 30 Markdown docs + FIXTURES.json byte-for-byte from grexie/fort
+// Sync the Markdown docs and public manifests byte-for-byte from grexie/fort
 if (fs.existsSync(fortRoot)) {
   const rels = [
     "FORTITUDE.md",
     "FIR1.md",
     ...fs.readdirSync(path.join(fortRoot, "specs"))
-      .filter((f) => f.endsWith(".md") || f === "FIXTURES.json" || f === "FIP-106-inputs.json")
+      .filter((f) => f.endsWith(".md") || ["FIXTURES.json", "FIP-101-treasuries.json", "FIP-106-inputs.json"].includes(f))
       .sort()
       .map((f) => path.join("specs", f)),
   ];
