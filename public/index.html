@@ -148,7 +148,7 @@
         <article class="card reveal">
           <div class="card-icon">05</div>
           <h3>Parallel Zero-JIT Speed</h3>
-          <p>Validated contracts precompile once to <code>.cwasm</code> and execute concurrently across pooled Wasmtime slots in linear-time conflict-free waves with runtime <code>AccessScope</code> enforcement and zero-clone <code>Arc</code> snapshots.</p>
+          <p>Validated contracts precompile once to <code>.cwasm</code> and execute concurrently across pooled Wasmtime slots in linear-time conflict-free waves with runtime <code>AccessScope</code> enforcement and shared <code>Arc</code> snapshots.</p>
         </article>
         <article class="card reveal">
           <div class="card-icon">06</div>
@@ -335,8 +335,8 @@
   <section id="faucet" class="section section-subtle">
     <div class="container">
       <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.4.6 Testnet (Chain 4080) · Shielded Faucet, FRC-20 &amp; FIP/FRC Standards</div>
-        <h2>Claim private testnet FORT &amp; FRC-20.<br />Explore verifiable v0.4.6 standards.</h2>
+        <div class="eyebrow">Fortitude v0.4.6 Testnet (Chain 4080) · Testnet Faucet, FRC-20 &amp; FIP/FRC Standards</div>
+        <h2>Get shielded FORT or testnet FRC-20.<br />Explore verifiable v0.4.6 standards.</h2>
         <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V6 active since height 24; shielded-only enforced since V5) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
       </div>
 
@@ -348,7 +348,7 @@
           </div>
           <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.6):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Shielded-Only V5/V6, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances on EFS-backed single-writer fenced signer storage with full historical certificate index replication (<code>/finality/3</code>, <code>/finality/10</code>, <code>/finality/at/:height</code>) and FIP-1 Protocol V6 shielded proposer tip / deterministic burn settlement.</p>
           <div class="faucet-form">
-            <label class="f-label" for="faucet-asset">Shielded Testnet Asset (Non-Anonymous Public Drips Disabled; Active V6)</label>
+            <label class="f-label" for="faucet-asset">Testnet asset · V6 · Native FORT is shielded only</label>
             <select id="faucet-asset" class="f-input">
               <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · Pseudonymous 64-char hex tag32)</option>
               <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · Use Honeypot Wallet for forts1:... drips)</option>
@@ -413,9 +413,9 @@
           </div>
           <p class="faucet-sub">Applicable Ethereum ERC equivalents written in Forlica (<code>.for</code>) with <code>uint256</code> math, 1-for-1 reproducible <code>SHA3-256</code> selectors, and <code>FRC-165</code> XOR IDs.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0xb03c3088</code></a><span>Private Fungible Token Standard (<code>uint256</code>, 18 decimals, SVG <code>iconUrl()</code>).</span></li>
+            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0xb03c3088</code></a><span>Fungible Token Standard (<code>uint256</code>, 18 decimals, SVG <code>iconUrl()</code>).</span></li>
             <li><a href="/specs/FRC-165.md" target="_blank" rel="noopener"><code>FRC-165 · 0x80ada41b</code></a><span>Standard Interface Detection via XOR of FIP-4 Selectors (ERC-165).</span></li>
-            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Private Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
+            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
             <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0x08726523</code></a><span>Multi-Token Batch Integer Standard (<code>uint256</code>, ERC-1155).</span></li>
             <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0x5e0c8e99</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (<code>uint256</code>, ERC-2612).</span></li>
             <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x8f78cd9b</code></a><span>Tokenized Vault Interface (<code>uint256</code>, Draft — nested asset calls await cross-contract host support).</span></li>
@@ -487,7 +487,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 03</div>
           <h3>Zero-JIT Pooled `.cwasm` Slots</h3>
-          <p>Contracts execute concurrently across semaphore-bounded Wasmtime slots sharing zero-clone <code>Arc</code> state snapshots, with deterministic FIPS 203 payouts and atomic revert-on-trap.</p>
+          <p>Contracts execute concurrently across semaphore-bounded Wasmtime slots sharing <code>Arc</code> state snapshots, with deterministic FIPS 203 payouts and atomic revert-on-trap.</p>
           <div class="step-chip">Arc snapshot · 0ms JIT</div>
         </div>
         <div class="pipeline-step reveal">

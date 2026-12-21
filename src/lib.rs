@@ -1,6 +1,6 @@
 #![no_std]
 
-//! Fortitude (FORT) Website Server v0.1.1 — built on Solid (`wasi:http/incoming-handler`).
+//! Fortitude (FORT) Website Server — built on Solid (`wasi:http/incoming-handler`).
 //!
 //! Ultra-compact `no_std` WASI Preview 2 component embedding gzip-compressed static assets
 //! and crisp Fortitude brand PNGs into a single portable `.solid` artifact.

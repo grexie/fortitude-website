@@ -38,8 +38,8 @@ const checks = [
   ["win-title", html.match(/<span class="win-title">([^<]+)<\/span>/)?.[1]],
   ["hero chrome-tag", html.match(/<span class="chrome-tag">([^<]*chain[^<]*)<\/span>/)?.[1]],
   ["lab chrome-tag", html.match(/<span class="chrome-tag">([^<]*Lab)<\/span>/)?.[1]],
-  ["faucet eyebrow", html.match(/<div class="eyebrow">(Fortitude [^<]*Shielded Faucet[^<]*)<\/div>/)?.[1]],
-  ["faucet h2", html.match(/<h2>(Claim private testnet FORT[^<]*<br \/>Explore verifiable [^<]+)<\/h2>/)?.[1]],
+  ["faucet eyebrow", html.match(/<div class="eyebrow">(Fortitude [^<]*Testnet Faucet[^<]*)<\/div>/)?.[1]],
+  ["faucet h2", html.match(/<h2>(Get shielded FORT or testnet FRC-20[^<]*<br \/>Explore verifiable [^<]+)<\/h2>/)?.[1]],
   ["continuity line", html.match(/<strong>(Chain \d+ Continuity \([^)]+\):)<\/strong>/)?.[1]],
   ["hardening eyebrow", html.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+ Shielded-Only [^<]+)<\/div>/)?.[1]],
   ["hardening intro", html.match(/<p>(Release <strong>[^<]+<\/strong> upgrades Chain <code>\d+<\/code> in place)/)?.[1]],
@@ -75,6 +75,13 @@ assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucet));
 assert(html.includes("Local archive tests.") && html.includes("four-sample") && html.includes("observation mode"));
 assert(html.includes("Raw archive pruning remains disabled"));
 assert(fs.readFileSync(path.join(pubDir, m[1])).equals(fs.readFileSync(path.join(pubDir, "app.js"))));
+
+assert(!/Claim private testnet|Shielded Testnet Asset|Private (Non-)?Fungible Token|zero-clone/i.test(html));
+assert.deepEqual(fs.readdirSync(pubDir).filter(x => /^app\.[0-9a-f]{12}\.js$/.test(x)), [m[1]]);
+for (const number of [20, 721, 1155]) {
+  assert(fs.readFileSync(path.join(pubDir, "specs", "FRC-" + number + ".md"), "utf8").includes("pseudonymous `tag32`"));
+}
+assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-111.md"), "utf8").includes("fort:fip111:appeal:v3:"));
 
 // 4. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
 assert(fip104.includes("260,622,330"), "FIP-104 must state 260,622,330 frozen V5 dust");
