@@ -76,7 +76,29 @@ const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
 assert.equal(fip106Hash, "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21", "FIP-106.md hash must stay pinned");
 assert(fip107.includes(fip106Hash), "FIP-107 must reference exact SHA-256 of FIP-106.md");
 
-console.log(`claims.cjs PASS (${ver}, ${checks.length} HTML fields + brief + catalog + FIP-1559 + A16/FIP-106):`, {
+// 5. Semantic A05 checks on FIP-102.md, FIXTURES.json, FIR1.md & index.html
+const fip102 = fs.readFileSync(path.join(pubDir, "specs", "FIP-102.md"), "utf8");
+assert(fip102.includes(`\`${ver}\` (live)`), `FIP-102.md Current Testnet row must state ${ver} (live)`);
+assert(fip102.includes("Protocol V6 active since height `24`"), "FIP-102.md must state V6 active since height 24");
+assert(!fip102.includes("v0.4.2` (live)"), "FIP-102.md must not retain stale v0.4.2 (live)");
+
+const fixtures = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIXTURES.json"), "utf8"));
+assert.equal(fixtures.version, release.version, "FIXTURES.json version must match release.json");
+assert.equal(fixtures.active_network.active_protocol_version, 6, "FIXTURES.json active_protocol_version must be 6");
+assert.equal(fixtures.active_network.protocol_version, 6, "FIXTURES.json protocol_version must be 6");
+assert.equal(fixtures.active_network.allow_fee_sponsorship, false, "FIXTURES.json allow_fee_sponsorship must be false on V6");
+assert(fixtures.v6_chain_4080_vectors && fixtures.v6_chain_4080_vectors.state_root, "FIXTURES.json must publish v6_chain_4080_vectors");
+assert(String(fixtures.fip155_v3_public_tx.status || "").includes("historical"), "FIXTURES.json fip155_v3_public_tx must be labeled historical");
+
+assert(!html.includes("16-validator handover"), "index.html must not claim 16-validator handover");
+assert(html.includes("12-seat committee handover from 16 candidate keys"), "index.html must distinguish 16 candidate keys from 12 capped seats");
+assert(!html.includes("P2P gossips 8-byte short tx IDs over replay-protected ML-KEM frames."), "index.html must not claim ML-KEM mesh gossip as live deployed transport");
+assert(html.includes("HTTP/JSON") && html.includes("Phase 2"), "index.html must distinguish deployed HTTP/JSON transport from Phase 2 ML-KEM mesh");
+assert(!html.includes("zero identifiers, zero public addresses, zero reused signing keys, and identical 144B ciphertext sizes"), "index.html #principles card 03 must include calldata/caller_tag/RPC caveats");
+assert(html.includes("contract-scoped <code>caller_tag</code>"), "index.html #principles card 03 must qualify contract-scoped caller_tag");
+assert(fs.existsSync(path.join(pubDir, "FIR1.md")), "FIR1.md must be published (31/31 shared docs)");
+
+console.log(`claims.cjs PASS (${ver}, ${checks.length} HTML fields + brief + catalog + FIP-102/106/1559 + FIXTURES + FIR1 + A05 semantics):`, {
   script: m[1],
   fip106Hash,
 });
