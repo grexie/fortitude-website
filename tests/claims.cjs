@@ -124,3 +124,9 @@ console.log(`claims.cjs PASS (${ver}, ${checks.length} HTML fields + brief + cat
   script: m[1],
   fip106Hash,
 });
+
+const reviewedSpec = id => fs.readFileSync(path.join(pubDir, "specs", "FIP-" + id + ".md"), "utf8");
+assert(fip102.includes("/readyz") && fip102.includes("Single-host drills do not establish zone resilience"));
+assert(fip107.includes("zero qualifying field hours"));
+assert(reviewedSpec(108).includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
+assert(reviewedSpec(111).includes("Pruning remains disabled"));
