@@ -83,6 +83,22 @@ function updateIndexHtml(src) {
     /<p>Release <strong>v\d+\.\d+\.\d+<\/strong> upgrades Chain <code>\d+<\/code> in place/,
     `<p>Release <strong>${ver}</strong> upgrades Chain <code>${release.chain_id}</code> in place`
   );
+  out = out.replace(
+    /<h3>Workspace Crates \(v\d+\.\d+\.\d+\)<\/h3>/,
+    `<h3>Workspace Crates (${ver})</h3>`
+  );
+  out = out.replace(
+    /are shipping live in <strong>v\d+\.\d+\.\d+ Testnet \(Chain \d+\)<\/strong>\./,
+    `are shipping live in <strong>${ver} Testnet (Chain ${release.chain_id})</strong>.`
+  );
+  out = out.replace(
+    /<div class="phase-tag phase-wip">Phase 1 · v\d+\.\d+\.\d+ Live on Testnet<\/div>/,
+    `<div class="phase-tag phase-wip">Phase 1 · ${ver} Live on Testnet</div>`
+  );
+  out = out.replace(
+    /<span><strong>Fortitude \(FORT\)<\/strong> · v\d+\.\d+\.\d+ Testnet \(Chain \d+ · Shielded-Only V5\/V6\)/,
+    `<span><strong>Fortitude (FORT)</strong> · ${ver} Testnet (Chain ${release.chain_id} · Shielded-Only V5/V6)`
+  );
   return out;
 }
 
