@@ -105,7 +105,7 @@ test('Honeypot encrypted relay, wrong network rejection, explicit calls and disc
         if (body.type==='wc_session_request') {
           assert.equal(body.method,'fort_signTransaction');
           assert.equal(body.chainId,'fortitude:4134');
-          assert.deepEqual(body.params,[{to:funds[requests].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134}]);
+          assert.deepEqual(body.params,[{to:funds[requests].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash:pin.genesisHash}]);
           requests++;
           reply=pack(session,{type:'wc_session_response',id:body.id,result:'cd'.repeat(32)});
         } else assert.equal(body.type,'wc_session_delete');
@@ -126,7 +126,9 @@ test('Honeypot encrypted relay, wrong network rejection, explicit calls and disc
     return Response.json({});
   };
   await assert.rejects(pair(launch));
-  const wc=await pair(launch);
+  assert.equal(attempt,0);
+  await assert.rejects(pair(launch,pin));
+  const wc=await pair(launch,pin);
   assert.equal(wc.code.replace('-',''),hash('safety:'+hash(session)).slice(0,8).toUpperCase());
   await assert.rejects(wc.release(4));
   for(let i=0;i<4;i++) assert.equal(await wc.release(i),'cd'.repeat(32));

@@ -1,5 +1,5 @@
 // Honeypot's WalletConnect v2 relay profile. All pairing state is ephemeral.
-import {funds, hex, unhex, digest, requireValid} from './chain.js';
+import {NETWORK, funds, hex, unhex, digest, requireValid} from './chain.js';
 const wallet = 'https://honeypot.grexie.com';
 const chain = 'fortitude:4134';
 const method = 'fort_signTransaction';
@@ -57,7 +57,10 @@ async function receive({key,topic}, matches) {
 async function channel(bytes) {
   return {key:await aes(bytes), topic:await digest(bytes)};
 }
-export async function pair(launch) {
+export async function pair(launch, pin = NETWORK) {
+  // Bind the wallet call to the same reviewed genesis used for RPC reads.
+  const genesis_hash = pin?.genesisHash;
+  unhex(genesis_hash,32);
   const raw = random(32), pairing = await channel(raw);
   const exchange = await crypto.subtle.generateKey('X25519',false,['deriveBits']);
   const proposerPublicKey = hex(new Uint8Array(await crypto.subtle.exportKey('raw',exchange.publicKey)));
@@ -90,7 +93,7 @@ export async function pair(launch) {
     async release(index) {
       requireValid(active && Date.now()<expires && Number.isInteger(index) && index>=0 && index<funds.length);
       const requestId = id();
-      const params = [{to:funds[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134}];
+      const params = [{to:funds[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash}];
       await publish(session,{type:'wc_session_request',id:requestId,chainId:chain,method,params});
       const reply = await receive(session,b=>b.type==='wc_session_response' && b.id===requestId);
       if (reply.error) throw new Error('Honeypot declined or could not complete the call.');
