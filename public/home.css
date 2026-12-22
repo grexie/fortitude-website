@@ -94,7 +94,6 @@ footer .brand { margin-right: auto; font-size: 22px }
 .shade { transform-origin: 316px 475px; animation: shrink 6s ease-in-out infinite }
 .glint { animation: sweep 7s ease-in-out infinite }
 .float { animation: lift 4s ease-in-out infinite }
-.twinkle { transform-box: fill-box; transform-origin: center; animation: sparkle 3s ease-in-out infinite }
 .delay { animation-delay: -2s }
 .flow { animation: flow 5s linear infinite }
 .traveller { animation: trail 6s linear infinite }
@@ -103,7 +102,6 @@ footer .brand { margin-right: auto; font-size: 22px }
 @keyframes lift { 50% { transform: translateY(-12px) } }
 @keyframes shrink { 50% { transform: scale(.82); opacity: .64 } }
 @keyframes sweep { 0%,40% { transform: translateX(-100px) } 76%,100% { transform: translateX(600px) } }
-@keyframes sparkle { 50% { opacity: .4; transform: scale(.56) } }
 @keyframes flow { to { stroke-dashoffset: -108 } }
 @keyframes trail { to { stroke-dashoffset: -653 } }
 @keyframes clock { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-103px) } 75% { transform: translateX(103px) } }
