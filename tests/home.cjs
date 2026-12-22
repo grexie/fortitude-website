@@ -79,7 +79,7 @@ function controls() {
   const ids = [...home.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [,id] of home.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) assert(ids.includes(id),id);
-  for (const amount of ["$0.0000005", "$0.000001", "$0.0025", "$0.0000001"]) {
+  for (const amount of ["0.00000005", "0.0000001", "0.00000025", "0.000000000001"]) {
     assert(source("engineering/index.html").includes(amount));
     assert(source("specs/FIP-100.md").includes(amount));
   }
