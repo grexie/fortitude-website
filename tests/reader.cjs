@@ -11,6 +11,8 @@ async function check(route, accept, type, method = "GET") {
   assert.equal(res.headers.get("content-type"), type + "; charset=utf-8", route);
   assert.match(res.headers.get("vary"), /\bAccept\b/i);
   assert.match(res.headers.get("cache-control"), /no-store/);
+  // Protect versioned WIT identifiers such as contract@0.1.0 from edge rewriting.
+  assert.match(res.headers.get("cache-control"), /\bno-transform\b/);
   assert.match(res.headers.get("content-security-policy"), /script-src 'self'/);
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
   const body = await res.text();

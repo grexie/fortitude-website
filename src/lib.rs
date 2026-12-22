@@ -220,7 +220,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 is_head,
                 match path {
                     // Shared caches may ignore Vary on .md paths.
-                    _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store",
+                    _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
                     "/" | "/index.html" | "/app.js" => "no-cache, must-revalidate",
                     env!("FORT_SCRIPT") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
@@ -261,7 +261,7 @@ fn send_response(
     );
     if gzip {
         let _ = headers.set(&"content-encoding".to_string(), &[b"gzip".to_vec()]);
-        let vary = if cache_control == "private, no-store" {
+        let vary = if cache_control == "private, no-store, no-transform" {
             "Accept, Accept-Encoding"
         } else {
             "Accept-Encoding"

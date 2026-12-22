@@ -312,7 +312,7 @@ interface primitives {
       const shieldedOk =
         Number(status.protocol_version) >= MIN_SHIELDED_PROTOCOL_VERSION &&
         status.shielded_only === true;
-      if (!chainOk || !shieldedOk || !info.enabled) {
+      if (!chainOk || !shieldedOk || !info.enabled || info.verification !== "github-gist-v1") {
         throw new Error(
           `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled}`
         );
@@ -332,56 +332,95 @@ interface primitives {
       }
     }
   }
+  const assetField = document.getElementById("faucet-asset");
+  const targetField = document.getElementById("faucet-target");
+  const gistField = document.getElementById("faucet-gist");
+  const step = document.getElementById("faucet-verify");
+  const code = document.getElementById("faucet-code");
+  let pending;
+  function clearCode() {
+    pending = undefined;
+    step.hidden = true;
+    gistField.value = "";
+    code.textContent = "";
+    faucetBtnEl.textContent = "Get verification code";
+    targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts1:… shielded payment address" : "64-character tag32";
+  }
+  for (const el of [assetField, targetField]) el.addEventListener("input", clearCode);
+  document.getElementById("faucet-reset").addEventListener("click", clearCode);
+  document.getElementById("faucet-copy").addEventListener("click", async () => {
+    if (!pending) return;
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      faucetOutEl.textContent = "Code copied. Paste only the code into fortitude.txt.";
+    } catch { faucetOutEl.textContent = "Select and copy the verification code manually."; }
+  });
+  clearCode();
   verifyTestnetFaucetStatus();
 
-  document.getElementById("btn-faucet-drip")?.addEventListener("click", async () => {
-    if (!faucetBtnEl || faucetBtnEl.disabled) return;
-    const asset = document.getElementById("faucet-asset")?.value || "FRC20";
-    const target = (document.getElementById("faucet-target")?.value || "").trim();
-    if (asset === "FORT_SHIELDED") {
-      if (faucetOutEl) {
-        faucetOutEl.textContent =
-          "Chain 4080 is shielded-only: open https://honeypot.grexie.com to claim 10 shielded FORT directly to your forts1:... ML-KEM-768 address.";
-      }
+  faucetBtnEl.addEventListener("click", async () => {
+    if (faucetBtnEl.disabled) return;
+    const asset = assetField.value;
+    const target = (targetField.value || "").trim();
+    const native = asset === "FORT_SHIELDED";
+    if (native ? !/^forts1:[A-Za-z0-9_-]{1622}$/.test(target) :
+        asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)) {
+      faucetOutEl.textContent = native ? "Enter the full forts1: shielded payment address from your wallet." :
+        "Enter your 64-character hexadecimal tFRC20 holder tag.";
       return;
     }
-    if (asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)) {
-      if (faucetOutEl) {
-        faucetOutEl.textContent =
-          "Public FORT is disabled. Enter a 64-char hex pseudonymous holder tag32 (from https://honeypot.grexie.com).";
-      }
+    if (pending && (pending.asset !== asset || pending.target !== target || Date.now() >= pending.expires)) {
+      clearCode();
+      faucetOutEl.textContent = "Code expired or recipient changed. Request a new code.";
       return;
     }
-    if (faucetOutEl) faucetOutEl.textContent = `Requesting pseudonymous ${asset} drip from ${TESTNET_RPC}/faucet ...`;
+    const verifying = Boolean(pending);
+    const proof = verifying ? {claim_token: pending.token, gist_url: (gistField.value || "").trim()} : {issue_code:true};
+    if (verifying && !/^https:\/\/gist\.github\.com\/[A-Za-z0-9-]{1,39}\/[0-9a-fA-F]{5,40}$/.test(proof.gist_url)) {
+      faucetOutEl.textContent = "Enter the full gist URL, including your GitHub username.";
+      return;
+    }
+    const body = { asset, ...(native ? { address: target } : {owner_tag_hex: target}), ...proof };
+    faucetBtnEl.disabled = true;
+    const reset = document.getElementById("faucet-reset");
+    assetField.disabled = targetField.disabled = gistField.disabled = reset.disabled = true;
+    faucetOutEl.textContent = verifying ? "Verifying your gist and requesting the transfer…" : "Preparing your code…";
+    let limited = false;
     try {
-      faucetBtnEl.disabled = true;
-      const body = { asset: "FRC20", owner_tag_hex: target };
       const resp = await fetch(`${TESTNET_RPC}/faucet`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
+        method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
+        headers: { "content-type": "application/json" }, body: JSON.stringify(body),
       });
       if (resp.status === 429) {
+        limited = true;
         cooldown(resp);
         return;
       }
+      const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        const error = await resp.json().catch(() => ({}));
-        faucetBtnEl.disabled = false;
-        if (faucetOutEl) faucetOutEl.textContent =
-          resp.status === 400 && typeof error?.error === "string"
-            ? error.error
-            : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
+        faucetOutEl.textContent = [400,403].includes(resp.status) && typeof data.error === "string" ?
+          data.error : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
         return;
       }
-      const json = await resp.json();
-      faucetBtnEl.disabled = false;
-      if (faucetOutEl) faucetOutEl.textContent = JSON.stringify(json, null, 2);
-    } catch (err) {
-      faucetBtnEl.disabled = false;
-      if (faucetOutEl) {
-        faucetOutEl.textContent = `RPC request failed (${err.message || err}). Ensure rpc-testnet-v0.1.2.fortitude.grexie.com is reachable.`;
+      if (verifying) {
+        clearCode();
+        if (!data.ok || !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error();
+        faucetOutEl.textContent = "Submitted to the testnet. Check finality in your wallet. You may delete the gist.\n" + data.tx_hash;
+      } else {
+        if (!/^fortitude-4080-[0-9a-f]{32}$/.test(data.code) || !/^[0-9a-f]{112}$/.test(data.claim_token) ||
+            data.expires_in !== 600) throw new Error();
+        pending = {asset, target, expires: Date.now() + 600000, token: data.claim_token};
+        code.textContent = data.code;
+        step.hidden = false;
+        faucetBtnEl.textContent = "Verify and claim " + (native ? "10 FORT" : "1,000 tFRC20");
+        faucetOutEl.textContent = "Code ready. Complete the claim within ten minutes in this tab.";
       }
+    } catch {
+      faucetOutEl.textContent = verifying ? "Claim status unknown. Check your wallet before trying again." :
+        "Could not issue a verification code. No transfer requested.";
+    } finally {
+      assetField.disabled = targetField.disabled = gistField.disabled = reset.disabled = false;
+      if (!limited) faucetBtnEl.disabled = false;
     }
   });
 })();

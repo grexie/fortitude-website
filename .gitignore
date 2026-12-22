@@ -3,3 +3,4 @@
 *.solid
 /fortitude-website
 .DS_Store
+/vesting/target

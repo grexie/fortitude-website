@@ -1300,3 +1300,9 @@ code {
   .wip-ribbon { font-size: 11.5px; padding: 8px 0; }
   .section-head { margin-bottom: 34px; }
 }
+
+#faucet-verify { border-left: 3px solid var(--brand-purple); padding: 10px 14px; min-width: 0; }
+#faucet-verify .faucet-actions { margin: 12px 0; flex-wrap: wrap; }
+#faucet-code { display: block; overflow-wrap: anywhere; user-select: all; }
+#faucet-gist { margin-top: 6px; }
+.faucet-form p { margin: 4px 0; font-size: 14px; line-height: 1.55; }

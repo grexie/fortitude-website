@@ -1,0 +1,19 @@
+[package]
+name = "fortitude-vesting"
+version = "0.4.6"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/grexie/fortitude-website"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasi = { version = "0.14", default-features = false }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

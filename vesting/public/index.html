@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treasury vesting · Fortitude</title><link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css"><script type="module" src="/view.js"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="https://fortitude.grexie.com/"><img src="/logo.png" width="34" height="34" alt="">Fortitude</a>
+<a class="spec" href="https://fortitude.grexie.com/specs/FIP-101.md">FIP-101 ↗</a>
+<button id="connect" disabled>Connect Honeypot</button></nav></header>
+<main>
+<section class="intro"><div><div class="eyebrow">FORTITUDE PUBLIC &nbsp; / &nbsp; 4134</div>
+<h1>Treasury vesting</h1></div><div id="network" role="status">Awaiting production genesis</div></section>
+<section class="chart" aria-label="Vesting schedule">
+<div class="summary">
+<div class="eyebrow" id="display">SCHEDULE PREVIEW</div>
+<h2><span id="total">4,000,000</span> <small>FORT</small></h2>
+<p id="explain">10% available at genesis</p>
+<dl><div><dt>Time-locked</dt><dd id="locked">36,000,000</dd></div>
+<div><dt>Allocation</dt><dd>40,000,000</dd></div></dl>
+</div>
+<div class="curve">
+<div class="curve-label"><strong>Vested share</strong><output id="percent" for="at">10%</output></div>
+<svg viewBox="0 0 480 138" preserveAspectRatio="none" role="img" aria-label="Linear vesting from 10 percent at genesis to 100 percent after ten years">
+<defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#c196ff" stop-opacity=".64"/><stop offset="1" stop-color="#995afa" stop-opacity=".02"/></linearGradient></defs>
+<path d="M0 8H480 M0 48H480 M0 88H480 M0 128H480 M120 8V128 M240 8V128 M360 8V128" stroke="#fff" stroke-opacity=".12" fill="none"/>
+<path d="M0 116L480 8V128H0Z" fill="url(#fill)"/><path d="M0 116L480 8" stroke="#dbbbff" stroke-width="2.5"/>
+<path id="guide" d="M0 116V128" stroke="#fff" stroke-dasharray="3 3"/><circle id="marker" cx="0" cy="116" r="6" fill="#fff" stroke="#ba8afd" stroke-width="3"/>
+</svg>
+<input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview time since genesis">
+<div class="ticks"><span>Genesis</span><span id="when">Year 5</span><span>Year 10</span></div>
+</div></section>
+<div id="notice" role="status">Preview of the proposed schedule. Balances and withdrawals will appear after the production contracts are verified.</div>
+<section><div class="heading"><h2>Treasuries</h2><button id="refresh" class="plain">Reset preview</button></div>
+<div id="rows"></div></section>
+<p class="fine">Ten percent is available at genesis. The remaining 90% vests continuously over ten years of block time. Withdrawals can only go to the fixed shielded treasury wallet. Grexie controls grants and sponsorship.</p>
+<noscript>Enable JavaScript to explore the schedule or connect Honeypot.</noscript>
+<dialog id="confirm"><div class="eyebrow">SHIELDED CONTRACT CALL</div><h2 id="dialogTitle">Review withdrawal</h2><p id="detail"></p>
+<p id="destination"></p><p>Anyone may trigger this call. The connected wallet pays the network fee. All available funds go to the fixed treasury at execution.</p>
+<div class="actions"><button class="plain" id="cancel">Cancel</button><button id="sign">Review in Honeypot</button></div></dialog>
+</main>
+</body></html>
