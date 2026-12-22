@@ -6,6 +6,12 @@
 - **Protocol Repo:** https://github.com/grexie/fortitude
 - **Solid Runtime:** https://solid.grexie.com
 
+## Two entry points
+
+The introduction at `/` is self-contained. The payment example uses fictional data. Its script never requests a wallet, RPC or account. Visitors can stop all motion or use their device’s reduced-motion setting. The network tools, release labels, lab, faucet and protocol links live at `/engineering/`. Keep the legacy fragment list in `public/home.js` when changing old section IDs.
+
+Run `FORT_SOURCE_DIR=../fortitude node scripts/sync-release.cjs --check` against the matching node checkout. If omitted, the source directory defaults to the existing sibling `../fort`. Run `node tests/claims.cjs` and `node tests/faucet.cjs`. Run `node tests/home.cjs http://127.0.0.1:8080` against the built component to check both pages, their assets, the motion and privacy controls and the old bookmarks.
+
 ## Build & Run with Solid
 
 ```bash

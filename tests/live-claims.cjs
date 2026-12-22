@@ -18,7 +18,7 @@ async function fetchText(url) {
 
 (async () => {
   const [html, brief, cat, fip102, fip106, fip107, fixturesText, statusText] = await Promise.all([
-    fetchText(`${SITE}/`),
+    fetchText(`${SITE}/engineering/`),
     fetchText(`${SITE}/FORTITUDE.md`),
     fetchText(`${SITE}/specs/README.md`),
     fetchText(`${SITE}/specs/FIP-102.md`),
@@ -28,6 +28,10 @@ async function fetchText(url) {
     fetchText(`${RPC}/status`),
   ]);
 
+  const home = await fetchText(SITE + "/");
+  assert(home.includes('href="/engineering/"') && home.includes('src="/home.js"'));
+  assert(home.includes("Test FORT has no cash value."));
+  assert(html.includes("Grexie’s proposed private sale") && html.includes("0.00000005 FORT per payment"));
   const m = html.match(/src="\/(app\.([a-f0-9]+)\.js)"/);
   assert(m, "live index.html missing content-hashed app script");
   const appJs = await fetchText(`${SITE}/${m[1]}`);
