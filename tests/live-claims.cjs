@@ -50,6 +50,12 @@ async function fetchText(url) {
   assert.equal(fixtures.version, release.version, "live FIXTURES.json version mismatch");
   assert.equal(fixtures.active_network.allow_fee_sponsorship, false, "live FIXTURES.json must keep sponsorship inactive");
 
+  const info = JSON.parse(await fetchText(RPC + "/faucet/info"));
+  assert.equal(info.verification, "github-gist-v1");
+  assert.equal(info.github_account_cooldown_seconds, 86400);
+  assert.equal(info.fort_drip_amount, "500000000000000000");
+  assert.equal(info.frc20_drip_amount, "10000000000000000000");
+  assert(html.includes("0.5 FORT and 10 tFRC20"));
   const status = JSON.parse(statusText);
   assert.equal(status.chain_id, release.chain_id, "live /status chain_id mismatch");
   assert.equal(status.protocol_version, 6, "live /status protocol_version mismatch");
@@ -58,7 +64,7 @@ async function fetchText(url) {
   assert(status.block_range_end >= 31, `live /status block_range_end=${status.block_range_end} < 31`);
   assert(Number.isInteger(status.earliest_certificate_height), "live /status missing earliest_certificate_height");
   assert(Number.isInteger(status.latest_certificate_height), "live /status missing latest_certificate_height");
-  assert(Number.isInteger(status.certificates_reconciled_at_height), "live /status missing certificates_reconciled_at_height");
+  assert.equal(status.certificates_reconciled_at_height, status.finalized_height, "live certificate reconciliation incomplete");
 
   console.log(`live-claims.cjs PASS (${ver}, script=${m[1]}, height=${status.finalized_height}, certs=${status.certificates_count}, fip106=${fip106Hash.slice(0, 12)})`);
 })().catch((err) => {

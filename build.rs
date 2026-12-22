@@ -62,6 +62,12 @@ fn main() {
         fs::read("public/app.js").unwrap()
     );
     println!("cargo:rustc-env=FORT_SCRIPT=/{script}");
+    let style_hash = html.split("href=\"/styles.").nth(1).unwrap().split(".css\"").next().unwrap();
+    assert!(style_hash.len() == 12 && style_hash.bytes().all(|b| b.is_ascii_hexdigit()));
+    let style = format!("styles.{style_hash}.css");
+    println!("cargo:rerun-if-changed=public/{style}");
+    assert_eq!(fs::read(format!("public/{style}")).unwrap(), fs::read("public/styles.css").unwrap());
+    println!("cargo:rustc-env=FORT_STYLE=/{style}");
     println!("cargo:rerun-if-changed=render");
     let mut files = vec!["FORTITUDE.md".to_owned(), "FIR1.md".to_owned()];
     for entry in fs::read_dir("public/specs").unwrap() {

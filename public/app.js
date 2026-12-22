@@ -271,7 +271,7 @@ interface primitives {
       const raw = (resp.headers?.get?.("Retry-After") || "").trim();
       if (/^\d+$/.test(raw)) {
         const seconds = Number(raw);
-        return Number.isSafeInteger(seconds) ? seconds : 86401;
+        return Number.isSafeInteger(seconds) ? seconds : 86402;
       }
       const date = Date.parse(raw);
       return Number.isFinite(date) ? Math.ceil((date - Date.now()) / 1000) : 1;
@@ -283,7 +283,7 @@ interface primitives {
     if (faucetOutEl) faucetOutEl.textContent = `RPC rate limit reached. Wait ${wait} second${wait === 1 ? "" : "s"} before trying again. No automatic claim will be sent.`;
     // Recheck identity only. Never resubmit the claim. Very long cooldowns
     // require an explicit reload instead of overflowing the browser timer.
-    if (wait <= 86400) cooldownTimer = setTimeout(verifyTestnetFaucetStatus, wait * 1000);
+    if (wait <= 86401) cooldownTimer = setTimeout(verifyTestnetFaucetStatus, wait * 1000);
   }
 
   async function verifyTestnetFaucetStatus() {
@@ -316,6 +316,11 @@ interface primitives {
         throw new Error(
           `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled}`
         );
+      }
+      if (info.github_account_cooldown_seconds !== 86400 ||
+          info.fort_drip_amount !== "500000000000000000" ||
+          info.frc20_drip_amount !== "10000000000000000000") {
+        throw new Error("The writer has not confirmed the daily limits. Try again later.");
       }
       const certLabel = Number.isInteger(status.certificates_count)
         ? ` · ${status.certificates_count} certs`
@@ -404,7 +409,9 @@ interface primitives {
       }
       if (verifying) {
         clearCode();
-        if (!data.ok || !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error();
+        if (!data.ok || data.asset !== asset ||
+            data.amount !== (native ? "500000000000000000" : "10000000000000000000") ||
+            !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error();
         faucetOutEl.textContent = "Submitted to the testnet. Check finality in your wallet. You may delete the gist.\n" + data.tx_hash;
       } else {
         if (!/^fortitude-4080-[0-9a-f]{32}$/.test(data.code) || !/^[0-9a-f]{112}$/.test(data.claim_token) ||
@@ -412,7 +419,7 @@ interface primitives {
         pending = {asset, target, expires: Date.now() + 600000, token: data.claim_token};
         code.textContent = data.code;
         step.hidden = false;
-        faucetBtnEl.textContent = "Verify and claim " + (native ? "10 FORT" : "1,000 tFRC20");
+        faucetBtnEl.textContent = "Verify and claim " + (native ? "0.5 FORT" : "10 tFRC20");
         faucetOutEl.textContent = "Code ready. Complete the claim within ten minutes in this tab.";
       }
     } catch {

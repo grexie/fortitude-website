@@ -177,7 +177,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
 
         let asset: Option<(&str, &[u8])> = match path {
             "/" | "/index.html" => Some(("text/html; charset=utf-8", INDEX_HTML_GZ)),
-            "/styles.css" => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
+            "/styles.css" | env!("FORT_STYLE") => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
             "/app.js" | env!("FORT_SCRIPT") => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
             "/tokens/tfrc20.svg" => Some(("image/svg+xml", TFRC20_SVG_GZ)),
             "/specs/FIP-101-treasuries.json" => Some(("application/json; charset=utf-8",
@@ -222,7 +222,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     // Shared caches may ignore Vary on .md paths.
                     _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
                     "/" | "/index.html" | "/app.js" => "no-cache, must-revalidate",
-                    env!("FORT_SCRIPT") => "public, max-age=31536000, immutable",
+                    env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
                 },
                 gz,

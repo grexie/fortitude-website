@@ -21,6 +21,11 @@ const fip1559 = fs.readFileSync(path.join(pubDir, "specs", "FIP-1559.md"), "utf8
 
 // 1. Content-hashed app script matches exact SHA-256 prefix
 const m = html.match(/src="\/(app\.([a-f0-9]+)\.js)"/);
+const style = html.match(/href="\/(styles\.([a-f0-9]{12})\.css)"/);
+assert(style, "missing fingerprinted stylesheet");
+const css = fs.readFileSync(path.join(pubDir, style[1]));
+assert(css.equals(fs.readFileSync(path.join(pubDir, "styles.css"))));
+assert(crypto.createHash("sha256").update(css).digest("hex").startsWith(style[2]));
 assert(m, "missing hashed app script reference");
 const jsHash = crypto.createHash("sha256").update(fs.readFileSync(path.join(pubDir, m[1]))).digest("hex");
 assert(jsHash.startsWith(m[2]), `script hash prefix mismatch: ${jsHash} vs ${m[2]}`);
