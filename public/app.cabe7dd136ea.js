@@ -265,8 +265,21 @@ interface primitives {
   const faucetOutEl = document.getElementById("faucet-output");
   const faucetBtnEl = document.getElementById("btn-faucet-drip");
 
+  function cooldown(resp) {
+    const raw = resp.headers?.get?.("Retry-After") || "";
+    const seconds = /^\d+$/.test(raw) ? Number(raw) : 1;
+    const wait = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 1;
+    faucetBtnEl.disabled = true;
+    faucetStatusEl.textContent = "RATE LIMITED";
+    faucetStatusEl.className = "badge-pending";
+    if (faucetOutEl) faucetOutEl.textContent = `RPC rate limit reached. Wait ${wait} second${wait === 1 ? "" : "s"} before trying again. No automatic claim will be sent.`;
+    // Recheck identity only. Never resubmit the claim. Very long cooldowns
+    // require an explicit reload instead of overflowing the browser timer.
+    if (wait <= 86400) setTimeout(verifyTestnetFaucetStatus, wait * 1000);
+  }
+
   async function verifyTestnetFaucetStatus() {
-    if (!faucetStatusEl) return;
+    if (!faucetStatusEl || !faucetBtnEl) return;
     faucetStatusEl.textContent = "CHECKING RPC…";
     faucetStatusEl.className = "badge-pending";
     if (faucetBtnEl) faucetBtnEl.disabled = true;
@@ -275,6 +288,10 @@ interface primitives {
         fetch(`${TESTNET_RPC}/status`, { cache: "no-store" }),
         fetch(`${TESTNET_RPC}/faucet/info`, { cache: "no-store" }),
       ]);
+      if (statusResp.status === 429 || infoResp.status === 429) {
+        cooldown(statusResp.status === 429 ? statusResp : infoResp);
+        return;
+      }
       if (!statusResp.ok) {
         throw new Error(`/status returned HTTP ${statusResp.status}`);
       }
@@ -310,6 +327,7 @@ interface primitives {
   verifyTestnetFaucetStatus();
 
   document.getElementById("btn-faucet-drip")?.addEventListener("click", async () => {
+    if (!faucetBtnEl || faucetBtnEl.disabled) return;
     const asset = document.getElementById("faucet-asset")?.value || "FRC20";
     const target = (document.getElementById("faucet-target")?.value || "").trim();
     if (asset === "FORT_SHIELDED") {
@@ -328,15 +346,22 @@ interface primitives {
     }
     if (faucetOutEl) faucetOutEl.textContent = `Requesting pseudonymous ${asset} drip from ${TESTNET_RPC}/faucet ...`;
     try {
+      faucetBtnEl.disabled = true;
       const body = { asset: "FRC20", owner_tag_hex: target };
       const resp = await fetch(`${TESTNET_RPC}/faucet`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
+      if (resp.status === 429) {
+        cooldown(resp);
+        return;
+      }
       const json = await resp.json();
+      faucetBtnEl.disabled = false;
       if (faucetOutEl) faucetOutEl.textContent = JSON.stringify(json, null, 2);
     } catch (err) {
+      faucetBtnEl.disabled = false;
       if (faucetOutEl) {
         faucetOutEl.textContent = `RPC request failed (${err.message || err}). Ensure rpc-testnet-v0.1.2.fortitude.grexie.com is reachable.`;
       }

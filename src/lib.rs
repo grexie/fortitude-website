@@ -232,7 +232,11 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 ct,
                 true,
                 is_head,
-                "public, max-age=300",
+                match path {
+                    "/" | "/index.html" | "/app.js" => "no-cache, must-revalidate",
+                    env!("FORT_SCRIPT") => "public, max-age=31536000, immutable",
+                    _ => "public, max-age=300",
+                },
                 gz,
             ),
             None => send_response(
