@@ -141,7 +141,7 @@ assert(html.includes("HTTP/JSON") && html.includes("Phase 2"), "index.html must 
 assert(!html.includes("zero identifiers, zero public addresses, zero reused signing keys, and identical 144B ciphertext sizes"), "index.html #principles card 03 must include calldata/caller_tag/RPC caveats");
 assert(html.includes("contract-scoped <code>caller_tag</code>"), "index.html #principles card 03 must qualify contract-scoped caller_tag");
 assert(!html.includes("full historical 2-of-3 finality certificates"), "index.html must not claim full historical 2-of-3 finality certificates");
-assert(html.includes("20</code> published checkpoint heights") && html.includes("3, 10, 20–37"), "show the sparse block 37 snapshot");
+assert(html.includes("21</code> published checkpoint heights") && html.includes("3, 10, 20–38"), "show the sparse block 38 snapshot");
 for (const milestone of ["v0.4.14","v0.5.2","v1.0.0"]) {
   assert(html.includes(milestone) && fip102.includes(milestone), "missing milestone "+milestone);
 }
