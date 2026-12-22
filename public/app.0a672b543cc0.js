@@ -265,17 +265,25 @@ interface primitives {
   const faucetOutEl = document.getElementById("faucet-output");
   const faucetBtnEl = document.getElementById("btn-faucet-drip");
 
-  function cooldown(resp) {
-    const raw = resp.headers?.get?.("Retry-After") || "";
-    const seconds = /^\d+$/.test(raw) ? Number(raw) : 1;
-    const wait = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 1;
+  let cooldownTimer;
+  function cooldown(...responses) {
+    const wait = Math.max(1, ...responses.filter(resp => resp.status === 429).map(resp => {
+      const raw = (resp.headers?.get?.("Retry-After") || "").trim();
+      if (/^\d+$/.test(raw)) {
+        const seconds = Number(raw);
+        return Number.isSafeInteger(seconds) ? seconds : 86401;
+      }
+      const date = Date.parse(raw);
+      return Number.isFinite(date) ? Math.ceil((date - Date.now()) / 1000) : 1;
+    }));
+    clearTimeout(cooldownTimer);
     faucetBtnEl.disabled = true;
     faucetStatusEl.textContent = "RATE LIMITED";
     faucetStatusEl.className = "badge-pending";
     if (faucetOutEl) faucetOutEl.textContent = `RPC rate limit reached. Wait ${wait} second${wait === 1 ? "" : "s"} before trying again. No automatic claim will be sent.`;
     // Recheck identity only. Never resubmit the claim. Very long cooldowns
     // require an explicit reload instead of overflowing the browser timer.
-    if (wait <= 86400) setTimeout(verifyTestnetFaucetStatus, wait * 1000);
+    if (wait <= 86400) cooldownTimer = setTimeout(verifyTestnetFaucetStatus, wait * 1000);
   }
 
   async function verifyTestnetFaucetStatus() {
@@ -289,7 +297,7 @@ interface primitives {
         fetch(`${TESTNET_RPC}/faucet/info`, { cache: "no-store" }),
       ]);
       if (statusResp.status === 429 || infoResp.status === 429) {
-        cooldown(statusResp.status === 429 ? statusResp : infoResp);
+        cooldown(statusResp, infoResp);
         return;
       }
       if (!statusResp.ok) {
@@ -355,6 +363,15 @@ interface primitives {
       });
       if (resp.status === 429) {
         cooldown(resp);
+        return;
+      }
+      if (!resp.ok) {
+        const error = await resp.json().catch(() => ({}));
+        faucetBtnEl.disabled = false;
+        if (faucetOutEl) faucetOutEl.textContent =
+          resp.status === 400 && typeof error?.error === "string"
+            ? error.error
+            : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
         return;
       }
       const json = await resp.json();
