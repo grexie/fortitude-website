@@ -315,18 +315,18 @@ interface primitives {
     if (asset === "FORT_SHIELDED") {
       if (faucetOutEl) {
         faucetOutEl.textContent =
-          "Protocol V5 is shielded-only: open https://honeypot.grexie.com to claim 10 shielded FORT directly to your forts1:... ML-KEM-768 address.";
+          "Chain 4080 is shielded-only: open https://honeypot.grexie.com to claim 10 shielded FORT directly to your forts1:... ML-KEM-768 address.";
       }
       return;
     }
-    if (!target || target.startsWith("fort1")) {
+    if (asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)) {
       if (faucetOutEl) {
         faucetOutEl.textContent =
-          "Non-anonymous public fort1... faucet drips are disabled at Protocol V5. Enter a 64-char hex anonymous holder tag32 (from https://honeypot.grexie.com).";
+          "Public FORT is disabled. Enter a 64-char hex pseudonymous holder tag32 (from https://honeypot.grexie.com).";
       }
       return;
     }
-    if (faucetOutEl) faucetOutEl.textContent = `Requesting anonymous ${asset} drip from ${TESTNET_RPC}/faucet ...`;
+    if (faucetOutEl) faucetOutEl.textContent = `Requesting pseudonymous ${asset} drip from ${TESTNET_RPC}/faucet ...`;
     try {
       const body = { asset: "FRC20", owner_tag_hex: target };
       const resp = await fetch(`${TESTNET_RPC}/faucet`, {

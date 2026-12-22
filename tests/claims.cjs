@@ -38,8 +38,8 @@ const checks = [
   ["win-title", html.match(/<span class="win-title">([^<]+)<\/span>/)?.[1]],
   ["hero chrome-tag", html.match(/<span class="chrome-tag">([^<]*chain[^<]*)<\/span>/)?.[1]],
   ["lab chrome-tag", html.match(/<span class="chrome-tag">([^<]*Lab)<\/span>/)?.[1]],
-  ["faucet eyebrow", html.match(/<div class="eyebrow">(Fortitude [^<]*Shielded Faucet[^<]*)<\/div>/)?.[1]],
-  ["faucet h2", html.match(/<h2>(Claim private testnet FORT[^<]*<br \/>Explore verifiable [^<]+)<\/h2>/)?.[1]],
+  ["faucet eyebrow", html.match(/<div class="eyebrow">(Fortitude [^<]*Testnet Faucet[^<]*)<\/div>/)?.[1]],
+  ["faucet h2", html.match(/<h2>(Get shielded FORT or testnet FRC-20[^<]*<br \/>Explore verifiable [^<]+)<\/h2>/)?.[1]],
   ["continuity line", html.match(/<strong>(Chain \d+ Continuity \([^)]+\):)<\/strong>/)?.[1]],
   ["hardening eyebrow", html.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+ Shielded-Only [^<]+)<\/div>/)?.[1]],
   ["hardening intro", html.match(/<p>(Release <strong>[^<]+<\/strong> upgrades Chain <code>\d+<\/code> in place)/)?.[1]],
@@ -69,11 +69,50 @@ assert(!html.includes("eliminates transaction graph correlation"), "unqualified 
 assert(!html.includes("statistically independent and identical in size"), "unqualified demo equality claim found");
 assert(fip1559.includes("Proposed `FIP-103` Sponsorship (Draft"), "FIP-1559 must mark FIP-103 sponsorship proposed/inactive");
 
+const faucet = html.slice(html.indexOf('for="faucet-asset"'), html.indexOf('id="faucet-output"') + 500);
+assert(faucet.includes("Token tags are pseudonymous") && faucet.includes("amounts and call data are public"));
+assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucet));
+assert(html.includes("Local archive tests.") && html.includes("four-sample") && html.includes("observation mode"));
+assert(html.includes("Raw archive pruning remains disabled"));
+assert(fs.readFileSync(path.join(pubDir, m[1])).equals(fs.readFileSync(path.join(pubDir, "app.js"))));
+
+assert(!/Claim private testnet|Shielded Testnet Asset|Private (Non-)?Fungible Token|zero-clone/i.test(html));
+assert.deepEqual(fs.readdirSync(pubDir).filter(x => /^app\.[0-9a-f]{12}\.js$/.test(x)), [m[1]]);
+for (const number of [20, 721, 1155]) {
+  assert(fs.readFileSync(path.join(pubDir, "specs", "FRC-" + number + ".md"), "utf8").includes("pseudonymous `tag32`"));
+}
+assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-111.md"), "utf8").includes("fort:fip111:appeal:v3:"));
+
+// FIP-101 publishes four draft recipients, each bound to its own allocation.
+const fip101 = fs.readFileSync(path.join(pubDir, "specs", "FIP-101.md"), "utf8");
+const treasuries = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIP-101-treasuries.json"), "utf8"));
+const recipients = {
+  grexie_treasury: ["Grexie Development Treasury", 10_000_000, "715998e8ebe624aaecad8b9b139284ec7d588246fc2d8f9ec6261ff68f550f52"],
+  ecosystem_grants: ["Ecosystem Development", 15_000_000, "acad103abde6a10e6875d808b9e59f701e2e0306d0ccfbd3ad4d544363fd36ac"],
+  community_adoption: ["Community Adoption & Fee Sponsorship", 10_000_000, "0a8012098db56f39ce362f207a81aaa5fb6315c4c098b386b8d994073c88fbdf"],
+  security_research: ["Security & Research", 5_000_000, "ea1fa26f0ccddecad2f9795cc7269459e11ad412e96f85c31d2f9c60e5b94647"],
+};
+assert(html.includes('href="/specs/FIP-101-treasuries.json"'));
+assert.deepEqual(Object.keys(treasuries).sort(), Object.keys(recipients).sort());
+for (const [role, [name, cap, digest]] of Object.entries(recipients)) {
+  const pin = treasuries[role];
+  const section = fip101.split("### " + name + "\n")[1].split("\n##")[0];
+  assert.equal(pin.allocation_fort, cap);
+  assert.equal(pin.address_sha3_256, digest);
+  assert.equal(crypto.createHash("sha3-256").update(pin.address).digest("hex"), digest);
+  for (const value of [role, pin.address, pin.display_id, pin.spend_pk, digest]) {
+    assert(section.includes(value), "FIP-101 mismatch for " + role);
+  }
+}
+
 // 4. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
 assert(fip104.includes("260,622,330"), "FIP-104 must state 260,622,330 frozen V5 dust");
 assert(fip110.includes("260,622,330"), "FIP-110 must state 260,622,330 frozen V5 dust");
 const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
 assert.equal(fip106Hash, "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21", "FIP-106.md hash must stay pinned");
+const inputManifest = fs.readFileSync(path.join(pubDir, "specs", "FIP-106-inputs.json"));
+assert(fip107.includes(crypto.createHash("sha3-256").update(inputManifest).digest("hex")));
+assert.deepEqual(JSON.parse(inputManifest).allowlist, []);
 assert(fip107.includes(fip106Hash), "FIP-107 must reference exact SHA-256 of FIP-106.md");
 
 // 5. Semantic A05 checks on FIP-102.md, FIXTURES.json, FIR1.md & index.html
@@ -107,3 +146,9 @@ console.log(`claims.cjs PASS (${ver}, ${checks.length} HTML fields + brief + cat
   script: m[1],
   fip106Hash,
 });
+
+const reviewedSpec = id => fs.readFileSync(path.join(pubDir, "specs", "FIP-" + id + ".md"), "utf8");
+assert(fip102.includes("/readyz") && fip102.includes("Single-host drills do not establish zone resilience"));
+assert(fip107.includes("zero qualifying field hours"));
+assert(reviewedSpec(108).includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
+assert(reviewedSpec(111).includes("Pruning remains disabled"));

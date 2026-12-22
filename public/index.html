@@ -148,7 +148,7 @@
         <article class="card reveal">
           <div class="card-icon">05</div>
           <h3>Parallel Zero-JIT Speed</h3>
-          <p>Validated contracts precompile once to <code>.cwasm</code> and execute concurrently across pooled Wasmtime slots in linear-time conflict-free waves with runtime <code>AccessScope</code> enforcement and zero-clone <code>Arc</code> snapshots.</p>
+          <p>Validated contracts precompile once to <code>.cwasm</code> and execute concurrently across pooled Wasmtime slots in linear-time conflict-free waves with runtime <code>AccessScope</code> enforcement and shared <code>Arc</code> snapshots.</p>
         </article>
         <article class="card reveal">
           <div class="card-icon">06</div>
@@ -335,8 +335,8 @@
   <section id="faucet" class="section section-subtle">
     <div class="container">
       <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.4.6 Testnet (Chain 4080) · Shielded Faucet, FRC-20 &amp; FIP/FRC Standards</div>
-        <h2>Claim private testnet FORT &amp; FRC-20.<br />Explore verifiable v0.4.6 standards.</h2>
+        <div class="eyebrow">Fortitude v0.4.6 Testnet (Chain 4080) · Testnet Faucet, FRC-20 &amp; FIP/FRC Standards</div>
+        <h2>Get shielded FORT or testnet FRC-20.<br />Explore verifiable v0.4.6 standards.</h2>
         <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V6 active since height 24; shielded-only enforced since V5) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
       </div>
 
@@ -348,20 +348,21 @@
           </div>
           <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.6):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Shielded-Only V5/V6, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances on EFS-backed single-writer fenced signer storage with full historical certificate index replication (<code>/finality/3</code>, <code>/finality/10</code>, <code>/finality/at/:height</code>) and FIP-1 Protocol V6 shielded proposer tip / deterministic burn settlement.</p>
           <div class="faucet-form">
-            <label class="f-label" for="faucet-asset">Shielded Testnet Asset (Non-Anonymous Public Drips Disabled; Active V6)</label>
+            <label class="f-label" for="faucet-asset">Testnet asset · V6 · Native FORT is shielded only</label>
             <select id="faucet-asset" class="f-input">
-              <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · Anonymous 64-char hex tag32)</option>
+              <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · Pseudonymous 64-char hex tag32)</option>
               <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · Use Honeypot Wallet for forts1:... drips)</option>
             </select>
 
-            <label class="f-label" for="faucet-target">Anonymous 64-char hex <code>tag32</code> (for <code>tFRC20</code>) — or open <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a> for 1-click <code>forts1:...</code> shielded FORT drips</label>
-            <input id="faucet-target" class="f-input" type="text" placeholder="64-char hex anonymous holder tag32" autocomplete="off" spellcheck="false" />
+            <p>Token tags are pseudonymous. Reusing a tag links activity. Token amounts and call data are public. Native FORT uses shielded notes.</p>
+            <label class="f-label" for="faucet-target">Pseudonymous 64-char hex <code>tag32</code> (for <code>tFRC20</code>) — or open <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a> for 1-click <code>forts1:...</code> shielded FORT drips</label>
+            <input id="faucet-target" class="f-input" type="text" placeholder="64-char hex pseudonymous holder tag32" autocomplete="off" spellcheck="false" />
 
             <div class="faucet-actions">
-              <button class="btn btn-primary" id="btn-faucet-drip" type="button">Request Anonymous tFRC20</button>
+              <button class="btn btn-primary" id="btn-faucet-drip" type="button">Request tFRC20</button>
               <a class="btn btn-secondary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Open Honeypot Wallet</a>
             </div>
-            <pre class="faucet-output" id="faucet-output">Ready — enter a 64-char hex anonymous tag32 for tFRC20, or open honeypot.grexie.com for shielded FORT notes.</pre>
+            <pre class="faucet-output" id="faucet-output">Ready — enter a 64-char hex pseudonymous tag32 for tFRC20, or open honeypot.grexie.com for shielded FORT notes.</pre>
           </div>
         </div>
 
@@ -374,9 +375,9 @@
           <ul class="crate-list">
             <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
             <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
-            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>uint256</code> supply &amp; privacy-preserving <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
+            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>uint256</code> supply &amp; public <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
             <li><code>0x3b1f033a transfer(tag32,uint256)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
-            <li><code>0x6572bdbb approve · 0x9078e1e9 allowance · 0xbfaf925b transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over anonymous 32-byte tags.</span></li>
+            <li><code>0x6572bdbb approve · 0x9078e1e9 allowance · 0xbfaf925b transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over pseudonymous 32-byte tags.</span></li>
             <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0xb03c3088</code>).</span></li>
           </ul>
           <div style="margin-top:16px;font-size:13.5px;color:var(--ink-secondary)">
@@ -412,9 +413,9 @@
           </div>
           <p class="faucet-sub">Applicable Ethereum ERC equivalents written in Forlica (<code>.for</code>) with <code>uint256</code> math, 1-for-1 reproducible <code>SHA3-256</code> selectors, and <code>FRC-165</code> XOR IDs.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0xb03c3088</code></a><span>Private Fungible Token Standard (<code>uint256</code>, 18 decimals, SVG <code>iconUrl()</code>).</span></li>
+            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0xb03c3088</code></a><span>Fungible Token Standard (<code>uint256</code>, 18 decimals, SVG <code>iconUrl()</code>).</span></li>
             <li><a href="/specs/FRC-165.md" target="_blank" rel="noopener"><code>FRC-165 · 0x80ada41b</code></a><span>Standard Interface Detection via XOR of FIP-4 Selectors (ERC-165).</span></li>
-            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Private Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
+            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
             <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0x08726523</code></a><span>Multi-Token Batch Integer Standard (<code>uint256</code>, ERC-1155).</span></li>
             <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0x5e0c8e99</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (<code>uint256</code>, ERC-2612).</span></li>
             <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x8f78cd9b</code></a><span>Tokenized Vault Interface (<code>uint256</code>, Draft — nested asset calls await cross-contract host support).</span></li>
@@ -432,7 +433,7 @@
           <p class="faucet-sub">No-ICO, hard-capped <strong>100,000,000 FORT</strong> monetary policy, 10-year consensus-enforced Grexie treasury vesting (pinned <code>forts1:…</code>), calibrated shielded fees (<code>0.0001</code> / <code>0.0005 FORT</code>), Honeypot fee sponsorship, and publicly verifiable aggregate supply commitments.</p>
           <ul class="crate-list">
             <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Monetary Policy, 100M Max Supply &amp; Calibrated Shielded Fee Floor (<code>10^14</code> / <code>5×10^14</code> base units).</span></li>
-            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis Allocations (60/15/10/10/5%), No-ICO Rules &amp; Pinned 10-Year Grexie Treasury Vesting.</span></li>
+            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60/15/10/10/5%), no ICO and 10-year Grexie vesting. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
             <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required, Staged <code>v0.5</code>→<code>v1.0</code> Rollout).</span></li>
             <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps).</span></li>
             <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>).</span></li>
@@ -486,7 +487,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 03</div>
           <h3>Zero-JIT Pooled `.cwasm` Slots</h3>
-          <p>Contracts execute concurrently across semaphore-bounded Wasmtime slots sharing zero-clone <code>Arc</code> state snapshots, with deterministic FIPS 203 payouts and atomic revert-on-trap.</p>
+          <p>Contracts execute concurrently across semaphore-bounded Wasmtime slots sharing <code>Arc</code> state snapshots, with deterministic FIPS 203 payouts and atomic revert-on-trap.</p>
           <div class="step-chip">Arc snapshot · 0ms JIT</div>
         </div>
         <div class="pipeline-step reveal">
@@ -505,7 +506,9 @@
       <div class="section-head reveal">
         <div class="eyebrow eyebrow-gold">v0.4.6 Shielded-Only V6 &amp; Audit Remediation (FORT-4080-v0.4.6-R6)</div>
         <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.4.6</strong> upgrades Chain <code>4080</code> in place without resetting history: adding replayable on-chain Forlica <code>ArchiveRegistry.for</code> segment registration with deterministic gzip (<code>gzip-deterministic-v1</code>) and live 2-level SMT proofs verified in Rust and TypeScript from a clean unseeded joiner (<code>A11</code>), a dedicated Winterfell <code>StorageSealAir</code> observation profile with durable SQLite uniqueness tracking (<code>hw</code>, permanently reserved <code>comm_r</code>, <code>&lt;= 1</code> pending replacement, single lineage — <code>A08</code>), strict distinct-32-region <code>FIP-107</code> enforcement and off-path queue/verify latency metrics on opt-in <code>PostAuditPipeline</code> (<code>A10</code>), durable spare-provider reassignment with offline fallback, signed <code>ShardSealConfirmation</code>, restart-persisted pruning-floor halts and dual-signed in-range appeals (<code>A12</code>), explicit <code>/status</code> block-range vs checkpoint-height coverage fields (<code>13</code> published checkpoint heights through block <code>30</code> at the <code>v0.4.5</code> capture; live count rendered dynamically), and narrowed semantic <code>A05</code> checks across all 31 shared docs. Retained regressions include <code>A07</code> certificate reconciliation, <code>A15</code> draft V7 portable sponsor snapshots, <code>A01</code> two-host signer fencing drill, and <code>A13</code> 12-seat committee handover from 16 candidate keys with proportional <code>max(1, floor(n/10))</code> churn. Storage voting, credits, penalties, emissions, handover, and sponsorship remain inactive pending open <code>A09</code> (<code>299,572+</code> healthy sector-hours/class HDD/NVMe/WAN soak &amp; independent PQ review) and <code>A10</code> (sustained multi-host WAN/HDD load compliance) gates.</p>
+        <p>Release <strong>v0.4.6</strong> upgrades Chain <code>4080</code> in place without resetting history. The <code>/status</code> endpoint reports block history and published checkpoints separately. The v0.4.5 snapshot had <code>13</code> published checkpoint heights through block <code>30</code>. The live badge reads the current count.</p>
+        <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
+        <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, handover and sponsorship remain inactive.</p>
       </div>
 
       <div class="grid-3">
@@ -656,7 +659,7 @@
           <h3>Post-Quantum ZK-STARK Core &amp; Wallet</h3>
           <ul>
             <li>Real <code>fort-zk</code> Winterfell 0.13 FRI ZK-STARK prover/verifier (native + browser <code>fort_zk.wasm</code>)</li>
-            <li>Private-by-default WebAuthn PRF wallet (<code>forts1:...</code> shielded transfers &amp; anonymous <code>tFRC20</code> calls)</li>
+            <li>Private-by-default WebAuthn PRF wallet (<code>forts1:...</code> shielded transfers &amp; pseudonymous <code>tFRC20</code> calls)</li>
             <li>Upstream <code>solid-core</code> strict integer-only allow-list &amp; <code>forc</code> Forlica compiler</li>
             <li>Single-transaction atomic SQLite persistence, paginated delta sync &amp; S3 archival</li>
             <li>Verifiable 2-of-3 quorum <code>FinalityCertificate</code> (<code>GET /finality/latest</code>) &amp; signed governance votes</li>
@@ -705,6 +708,6 @@
     </div>
   </footer>
 
-  <script src="/app.1e652f3b7f4b.js"></script>
+  <script src="/app.1cc6ae4115ef.js"></script>
 </body>
 </html>

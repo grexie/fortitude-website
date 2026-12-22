@@ -64,12 +64,12 @@ function updateIndexHtml(src) {
     `<span class="chrome-tag">${ver} Lab</span>`
   );
   out = out.replace(
-    /<div class="eyebrow">Fortitude v\d+\.\d+\.\d+ Testnet \(Chain \d+\) · Shielded Faucet/,
-    `<div class="eyebrow">Fortitude ${ver} Testnet (Chain ${release.chain_id}) · Shielded Faucet`
+    /<div class="eyebrow">Fortitude v\d+\.\d+\.\d+ Testnet \(Chain \d+\) · Testnet Faucet/,
+    `<div class="eyebrow">Fortitude ${ver} Testnet (Chain ${release.chain_id}) · Testnet Faucet`
   );
   out = out.replace(
-    /<h2>Claim private testnet FORT &amp; FRC-20\.<br \/>Explore verifiable v\d+\.\d+\.\d+ standards\.<\/h2>/,
-    `<h2>Claim private testnet FORT &amp; FRC-20.<br />Explore verifiable ${ver} standards.</h2>`
+    /<h2>Get shielded FORT or testnet FRC-20\.<br \/>Explore verifiable v\d+\.\d+\.\d+ standards\.<\/h2>/,
+    `<h2>Get shielded FORT or testnet FRC-20.<br />Explore verifiable ${ver} standards.</h2>`
   );
   out = out.replace(
     /<strong>Chain \d+ Continuity \(v0\.4\.0 → v\d+\.\d+\.\d+\):<\/strong>/,
@@ -117,13 +117,13 @@ if (oldHtml !== newHtml) {
   }
 }
 
-// Sync all 30 Markdown docs + FIXTURES.json byte-for-byte from grexie/fort
+// Sync the Markdown docs and public manifests byte-for-byte from grexie/fort
 if (fs.existsSync(fortRoot)) {
   const rels = [
     "FORTITUDE.md",
     "FIR1.md",
     ...fs.readdirSync(path.join(fortRoot, "specs"))
-      .filter((f) => f.endsWith(".md") || f === "FIXTURES.json")
+      .filter((f) => f.endsWith(".md") || ["FIXTURES.json", "FIP-101-treasuries.json", "FIP-106-inputs.json"].includes(f))
       .sort()
       .map((f) => path.join("specs", f)),
   ];
