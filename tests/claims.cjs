@@ -10,7 +10,7 @@ const release = JSON.parse(fs.readFileSync(path.join(webRoot, "release.json"), "
 const ver = `v${release.version}`;
 const chain = String(release.chain_id);
 
-const html = fs.readFileSync(path.join(pubDir, "index.html"), "utf8");
+const html = fs.readFileSync(path.join(pubDir, "engineering", "index.html"), "utf8");
 const brief = fs.readFileSync(path.join(pubDir, "FORTITUDE.md"), "utf8");
 const catalog = fs.readFileSync(path.join(pubDir, "specs", "README.md"), "utf8");
 const fip104 = fs.readFileSync(path.join(pubDir, "specs", "FIP-104.md"), "utf8");

@@ -177,6 +177,14 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
 
         let asset: Option<(&str, &[u8])> = match path {
             "/" | "/index.html" => Some(("text/html; charset=utf-8", INDEX_HTML_GZ)),
+            "/engineering" | "/engineering/" | "/engineering/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/index.html.gz")),
+            )),
+            "/home.css" => Some(("text/css; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.css.gz")))),
+            "/home.js" => Some(("application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.js.gz")))),
             "/styles.css" | env!("FORT_STYLE") => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
             "/app.js" | env!("FORT_SCRIPT") => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
             "/tokens/tfrc20.svg" => Some(("image/svg+xml", TFRC20_SVG_GZ)),
@@ -221,7 +229,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 match path {
                     // Shared caches may ignore Vary on .md paths.
                     _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
-                    "/" | "/index.html" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
+                    "/" | "/index.html" | "/engineering" | "/engineering/" | "/engineering/index.html"
+                    | "/home.css" | "/home.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
                 },

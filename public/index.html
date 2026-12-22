@@ -1,723 +1,278 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.4.6 Testnet — Post-Quantum Shielded-Only Smart Contract Network</title>
-  <meta name="description" content="Work in Progress (v0.4.6 Testnet · Chain 4080 · Shielded-Only V5/V6): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
-  <meta name="theme-color" content="#07070c" />
-  <link rel="icon" type="image/png" href="/favicon.png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta property="og:title" content="Fortitude (FORT) v0.4.6 — Shielded-only by consensus. Quantum-resistant by design." />
-  <meta property="og:description" content="Work in Progress (v0.4.6 Testnet · Chain 4080): Deterministic integer-only smart contracts, Protocol V5/V6 network-level Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
-  <meta property="og:url" content="https://fortitude.grexie.com" />
-  <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://fortitude.grexie.com/logo.png" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:image" content="https://fortitude.grexie.com/logo.png" />
-  <link rel="stylesheet" href="/styles.9e3bbc5e4136.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fortitude — Send FORT privately</title>
+  <meta name="description" content="See what stays private when you send FORT. Try a payment on Fortitude’s test network with free test tokens.">
+  <meta name="theme-color" content="#faf9ff">
+  <meta property="og:title" content="Fortitude — Send FORT privately">
+  <meta property="og:image" content="https://fortitude.grexie.com/logo.png">
+  <link rel="canonical" href="https://fortitude.grexie.com/">
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/home.css">
+  <script defer src="/home.js"></script>
 </head>
 <body>
-  <!-- Work in Progress Top Ribbon -->
-  <div class="wip-ribbon" role="status" aria-live="polite">
-    <div class="container wip-ribbon-inner">
-      <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.4.6 Testnet (Chain 4080 · Shielded-Only V5/V6)</strong> — Non-anonymous public transactions are disabled at the network level. Native FORT transfers use <strong>Winterfell 0.13 FRI ZK-STARK</strong> proofs (<code>min_conjectured_security = 96</code> conjectured setting; independent external cryptographic &amp; PQ audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
-    </div>
-  </div>
-
-  <!-- Sticky Frosted-Glass Apple Nav -->
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="brand" href="#top">
-        <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
-        <span>Fortitude</span>
-        <span class="wip-pill">v0.4.6</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#principles">Principles</a>
-        <a href="#privacy">Privacy</a>
-        <a href="#faucet">Faucet &amp; Standards</a>
-        <a href="#lab">Lab</a>
-        <a href="#pipeline">Scale</a>
-        <a href="#architecture">Crates</a>
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </div>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#intro">Skip to main content</a>
+  <header class="wrap mast">
+    <a class="brand" href="/"><img width="38" height="38" alt="" src="/logo.png">Fortitude</a>
+    <nav id="links" aria-label="Main">
+      <a href="#inside">Privacy</a><a href="#future">Why post-quantum?</a><a href="#how">How it works</a><a href="#questions">FAQ</a>
+      <a href="/engineering/">Engineering <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </nav>
+    <a class="pill black" href="https://honeypot.grexie.com/">Open wallet <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
+    <button hidden id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"/></svg></button>
   </header>
-
-  <!-- Slide 1: Hero -->
-  <section id="top" class="hero">
-    <div class="hero-mesh" aria-hidden="true"></div>
-    <div class="container hero-content">
-      <div class="hero-emblem reveal">
-        <div class="emblem-halo" aria-hidden="true"></div>
-        <img src="/logo.png" alt="Fortitude lightning emblem" width="88" height="88" />
-      </div>
-
-      <div class="hero-badge reveal">
-        <span class="hero-dot"></span>
-        <span>v0.4.6 Testnet · Chain 4080 · Shielded-Only V5/V6 · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc)</span>
-      </div>
-
-      <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
-
-      <p class="hero-sub reveal">
-        Fortitude (<code>FORT</code>) is an open-source, deterministic integer-only smart contract network built on <a href="https://solid.grexie.com" target="_blank" rel="noopener">Solid</a>—combining shielded native FORT transfers, anonymous contract caller tags (contract-scoped tags and FRC-20 calldata remain visible on-chain), NIST post-quantum primitives, incremental Sparse Merkle Tries, and 250ms–500ms parallel slots.
-      </p>
-
-      <div class="hero-actions reveal">
-        <a class="btn btn-primary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Launch Honeypot Wallet</a>
-        <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.4.6)</a>
-        <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
-        <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
-      </div>
-
-      <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
-        <div class="win-chrome">
-          <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.4.6 — shielded-only ZK-STARK wallet &amp; validator</span>
-          <span class="chrome-tag">v0.4.6 · chain 4080</span>
+  <main id="intro">
+    <section class="wrap hero">
+      <div class="lead">
+        <div class="badge"><i></i>Test network</div>
+        <h1>Send FORT.<br><span>Keep it private.</span></h1>
+        <p>Fortitude lets you send digital money called FORT. The amount you send and both wallet addresses stay private.</p>
+        <div class="actions">
+          <a class="pill violet" href="https://honeypot.grexie.com/">Try the wallet <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
+          <a class="pill white" href="/engineering/#faucet">Get test FORT <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
-        <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
-<span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
-<span class="tok-ok">✓ Shielded Address: forts1:... (never published on-chain)</span>
-
-<span class="tok-dim"># 2. Send a shielded native FORT transfer (Winterfell 0.13 FRI ZK-STARK)</span>
-<span class="tok-cmd">fort shielded-send</span> <span class="tok-arg">--wallet alice.wallet.json --to-address bob.pub.json --leaf-index 0 --amount 1250000</span>
-<span class="tok-ok">✓ ~61 KB Winterfell FRI ZK-STARK (min_conjectured_security=96; PQ audit pending, 0 trusted setup) + ML-KEM-768 note</span>
-
-<span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (zero fort1... exposure)</span>
-<span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 3b1f033a...</span>
-<span class="tok-ok">✓ Certified by 2-of-3 quorum · atomic SQLite commit · bit-for-bit deterministic</span></pre>
+        <small>Test FORT has no cash value.</small>
       </div>
-
-      <div class="metrics-strip reveal">
-        <div class="metric">
-          <div class="metric-val">0 floats</div>
-          <div class="metric-label">Strict integer-only allow-list</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val">250–500ms</div>
-          <div class="metric-label">Sub-second parallel slots</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val">O(K log N)</div>
-          <div class="metric-label">Incremental Sparse Merkle Trie</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val">~92% less</div>
-          <div class="metric-label">Compact block announcement size (20-block sample)</div>
-        </div>
+      <div class="art">
+        <svg class="orbit" role="img" aria-labelledby="orbit-title" viewBox="0 0 620 550" xmlns="http://www.w3.org/2000/svg">
+          <title id="orbit-title">Two FORT coins float around a shield bearing the Fortitude lightning bolt.</title>
+          <defs>
+            <linearGradient id="rim" x2=".82" y2=".92">
+              <stop stop-color="#fff"/><stop offset=".15" stop-color="#b282ff"/><stop offset=".27" stop-color="#f0efff"/>
+              <stop offset=".46" stop-color="#9950ff"/><stop offset=".64" stop-color="#5416bc"/><stop offset=".83" stop-color="#bd88ff"/><stop offset="1" stop-color="#5216cd"/>
+            </linearGradient>
+            <linearGradient id="glass" x1=".17" y1="0" x2=".86" y2="1">
+              <stop stop-color="#f4eaff"/><stop offset=".23" stop-color="#bc8eff"/><stop offset=".48" stop-color="#8a47ff"/>
+              <stop offset=".73" stop-color="#6424ee"/><stop offset=".9" stop-color="#9952ff"/><stop offset="1" stop-color="#dab6ff"/>
+            </linearGradient>
+            <linearGradient id="edge" x2=".36" y2=".97">
+              <stop stop-color="#fff"/><stop offset=".32" stop-color="#ebcbff"/><stop offset=".53" stop-color="#a673fc"/>
+              <stop offset=".71" stop-color="#4404b2"/><stop offset=".96" stop-color="#d49aff"/>
+            </linearGradient>
+            <linearGradient id="flash" x2="0" y2="1">
+              <stop stop-color="#fffec8"/><stop offset=".28" stop-color="#ffef55"/><stop offset=".58" stop-color="#ffdb00"/><stop offset="1" stop-color="#ffa600"/>
+            </linearGradient>
+            <linearGradient id="gold" x2=".84" y2=".85">
+              <stop stop-color="#fff9b4"/><stop offset=".34" stop-color="#ffc318"/><stop offset=".59" stop-color="#ffeb73"/><stop offset="1" stop-color="#ffac00"/>
+            </linearGradient>
+            <linearGradient id="arc"><stop stop-color="#c494ff"/><stop offset=".44" stop-color="#fff"/><stop offset=".75" stop-color="#ead2ff"/><stop offset="1" stop-color="#a069ff"/></linearGradient>
+            <linearGradient id="shine">
+              <stop stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".54"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="aura"><stop stop-color="#af77ff" stop-opacity=".68"/><stop offset="1" stop-color="#b99aff" stop-opacity="0"/></radialGradient>
+            <radialGradient id="violet"><stop stop-color="#fff"/><stop offset=".32" stop-color="#c68bff"/><stop offset="1" stop-color="#8936ef"/></radialGradient>
+            <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.2" fill="#6630de"/></pattern>
+            <mask id="fade"><ellipse cx="310" cy="267" rx="310" ry="275" fill="url(#aura)"/></mask>
+            <path id="crest" d="M309 68Q319 64 330 70C370 94 410 111 460 127Q474 131 473 147L465 250C459 337 401 399 325 444Q314 451 302 445C216 404 166 332 160 248L153 147Q152 131 167 127Q240 108 309 68Z"/>
+            <clipPath id="cut"><use href="#crest"/></clipPath>
+            <path id="bolt" d="m27-86-91 98h51l-22 77 101-110H12Z"/>
+            <path id="star" d="M0-16Q1-1 13 0 1 1 0 16-1 1-13 0-1-1 0-16"/>
+            <g id="coin">
+              <ellipse rx="40" ry="46" cx="5" cy="4" fill="#d78602"/>
+              <ellipse rx="40" ry="46" cx="3" cy="2" fill="url(#flash)"/>
+              <ellipse rx="40" ry="46" fill="url(#gold)" stroke="#fffabb" stroke-width="2"/>
+              <ellipse rx="33" ry="38" fill="url(#flash)" stroke="#e6930b" stroke-width="2"/>
+              <use href="#bolt" transform="translate(1 2) scale(.30 .34)" fill="#bb7205"/>
+              <use href="#bolt" transform="scale(.30 .34)" fill="#fffcdb"/>
+            </g>
+          </defs>
+          <ellipse cx="310" cy="267" rx="310" ry="275" fill="url(#aura)"/>
+          <rect width="620" height="550" fill="url(#dots)" mask="url(#fade)" opacity=".58"/>
+          <ellipse cx="316" cy="475" rx="179" ry="31" fill="url(#aura)" class="shade"/>
+          <g fill="none" stroke="#a57beb">
+            <ellipse cx="310" cy="266" rx="295" ry="94" transform="rotate(-21 310 266)" stroke-opacity=".65"/>
+            <ellipse cx="310" cy="266" rx="284" ry="115" transform="rotate(21 310 266)" stroke-dasharray="3 6" class="flow"/>
+            <circle cx="310" cy="266" r="216" stroke-opacity=".3"/>
+            <circle cx="310" cy="266" r="238" stroke-opacity=".3" stroke-dasharray="1 9"/>
+          </g>
+          <g class="drift">
+            <use href="#crest" transform="translate(7 11)" fill="url(#rim)" stroke="#6624cd" stroke-width="2"/>
+            <use href="#crest" fill="url(#rim)" stroke="#fff" stroke-width="3"/>
+            <use href="#crest" transform="translate(10 8) scale(.967)" fill="url(#edge)" stroke="#f4dfff" stroke-width="2"/>
+            <use href="#crest" transform="translate(22 17) scale(.93)" fill="url(#glass)" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>
+            <g clip-path="url(#cut)">
+              <path d="m315 82 146 59-30 156-116 132Z" fill="#5409ce" opacity=".28"/>
+              <path d="m315 82 1 346-115-134-35-149Z" fill="#fff" opacity=".12"/>
+              <path d="m314 427-96-72-28-57 123-35 120 35-55 77Z" fill="#4500be" opacity=".18"/>
+              <path d="m181 152 134-54 130 53-12 119q-16 77-119 139-107-65-123-144Z" stroke="#fff" stroke-opacity=".54" fill="none" stroke-width="1.6"/>
+              <path d="m315 99-2 164 1 145m-123-144 122-1 131-112" fill="none" stroke="#fff" opacity=".16"/>
+              <g transform="translate(310 241) scale(1.23)">
+                <use href="#bolt" transform="translate(7 12)" fill="#441590" opacity=".46"/>
+                <use href="#bolt" transform="translate(4 7)" fill="#bb6500" stroke="#aa6000" stroke-linejoin="round" stroke-width="4"/>
+                <use href="#bolt" transform="translate(2 4)" fill="#ffa512" stroke="#ffc426" stroke-linejoin="round" stroke-width="3"/>
+                <use href="#bolt" fill="url(#flash)" stroke="#fff6ae" stroke-width="2.8" stroke-linejoin="round"/>
+                <path d="M27-86-64 12l55-18ZM-35 89 66-21 6 10Z" fill="#fff" opacity=".27"/>
+              </g>
+              <g class="glint"><path d="M-100 470 80 40h115L10 470Z" fill="url(#shine)"/></g>
+            </g>
+          </g>
+          <g transform="rotate(-21 310 266)" fill="none" stroke="url(#arc)">
+            <path d="M15 266a295 94 0 0 0 590 0" stroke-width="2.2"/>
+            <path d="M15 266a295 94 0 0 0 590 0" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 650" class="traveller"/>
+          </g>
+          <g transform="translate(94 387) rotate(-25)"><g class="float"><use href="#coin"/></g></g>
+          <g transform="translate(529 136) rotate(29) scale(.78)"><g class="float delay"><use href="#coin"/></g></g>
+          <g fill="#9c53fe">
+            <use href="#star" x="113" y="116" class="twinkle"/>
+            <use href="#star" x="503" y="387" class="twinkle delay"/>
+            <use href="#star" x="529" y="365" transform="translate(185 127) scale(.65)"/>
+            <circle cx="94" cy="266" r="7" fill="url(#violet)"/><circle cx="395" cy="45" r="5"/>
+            <circle cx="542" cy="291" r="8" fill="url(#violet)"/><circle cx="220" cy="469" r="5" fill="#ffbf10"/>
+          </g>
+          <use href="#star" x="160" y="165" fill="#fff" class="twinkle delay"/>
+          <use href="#star" x="438" y="305" fill="#fff" class="twinkle"/>
+        </svg>
+        <button hidden id="motion" aria-label="Pause animations" title="Pause animations">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/><path d="m6 4 13 8-13 8Z"/></svg>
+        </button>
       </div>
-    </div>
-  </section>
-
-  <!-- Slide 2: Core Principles -->
-  <section id="principles" class="section section-subtle">
-    <div class="container">
-      <div class="section-head centered reveal">
-        <div class="eyebrow">Design Principles</div>
-        <h2>Six hard constraints.<br />Zero compromises.</h2>
-        <p>Every layer of Fortitude—from the Wasmtime operator allow-list to the incremental shielded note tree—is engineered from first principles for determinism, post-quantum longevity, and true user privacy.</p>
-      </div>
-
-      <div class="grid-3">
-        <article class="card reveal">
-          <div class="card-icon">01</div>
-          <h3>Integer-Only Determinism</h3>
-          <p><code>solid-core</code> Chain Mode enforces an explicit integer-only operator allow-list—rejecting every float, SIMD, atomic/thread, GC, and unbounded memory import at deploy time so all validators produce bit-for-bit identical state roots.</p>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon">02</div>
-          <h3>Post-Quantum First</h3>
-          <p>Classical <code>secp256k1</code> and <code>ed25519</code> are replaced end-to-end with NIST-standardized <strong>ML-DSA-65/87</strong> (FIPS 204), <strong>SLH-DSA</strong> (FIPS 205), <strong>ML-KEM-768</strong> (FIPS 203), and <strong>SHA3-256 / SHAKE256</strong> (FIPS 202), alongside optional non-NIST <strong>BLAKE3</strong>.</p>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon">03</div>
-          <h3>Unlinkable Privacy</h3>
-          <p>Native balances live in shielded note commitments bound to <code>spend_pk</code>, with zero public addresses or reused signing keys in native transfers. Contract calls still expose calldata, target, and contract-scoped <code>caller_tag</code> within a single contract, and RPC queries expose network metadata (see <a href="#privacy">Privacy Boundaries</a>).</p>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon">04</div>
-          <h3>Anonymous Contracts</h3>
-          <p>Smart contracts never learn a user's persistent <code>fort1...</code> address. <code>solid:chain-ctx</code> supplies an anonymous <code>caller-tag</code>, hiding value commitment, and deterministic balance-checked <code>emit-shielded-output</code>.</p>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon">05</div>
-          <h3>Parallel Zero-JIT Speed</h3>
-          <p>Validated contracts precompile once to <code>.cwasm</code> and execute concurrently across pooled Wasmtime slots in linear-time conflict-free waves with runtime <code>AccessScope</code> enforcement and shared <code>Arc</code> snapshots.</p>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon">06</div>
-          <h3>Low-Gas Local Fee Markets</h3>
-          <p>Native transfers skip the Wasm VM entirely. EIP-1559-style congestion pricing tracks per-contract hotspots strictly in <code>u128</code> integer arithmetic with fee-priority mempool selection and hard per-slot gas budgets.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Slide 3: Privacy Architecture (Obsidian Dark Band) -->
-  <section id="privacy" class="section section-dark">
-    <div class="dark-glow" aria-hidden="true"></div>
-    <div class="container">
-      <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">Post-Quantum Privacy Architecture</div>
-        <h2>What happens with native shielded FORT<br />stays between you and your counterparty.</h2>
-        <p>Traditional blockchains broadcast your native balance and counterparties forever. Fortitude's native shielded <code>FORT</code> pool conceals sender, recipient, and amount using quantum-safe hash and lattice primitives. <em>Contract calls (including <code>FRC-20</code>) still expose visible calldata and contract-scoped linkable <code>caller_tag</code>s, and RPC nodes observe query metadata.</em></p>
-      </div>
-
-      <div class="bento">
-        <div class="bento-card span-7 reveal">
-          <div>
-            <div class="bento-tag">Shielded Note Pool · Depth-20 Rescue-Prime STARK Tree</div>
-            <h3>Private balances &amp; real FRI ZK-STARK spends.</h3>
-            <p>Native <code>FORT</code> exists as hiding Rescue-Prime (<code>Rp64_256</code>) note commitments inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Winterfell 0.13 FRI ZK-STARK</strong> (~60 KB proof, ~1.2 ms warm verify, <code>min_conjectured_security = 96</code> conjectured setting, zero trusted setup; independent PQ soundness audit pending). Note: <code>FRC-20</code> contract calls still carry visible calldata (selector, recipient <code>tag32</code>, <code>uint256</code> amount) linkable within that contract.</p>
-          </div>
-          <div class="pill-list">
-            <span class="pill">note_root</span>
-            <span class="pill">nullifier_root</span>
-            <span class="pill">spend_pk Bound</span>
-            <span class="pill">Parallel NoteScanner</span>
-          </div>
-        </div>
-
-        <div class="bento-card span-5 reveal">
-          <div>
-            <div class="bento-tag">Zero Recipient Correlation</div>
-            <h3>One-time ML-KEM-768 stealth notes.</h3>
-            <p>Every output performs a fresh FIPS 203 ML-KEM-768 encapsulation to derive a one-time stealth owner hash and a fixed 144-byte SHAKE256-CTR + SHA3-256 MAC ciphertext, padded to at least 2 outputs per transaction.</p>
-          </div>
-          <div class="pill-list">
-            <span class="pill">IND-CCA2</span>
-            <span class="pill">Fixed 144B Ciphertext</span>
-            <span class="pill">Decoy Padding</span>
-          </div>
-        </div>
-
-        <div class="bento-card span-5 reveal">
-          <div>
-            <div class="bento-tag">Anonymous Contract Execution</div>
-            <h3>Invoke contracts without exposing your address.</h3>
-            <p><code>solid:chain-ctx</code> omits persistent caller addresses completely. Contracts receive a 32-byte <code>caller-tag</code> (ephemeral one-time tag, or opt-in contract-scoped pseudonym that is linkable within that single contract; contract calldata such as FRC-20 amounts remains visible on-chain) and can emit deterministic, balance-checked shielded payouts—reverted atomically on trap or <code>OutOfFuel</code>.</p>
-          </div>
-          <div class="pill-list">
-            <span class="pill">caller-tag</span>
-            <span class="pill">Host-Sealed Payouts</span>
-            <span class="pill">FIPS 203 Deterministic</span>
-          </div>
-        </div>
-
-        <div class="bento-card span-7 reveal">
-          <div>
-            <div class="bento-tag">Zero Sender Correlation · Witness Separation</div>
-            <h3>Zero-knowledge STARK transaction binding.</h3>
-            <p>Protocol V5 shielded transactions carry no static sender field, no public account nonce, and no public ML-DSA transaction witness. Every body field—including <code>encrypted_notes_hash</code>, <code>fee</code>, <code>gas_limit</code>, <code>access_list_hash</code>, <code>caller_tag</code>, and <code>genesis_hash</code>—is bound directly into the Winterfell FRI STARK public-input transcript.</p>
-          </div>
-          <div class="pill-list">
-            <span class="pill">Zero Malleability</span>
-            <span class="pill">Witness Separation</span>
-            <span class="pill">Parallel Batch Pre-Verify</span>
-          </div>
+    </section>
+    <section class="wrap privacy" id="inside" aria-labelledby="private-title">
+      <div>
+        <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg> Payment privacy</div>
+        <h2 id="private-title">What can<br> others see?</h2>
+        <p>Imagine sending Alex 0.2 FORT. You can check the details in your wallet. Everyone else can see that a payment went through, but the amount and addresses are hidden.</p>
+        <div class="switch" role="group" aria-label="Example payment view" hidden>
+          <button data-view="wallet" aria-pressed="true">Your wallet</button>
+          <button data-view="public" aria-pressed="false">Public view</button>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Slide 4: Interactive Privacy & Determinism Lab -->
-  <section id="lab" class="section section-dark section-lab">
-    <div class="container">
-      <div class="section-head reveal">
-        <div class="eyebrow">Interactive Architecture Preview</div>
-        <h2>See what observers see—and what they don't.</h2>
-        <p>Explore a client-side simulation of native shielded <code>FORT</code> transfers (fixed 144B ciphertexts; FRI proofs ~60 KB) and how Fortitude rejects non-deterministic floating-point bytecode before it can reach consensus. Contract calls such as <code>FRC-20</code> still expose visible calldata on-chain.</p>
+      <div class="example" data-face="wallet">
+        <svg viewBox="0 0 432 320" aria-hidden="true">
+          <defs>
+            <linearGradient id="ticket" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eee8ff"/></linearGradient>
+            <pattern id="stripes" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v7" stroke="#9362f7" stroke-width="5"/></pattern>
+          </defs>
+          <g fill="none" stroke="#a780fc" stroke-opacity=".52" stroke-width="1.4">
+            <rect x="40" y="40" width="352" height="245" rx="28" transform="rotate(-9 216 160)"/>
+            <rect x="40" y="40" width="352" height="245" rx="28" transform="rotate(9 216 160)"/>
+            <rect class="flow" x="13" y="17" width="406" height="286" rx="62" stroke-dasharray="3 8"/>
+          </g>
+          <circle cx="14" cy="98" r="5" fill="#dec4ff" class="float"/>
+          <circle cx="419" cy="218" r="5" fill="#ffdf32" class="float delay"/>
+          <rect x="39" y="30" width="354" height="260" rx="27" fill="url(#ticket)"/>
+          <g fill="#24163e">
+            <text x="65" y="73" font-size="17" font-weight="650">Example payment</text>
+            <g transform="translate(302 54)">
+              <rect width="66" height="26" rx="13" fill="#d5f6e5"/>
+              <use href="#check" width="16" height="16" x="8" y="5" class="icon" stroke="#0c7041"/>
+              <text x="27" y="18" font-size="13" font-weight="650" fill="#0c7041">Sent</text>
+            </g>
+            <path d="M65 96h302M65 224h302" fill="none" stroke="#dbd1ec"/>
+            <g fill="#625675" font-size="17"><text x="65" y="131">From</text><text x="65" y="168">To</text><text x="65" y="205">Amount</text></g>
+            <g text-anchor="end" font-size="18" font-weight="650" class="clear">
+              <text x="366" y="131">You</text><text x="366" y="168">Alex</text><text x="366" y="205">0.2 FORT</text>
+            </g>
+            <g class="masked" fill="url(#stripes)">
+              <rect x="242" y="115" width="124" height="18" rx="8"/><rect x="242" y="152" width="124" height="18" rx="8"/>
+              <rect x="242" y="189" width="124" height="18" rx="8"/>
+              <g class="icon" stroke="#6c32d2"><use href="#lock" width="19" height="19" x="214" y="114"/><use href="#lock" width="19" height="19" x="214" y="151"/><use href="#lock" width="19" height="19" x="214" y="188"/></g>
+            </g>
+            <use href="#lock" width="20" height="20" x="65" y="244" class="icon" stroke="#6730cd"/>
+            <text class="clear" x="95" y="260" font-size="16" fill="#6535b7">Your payment details</text>
+            <text class="masked" x="95" y="260" font-size="16" fill="#6535b7">Payment details hidden</text>
+          </g>
+        </svg>
+        <p class="sr" aria-live="polite" id="description">Your wallet shows that you sent Alex 0.2 FORT.</p>
       </div>
-
-      <div class="workbench reveal">
-        <div class="win-chrome">
-          <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">Fortitude Inspector · Client-Side Simulation</span>
-          <span class="chrome-tag">v0.4.6 Lab</span>
-        </div>
-
-        <div class="wb-tabs" role="tablist">
-          <button class="wb-tab active" data-tab="unlinkable">Unlinkable Transfers</button>
-          <button class="wb-tab" data-tab="anon-call">Anonymous Contract Call</button>
-          <button class="wb-tab" data-tab="int-gate">Integer-Only Gate</button>
-        </div>
-
-        <!-- Tab 1: Unlinkable Transfers -->
-        <div class="wb-panel active" id="panel-unlinkable">
-          <div class="wb-toolbar">
-            <p class="wb-desc">Simulated native shielded <code>FORT</code> pair sent by Alice—one to <strong>Bob</strong> and one to <strong>Carol</strong>. Encrypted note ciphertexts are fixed at 144 B (without disclosing recipient or amount on-chain; FRI proof size varies slightly by decommitment path, and contract calls such as <code>FRC-20</code> remain visible).</p>
-            <button class="btn btn-primary btn-sm" id="btn-sim-transfers">Generate Fresh Pair</button>
-          </div>
-          <div class="compare-grid">
-            <div class="compare-card">
-              <div class="compare-head">
-                <span class="badge-private">Tx A · Private View</span>
-                <span>Alice → Bob · 1.25 FORT</span>
-              </div>
-              <pre class="mono-box" id="tx-a-onchain"></pre>
-            </div>
-            <div class="compare-card">
-              <div class="compare-head">
-                <span class="badge-private">Tx B · Private View</span>
-                <span>Alice → Carol · 420.00 FORT</span>
-              </div>
-              <pre class="mono-box" id="tx-b-onchain"></pre>
-            </div>
-          </div>
-          <div class="invariant-bar" id="unlink-invariants"></div>
-        </div>
-
-        <!-- Tab 2: Anonymous Contract Call -->
-        <div class="wb-panel" id="panel-anon-call">
-          <div class="wb-toolbar">
-            <p class="wb-desc">Inspect the exact <code>solid:chain-ctx</code> environment visible inside a Fortitude smart contract. Toggle between fresh unlinkable calls and opt-in contract-scoped pseudonyms.</p>
-            <div class="toggle-group">
-              <button class="btn btn-secondary btn-sm active-toggle" id="btn-mode-ephemeral">One-Time Unlinkable</button>
-              <button class="btn btn-secondary btn-sm" id="btn-mode-scoped">Contract-Scoped Pseudonym</button>
-            </div>
-          </div>
-          <div class="compare-grid">
-            <div class="compare-card">
-              <div class="compare-head">
-                <span class="badge-private">Caller's Private Device</span>
-                <span>Never leaves wallet</span>
-              </div>
-              <pre class="mono-box" id="anon-wallet-view"></pre>
-            </div>
-            <div class="compare-card">
-              <div class="compare-head">
-                <span class="badge-ok">Contract solid:chain-ctx</span>
-                <span>Zero persistent address</span>
-              </div>
-              <pre class="mono-box" id="anon-contract-view"></pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 3: Integer-Only Gate -->
-        <div class="wb-panel" id="panel-int-gate">
-          <div class="wb-toolbar">
-            <p class="wb-desc">Every binary <code>.solid</code> / <code>.wasm</code> contract passes through <code>solid_core::validate_chain_wasm</code>'s strict integer-only allow-list at deploy time.</p>
-            <div class="toggle-group">
-              <button class="btn btn-secondary btn-sm active-toggle" id="btn-wasm-good">Integer-Only Contract</button>
-              <button class="btn btn-secondary btn-sm" id="btn-wasm-float">Float f64 Opcode</button>
-              <button class="btn btn-secondary btn-sm" id="btn-wasm-unbounded">Unbounded Memory</button>
-            </div>
-          </div>
-          <div class="compare-grid">
-            <div class="compare-card">
-              <div class="compare-head">
-                <span>Contract Bytecode</span>
-                <span id="wasm-sample-label">Bounded integer counter</span>
-              </div>
-              <pre class="mono-box" id="wasm-sample-code"></pre>
-            </div>
-            <div class="compare-card">
-              <div class="compare-head">
-                <span>solid-core Chain Gate</span>
-                <span id="wasm-verdict-badge" class="badge-ok">ACCEPTED</span>
-              </div>
-              <pre class="mono-box" id="wasm-verdict-detail"></pre>
-            </div>
-          </div>
-        </div>
+    </section>
+    <section class="wrap future" id="future" aria-labelledby="future-title">
+      <svg viewBox="0 0 456 324" role="img" aria-label="A payment made today can leave an encrypted record for years. A lock travels along the timeline.">
+        <defs>
+          <linearGradient id="record" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e0ceff"/></linearGradient>
+          <g id="slip">
+            <rect x="-50" y="-70" width="100" height="138" rx="14" fill="#c1a3f5" stroke="#b896eb"/>
+            <rect x="-50" y="-75" width="100" height="138" rx="14" fill="url(#record)" stroke="#fff" stroke-width="2"/>
+            <circle cy="-40" r="19" fill="#883ef4"/><use href="#bolt" transform="translate(0 -40) scale(.155)" fill="#ffdf07"/>
+            <path d="M-28 -3h56M-28 12h56M-28 27h33" stroke="#af8bff" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </defs>
+        <g fill="none" stroke="#b894fa"><ellipse cx="228" cy="156" rx="222" ry="80" transform="rotate(-18 228 156)"/>
+          <ellipse cx="228" cy="156" rx="218" ry="105" transform="rotate(15 228 156)" stroke-dasharray="2 6"/>
+          <circle cx="228" cy="147" r="132" stroke-opacity=".45"/>
+        </g>
+        <g transform="translate(90 147) rotate(-9)"><use href="#slip"/></g>
+        <g transform="translate(357 145) rotate(9)"><use href="#slip" x="-13" y="-10" opacity=".5"/><use href="#slip" x="-6" y="-5" opacity=".75"/><use href="#slip"/></g>
+        <path d="M86 169h284" stroke="#9141f5" stroke-width="3" stroke-dasharray="2 7" class="flow" stroke-linecap="round"/>
+        <g class="time-lock">
+          <circle cx="228" cy="169" r="41" fill="#e4d4ff"/><circle cx="228" cy="169" r="36" fill="url(#stage)"/>
+          <use href="#lock" x="207" y="148" width="42" height="42" class="icon" stroke="white"/>
+        </g>
+        <g font-size="18" font-weight="600" text-anchor="middle" fill="#50318f">
+          <text x="90" y="279">Today</text><text x="357" y="279">Years later</text>
+        </g>
+        <use href="#star" x="166" y="63" fill="#9752ec" class="twinkle"/>
+        <use href="#star" x="292" y="225" fill="#f2ac03" class="twinkle delay"/>
+      </svg>
+      <div>
+        <div class="eyebrow">Post-quantum protection</div>
+        <h2 id="future-title">Why protect a payment years from now?</h2>
+        <p>Someone could save an encrypted payment record today and try to read it years later. A powerful enough quantum computer could break some common types of encryption.</p>
+        <p>Fortitude uses encryption designed to withstand attacks from future quantum computers. That’s what “post-quantum” means. The full system still needs an independent security review.</p>
+        <a class="learn" href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography">Read the NIST guide <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
       </div>
-    </div>
-  </section>
-
-  <!-- Slide 4B: Testnet Faucet, FRC-20 & FIP/FRC Standards Catalog -->
-  <section id="faucet" class="section section-subtle">
-    <div class="container">
-      <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.4.6 Testnet (Chain 4080) · Testnet Faucet, FRC-20 &amp; FIP/FRC Standards</div>
-        <h2>Get shielded FORT or testnet FRC-20.<br />Explore verifiable v0.4.6 standards.</h2>
-        <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V6 active since height 24; shielded-only enforced since V5) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
+    </section>
+    <section id="how" class="wrap how" aria-labelledby="how-title">
+      <div class="eyebrow">How it works</div>
+      <h2 id="how-title">Try your first payment.</h2>
+      <p>All you need is a wallet, some free test FORT and a friend.</p>
+      <svg class="journey" viewBox="0 0 900 126" role="img" aria-label="Open a wallet, get test FORT, then pay a friend.">
+        <defs>
+          <linearGradient id="stage" x2=".9" y2="1"><stop stop-color="#b783ff"/><stop offset="1" stop-color="#6722e4"/></linearGradient>
+          <g id="waypoint"><circle r="57" fill="#f2ebff"/><circle r="46" fill="url(#stage)"/></g>
+        </defs>
+        <g fill="none" stroke-width="3" stroke-linecap="round">
+          <path d="M142 63H758" stroke="#e6d8ff"/>
+          <path class="flow" d="M142 63H758" stroke="#9352fd" stroke-dasharray="2 10"/>
+        </g>
+        <g transform="translate(142 63)"><use href="#waypoint"/>
+          <path d="M-26-11q0-7 7-8l32-8v28Z" fill="#ffdc35"/>
+          <rect x="-27" y="-15" width="52" height="36" rx="7" fill="white"/>
+          <rect x="4" y="-6" width="25" height="17" rx="5" fill="#d3b7ff"/><circle cx="12" cy="2" r="3" fill="#722cdb"/>
+        </g>
+        <g transform="translate(450 63)"><use href="#waypoint"/>
+          <g class="float"><circle r="29" fill="url(#gold)" stroke="#fff981" stroke-width="2"/><use href="#bolt" transform="scale(.25)" fill="#7333da"/></g>
+        </g>
+        <g transform="translate(758 63)"><use href="#waypoint"/>
+          <circle cy="-10" r="14" fill="#fff"/><path d="M-25 24a25 21 0 0 1 50 0" fill="#fff"/>
+          <circle cx="23" cy="17" r="14" fill="#ffdf32"/><use href="#check" width="19" height="19" x="13" y="8" class="icon" stroke="#5925bd"/>
+        </g>
+      </svg>
+      <ol>
+        <li><h3>Open your wallet</h3><p>Set up Honeypot Wallet. Choose Fortitude’s test network and copy your payment address.</p><a href="https://honeypot.grexie.com/">Open Honeypot <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a></li>
+        <li><h3>Get test FORT</h3><p>Paste your address into the faucet, our free token dispenser. Follow the steps to verify your GitHub account.</p><a href="/engineering/#faucet">Go to the faucet <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+        <li><h3>Pay a friend</h3><p>Ask for their Fortitude payment address. Enter the amount, check the address and fee, then confirm in your wallet.</p></li>
+      </ol>
+    </section>
+    <section id="questions" class="wrap faq" aria-labelledby="faq-title">
+      <div><div class="eyebrow">FAQ</div><h2 id="faq-title">Good to know.</h2></div>
+      <div>
+        <details><summary>Is this real money?</summary><p>Fortitude is still in testing. Test FORT is free and has no cash value. You can’t exchange it for future FORT.</p></details>
+        <details><summary>How much test FORT can I get?</summary><p>Each verified GitHub account can claim 0.5 test FORT every 24 hours. The limit applies across all your wallets.</p></details>
+        <details><summary>Why do I need GitHub?</summary><p>The faucet uses your account to limit repeat claims. You’ll post a one-time code in a public text file called a gist. Post only the code. The faucet can link your account to your request.</p></details>
+        <details><summary>Does everything stay private?</summary><p>For a FORT payment, the public can see the fee and when the payment went through. The amount and wallet addresses stay hidden. If you use an app or send another token, the app can make more details public, including amounts.</p></details>
+        <details><summary>What can I share with a friend?</summary><p>To receive FORT, share your payment address directly with the sender. It starts with <code>forts1:</code>. Keep your private keys and recovery details to yourself.</p></details>
       </div>
-
-      <div class="arch-grid">
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3>Testnet Faucet &amp; Network Identity</h3>
-            <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
-          </div>
-          <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.6):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Shielded-Only V5/V6, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances on EFS-backed single-writer fenced signer storage with a sparse checkpoint index that can lag during replica recovery (<code>/finality/3</code>, <code>/finality/10</code>, <code>/finality/at/:height</code>) and FIP-1 Protocol V6 shielded proposer tip / deterministic burn settlement.</p>
-          <div class="faucet-form">
-            <label class="f-label" for="faucet-asset">Testnet asset · V6 · Native FORT is shielded only</label>
-            <select id="faucet-asset" class="f-input">
-              <option value="FRC20">FRC-20 Test Token — tFRC20 (10 tFRC20 · Pseudonymous 64-char hex tag32)</option>
-              <option value="FORT_SHIELDED">Shielded Native FORT (0.5 FORT · forts1:…)</option>
-            </select>
-
-            <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
-            <label class="f-label" for="faucet-target">Recipient from <a href="https://honeypot.grexie.com/" rel="noopener noreferrer" target="_blank">Honeypot Wallet</a></label>
-            <input id="faucet-target" class="f-input" type="text" placeholder="64-character tag32" maxlength="1629" autocomplete="off" spellcheck="false" />
-            <p><strong>Every 24 hours, each verified GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
-            <div id="faucet-verify" hidden>
-              <strong>Verify your GitHub account</strong>
-              <p>Create a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">public Gist</a> with one file. Leave the filename blank or enter <code>fortitude.txt</code>. Paste only the code into the file, save it, then copy the Gist URL here.</p>
-              <code id="faucet-code"></code>
-              <div class="faucet-actions">
-                <button class="btn btn-secondary" type="button" id="faucet-copy">Copy code</button>
-                <button class="btn btn-secondary" type="button" id="faucet-reset">Start over</button>
-              </div>
-              <label class="f-label" for="faucet-gist">Public gist URL</label>
-              <input class="f-input" id="faucet-gist" type="url" placeholder="https://gist.github.com/username/…" maxlength="110" autocomplete="off" spellcheck="false" />
-            </div>
-            <div class="faucet-actions">
-              <button class="btn btn-primary" id="btn-faucet-drip" disabled type="button">Get verification code</button>
-            </div>
-            <pre class="faucet-output" aria-live="polite" id="faucet-output">Enter your testnet recipient to begin.</pre>
-          </div>
-        </div>
-
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3 style="display:flex;align-items:center;gap:8px;"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />FRC-20 Token Standard</h3>
-            <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
-          </div>
-          <p class="faucet-sub">Standard authored in <strong>Forlica (<code>.for</code>)</strong> and compiled by <code>forc v0.4.1</code> (<code>examples/forlica/FRC20.for</code>, 11,351B, SHA3-256 <code>d5d2901731766f18…</code>, with FIP-1 <code>freeze()</code>). The live testnet faucet contract deploys the ABI-identical Rust reference build (<code>examples/fir1-token</code>, 17,249B, SHA3-256 <code>431cb73ed35dc58f…</code>) via shielded ZK-STARK deployment with <code>uint256</code> (18 decimals), pseudonymous <code>tag32</code> balances (visible token calldata), SVG <code>iconUrl()</code>, <strong>FRC-165</strong> ID <code>0xb03c3088</code>, and <strong>FIP-4</strong> selectors.</p>
-          <ul class="crate-list">
-            <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
-            <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
-            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>uint256</code> supply &amp; public <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
-            <li><code>0x3b1f033a transfer(tag32,uint256)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
-            <li><code>0x6572bdbb approve · 0x9078e1e9 allowance · 0xbfaf925b transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over pseudonymous 32-byte tags.</span></li>
-            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0xb03c3088</code>).</span></li>
-          </ul>
-          <div style="margin-top:16px;font-size:13.5px;color:var(--ink-secondary)">
-            Forlica Compiler: <a href="/specs/FORLICA.md" target="_blank" rel="noopener" style="color:var(--brand-purple-deep);font-weight:600;text-decoration:none">forc (.for → .wasm/.solid)</a> ·
-            SDK: <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener" style="color:var(--brand-purple-deep);font-weight:600;text-decoration:none">libfortitude</a> (MIT)
-          </div>
-        </div>
-      </div>
-
-      <!-- Full Applicable FIP & FRC Standards Catalog -->
-      <div class="arch-grid" style="margin-top:24px;">
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3>Core Protocol Standards (FIPs) &amp; Forlica</h3>
-            <a class="wit-pill" href="/specs/README.md" target="_blank" rel="noopener">Index</a>
-          </div>
-          <p class="faucet-sub">Applicable Ethereum EIP equivalents &amp; the Forlica smart contract compiler adapted for Fortitude's deterministic integer-only Solid VM.</p>
-          <ul class="crate-list">
-            <li><a href="/specs/FORLICA.md" target="_blank" rel="noopener"><code>Forlica / forc</code></a><span>Solidity-style integer-only language (<code>.for</code>) compiling to WASI P2 <code>.wasm</code>/<code>.solid</code> (base language for all FRCs/FIPs).</span></li>
-            <li><a href="/specs/FIP-1.md" target="_blank" rel="noopener"><code>FIP-1</code></a><span>Proposal Process, Lifecycle &amp; 2/3 Consensus Upgrade Governance (EIP-1).</span></li>
-            <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI (<code>uint256</code>/<code>int256</code>) &amp; Reproducible <code>SHA3-256(sig)[0..4]</code> Selectors.</span></li>
-            <li><a href="/specs/FIP-155.md" target="_blank" rel="noopener"><code>FIP-155</code></a><span>Replay-Protected Chain ID Binding &amp; Domain Separation (EIP-155).</span></li>
-            <li><a href="/specs/FIP-1559.md" target="_blank" rel="noopener"><code>FIP-1559</code></a><span>Local Per-Contract Fee Markets, Base Fee Burn &amp; Integer Tips (EIP-1559).</span></li>
-            <li><a href="/specs/FIP-2930.md" target="_blank" rel="noopener"><code>FIP-2930</code></a><span>Explicit <code>read_set</code> / <code>write_set</code> Access Lists for Parallel Waves (EIP-2930).</span></li>
-            <li><a href="/specs/FIP-4337.md" target="_blank" rel="noopener"><code>FIP-4337</code></a><span>Post-Quantum Account Abstraction &amp; WebAuthn PRF Passkey Wallets (EIP-4337).</span></li>
-          </ul>
-        </div>
-
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3>Application &amp; Contract Standards (FRCs)</h3>
-            <a class="wit-pill" href="/specs/FIP-4.md" target="_blank" rel="noopener">FIP-4 Selectors</a>
-          </div>
-          <p class="faucet-sub">Applicable Ethereum ERC equivalents written in Forlica (<code>.for</code>) with <code>uint256</code> math, 1-for-1 reproducible <code>SHA3-256</code> selectors, and <code>FRC-165</code> XOR IDs.</p>
-          <ul class="crate-list">
-            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 · 0xb03c3088</code></a><span>Fungible Token Standard (<code>uint256</code>, 18 decimals, SVG <code>iconUrl()</code>).</span></li>
-            <li><a href="/specs/FRC-165.md" target="_blank" rel="noopener"><code>FRC-165 · 0x80ada41b</code></a><span>Standard Interface Detection via XOR of FIP-4 Selectors (ERC-165).</span></li>
-            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 · 0x7e275a3a</code></a><span>Non-Fungible Token (NFT) Standard (<code>uint256</code> over <code>tag32</code>).</span></li>
-            <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 · 0x08726523</code></a><span>Multi-Token Batch Integer Standard (<code>uint256</code>, ERC-1155).</span></li>
-            <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 · 0x5e0c8e99</code></a><span>ML-DSA-65 Gasless <code>permit()</code> Token Approvals (<code>uint256</code>, ERC-2612).</span></li>
-            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 · 0x8f78cd9b</code></a><span>Tokenized Vault Interface (<code>uint256</code>, Draft — nested asset calls await cross-contract host support).</span></li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Mainnet Monetary Policy & Proof-of-Storage Consensus Roadmap (FIP-100..113) -->
-      <div class="arch-grid" style="margin-top:24px;">
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3>Monetary Policy &amp; Onboarding (FIP-100–104)</h3>
-            <span class="wit-pill">Draft · v0.7–v1.0</span>
-          </div>
-          <p class="faucet-sub">No-ICO, hard-capped <strong>100,000,000 FORT</strong> monetary policy, four ten-year treasury contracts with 10% available at genesis (pinned <code>forts1:…</code>), calibrated shielded fees (<code>0.0001</code> / <code>0.0005 FORT</code>), Honeypot fee sponsorship, and publicly verifiable aggregate supply commitments.</p>
-          <ul class="crate-list">
-            <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Monetary Policy, 100M Max Supply &amp; Calibrated Shielded Fee Floor (<code>10^14</code> / <code>5×10^14</code> base units).</span></li>
-            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60/15/10/10/5%), no ICO and continuous vesting. <a href="https://vesting.fortitude.grexie.com/">Treasury monitor</a>. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
-            <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required, Staged <code>v0.5</code>→<code>v1.0</code> Rollout).</span></li>
-            <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps).</span></li>
-            <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>).</span></li>
-            <li><a href="/specs/FIP-110.md" target="_blank" rel="noopener"><code>FIP-110</code></a><span>Shielded Validator Coinbase Rewards (40/30/20/10% Split, 7-Day Maturity, Replaces Public Tips).</span></li>
-            <li><a href="/specs/FIP-112.md" target="_blank" rel="noopener"><code>FIP-112</code></a><span>Storage-Based Monetary Emissions (60M FORT Pool, 4-Year Halvings over 20+ Years).</span></li>
-          </ul>
-        </div>
-
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3>Proof of Storage &amp; BFT Research (FIP-105–113)</h3>
-            <span class="wit-pill">Draft · v0.5–v1.0</span>
-          </div>
-          <p class="faucet-sub">Permissionless <strong>32 GiB</strong> sector storage proofs (<code>PoRep</code> + <code>PoSt</code> + <code>PoR</code>) paired with rotating <code>300–500 ms</code> BFT finality (uniform <code>1×</code> consensus weight/GiB) and erasure-coded distributed history—disabled until independent PQ security review.</p>
-          <ul class="crate-list">
-            <li><a href="/specs/FIP-105.md" target="_blank" rel="noopener"><code>FIP-105</code></a><span>Proof of Storage &amp; Committed Capacity (<code>32 GiB</code> Sectors, Atomic Archive Replacement, Limitations).</span></li>
-            <li><a href="/specs/FIP-106.md" target="_blank" rel="noopener"><code>FIP-106</code></a><span>Proof of Replication (<code>PoRep</code>) with Stacked DRG &amp; Winterfell (Transcript v2, Draft Research Programme).</span></li>
-            <li><a href="/specs/FIP-107.md" target="_blank" rel="noopener"><code>FIP-107</code></a><span>Proof of Spacetime (<code>PoSt</code>) for Sealed Sectors (32-Region Direct Openings, Transcript v2, Draft Research Programme).</span></li>
-            <li><a href="/specs/FIP-108.md" target="_blank" rel="noopener"><code>FIP-108</code></a><span>Distributed Historical Archive &amp; Erasure Coding (<code>6</code>-of-<code>10</code> Immutable Segments, Replacing S3).</span></li>
-            <li><a href="/specs/FIP-109.md" target="_blank" rel="noopener"><code>FIP-109</code></a><span>Storage-Weighted BFT Committee Selection (100 Seats, Uniform <code>1×</code> Weight, Leader Recovery).</span></li>
-            <li><a href="/specs/FIP-111.md" target="_blank" rel="noopener"><code>FIP-111</code></a><span>Storage Faults, Equivocation Exclusion &amp; Automatic Erasure-Coded Shard Reassignment.</span></li>
-            <li><a href="/specs/FIP-113.md" target="_blank" rel="noopener"><code>FIP-113</code></a><span>Decentralised Snapshot, Proof of Retrievability (<code>PoR</code>) &amp; Historical Receipt Recovery.</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Slide 5: Sub-Second Execution & Network Scalability Pipeline -->
-  <section id="pipeline" class="section section-pipeline">
-    <div class="container">
-      <div class="section-head centered reveal">
-        <div class="eyebrow">Execution &amp; Network Scalability</div>
-        <h2>Engineered for 250ms slots<br />under post-quantum payloads.</h2>
-        <p>Post-quantum signatures are 40× larger than ECDSA. Fortitude neutralizes both CPU and bandwidth bottlenecks from mempool ingress through compact P2P gossip.</p>
-      </div>
-
-      <div class="pipeline-grid">
-        <div class="pipeline-step reveal">
-          <div class="step-num">STAGE 01</div>
-          <h3>Fee-Priority Ingress &amp; Batch PQ Verify</h3>
-          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap, verifies shielded Winterfell STARK proofs at ingress (rejecting all public V5 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
-          <div class="step-chip">rayon parallel · bounded TCP</div>
-        </div>
-        <div class="pipeline-step reveal">
-          <div class="step-num">STAGE 02</div>
-          <h3>Linear-Time Wave Partitioning</h3>
-          <p>Inverted conflict indices partition transactions into disjoint parallel waves in <code>O(T·K)</code> time, while <code>TxOverlay</code> enforces declared <code>AccessScope</code> keys at runtime.</p>
-          <div class="step-chip">O(T·K) waves · AccessScope</div>
-        </div>
-        <div class="pipeline-step reveal">
-          <div class="step-num">STAGE 03</div>
-          <h3>Zero-JIT Pooled `.cwasm` Slots</h3>
-          <p>Contracts execute concurrently across semaphore-bounded Wasmtime slots sharing <code>Arc</code> state snapshots, with deterministic FIPS 203 payouts and atomic revert-on-trap.</p>
-          <div class="step-chip">Arc snapshot · 0ms JIT</div>
-        </div>
-        <div class="pipeline-step reveal">
-          <div class="step-num">STAGE 04</div>
-          <h3>Incremental SMT &amp; Transport Status</h3>
-          <p>Dirty keys update canonical <code>O(K log N)</code> Sparse Merkle Tries &amp; prepared SQLite statements once per block. Deployed Chain <code>4080</code> nodes sync over HTTP/JSON and serve HTTPS/WSS RPC; replay-protected ML-KEM-768 compact block framing (<code>P2pTransportChannel</code>) is unit-tested locally, and full encrypted P2P mesh gossip is planned in Phase 2.</p>
-          <div class="step-chip">HTTP/JSON live · ML-KEM mesh Phase 2</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Slide 6: v0.1.1 Security & Performance Hardening -->
-  <section id="hardening" class="section section-dark section-hardening">
-    <div class="container">
-      <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.4.6 Shielded-Only V6 &amp; Audit Remediation (FORT-4080-v0.4.6-R6)</div>
-        <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.4.6</strong> upgrades Chain <code>4080</code> in place without resetting history. The <code>/status</code> endpoint reports block history and published checkpoints separately. The block <code>38</code> snapshot has <code>21</code> published checkpoint heights at <code>3, 10, 20–38</code>. The live badge reads the current count.</p>
-        <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
-        <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, handover and sponsorship remain inactive.</p>
-      </div>
-
-      <div class="grid-3">
-        <article class="dark-feature reveal">
-          <div class="df-badge">ZK-STARK &amp; Privacy</div>
-          <h3>Winterfell FRI ZK-STARK (Pre-Audit)</h3>
-          <ul>
-            <li>Winterfell 0.13 FRI STARK (Goldilocks + Rescue-Prime, <code>min_conjectured_security = 96</code> conjectured setting; external PQ audit pending)</li>
-            <li>Zero trusted setup; 536 rows of statistical ZK blinding</li>
-            <li>Client-side browser Wasm proving (<code>fort_zk.wasm</code>, ~61 KB proof)</li>
-            <li>Anonymous <code>caller_tag</code> (contract-scoped tags are linkable within one contract; FRC-20 calldata/amounts are visible on-chain)</li>
-          </ul>
-        </article>
-        <article class="dark-feature reveal">
-          <div class="df-badge">Durability &amp; Finality</div>
-          <h3>Atomic Persistence &amp; Offline Certs</h3>
-          <ul>
-            <li>Single atomic SQLite commit of ledger, fees, blocks &amp; receipts</li>
-            <li><code>FinalityCertificate</code> persisted in SQLite by height &amp; verified client-side</li>
-            <li>Durable <code>SignedReadinessVote</code> persistence + HTTP gossip (<code>/sync/upgrade-votes</code>)</li>
-            <li>Leader handover &amp; FRC-20 tag-remapping successor migration tested</li>
-          </ul>
-        </article>
-        <article class="dark-feature reveal">
-          <div class="df-badge">Compiler &amp; Network Scale</div>
-          <h3>Forlica ABI &amp; Reverse Backfill</h3>
-          <ul>
-            <li>Forlica <code>uint256[]</code> dynamic arrays + typed event logs (<code>for:log:*</code>)</li>
-            <li>Newest-first reverse backfill (no 16-page cutoff) + <code>history_syncing</code> status</li>
-            <li>Cold gzip archive restore with full continuity verification</li>
-            <li>Unified <code>chain_id = 4080</code> (Protocol V6 Shielded-Only) across Rust CLI, SDK, and golden fixtures</li>
-          </ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Slide 7: Post-Quantum Cryptography Table -->
-  <section id="crypto" class="section">
-    <div class="container">
-      <div class="section-head reveal">
-        <div class="eyebrow">Post-Quantum Primitives</div>
-        <h2>Standardized NIST cryptography,<br />fuel-metered on the host.</h2>
-        <p>Every cryptographic operation in <code>solid:crypto-pq</code> executes in pure Rust on the host, caps input sizes at 64 KiB, and deducts calibrated deterministic fuel proportional to message length.</p>
-      </div>
-
-      <div class="table-wrap reveal">
-        <table class="table-clean">
-          <thead>
-            <tr>
-              <th>Role</th>
-              <th>Algorithm</th>
-              <th>Standard</th>
-              <th>Purpose in Fortitude</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Validator &amp; Governance Auth</strong></td>
-              <td><code>ML-DSA-65 / ML-DSA-87</code></td>
-              <td>NIST FIPS 204</td>
-              <td>Block header signing, finality checkpoints &amp; upgrade votes (legacy public tx auth disabled at V5)</td>
-            </tr>
-            <tr>
-              <td><strong>Long-Lived Treasury</strong></td>
-              <td><code>SLH-DSA (SHAKE-128f)</code></td>
-              <td>NIST FIPS 205</td>
-              <td>Stateless hash-based signatures with zero lattice assumption</td>
-            </tr>
-            <tr>
-              <td><strong>Stealth Notes &amp; P2P</strong></td>
-              <td><code>ML-KEM-768</code></td>
-              <td>NIST FIPS 203</td>
-              <td>IND-CCA2 unlinkable note encryption &amp; replay-protected P2P frames</td>
-            </tr>
-            <tr>
-              <td><strong>Merkle Tries &amp; Roots</strong></td>
-              <td><code>SHA3-256 / SHAKE256</code></td>
-              <td>NIST FIPS 202</td>
-              <td>Consensus incremental SMTs, transaction digests, transcripts &amp; nullifiers</td>
-            </tr>
-            <tr>
-              <td><strong>Host Fast Hash (Optional)</strong></td>
-              <td><code>BLAKE3</code></td>
-              <td>Non-NIST</td>
-              <td>Fuel-metered host WIT primitive exposed to guest contracts (not a FIPS 202 standard)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- Slide 8: Workspace Architecture & WIT Contracts -->
-  <section id="architecture" class="section section-subtle">
-    <div class="container">
-      <div class="section-head reveal">
-        <div class="eyebrow">Open-Source Workspace</div>
-        <h2>Modular pure-Rust crates.<br />Clean WIT contract boundaries.</h2>
-        <p>Built cleanly atop upstream <code>solid-core</code> Chain Mode with zero C shims and zero ambient authority for guest smart contracts.</p>
-      </div>
-
-      <div class="arch-grid">
-        <div class="arch-card reveal">
-          <h3>Workspace Crates (v0.4.6)</h3>
-          <ul class="crate-list">
-            <li><code>crates/fort-zk</code><span>Winterfell 0.13 FRI ZK-STARK AIR, Rescue-Prime <code>Rp64_256</code> hashing &amp; <code>wasm32</code> browser prover (<code>fort_zk.wasm</code>)</span></li>
-            <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code></span></li>
-            <li><code>crates/fort-state</code><span>Incremental <code>SparseMerkleTrie</code>, depth-20 Rescue-Prime note tree, single-tx atomic SQLite commits &amp; <code>AccessScope</code></span></li>
-            <li><code>crates/fort-vm</code><span><code>solid-core</code> integer allow-list wrapper, semaphore-pooled <code>.cwasm</code> hot cache &amp; atomic revert-on-trap</span></li>
-            <li><code>crates/fort-node</code><span>Linear wave scheduler, 2-of-3 finality certificates, paginated delta sync, signed governance &amp; hardened RPC</span></li>
-            <li><code>crates/forc</code><span>Forlica (<code>.for</code> → <code>.wasm</code>/<code>.solid</code>) compiler with <code>uint256[]</code> dynamic arrays &amp; typed event logs</span></li>
-            <li><code>crates/fort-cli</code><span><code>fort</code> CLI for <code>0600</code> keygen, shielded STARK send, <code>.solid</code> deploy, S3 archival &amp; validator/RPC roles</span></li>
-          </ul>
-        </div>
-
-        <div class="arch-card reveal">
-          <div class="wit-header">
-            <h3>WIT Contract World</h3>
-            <div class="wit-pills">
-              <button class="wit-pill active" data-wit="contract">contract.wit</button>
-              <button class="wit-pill" data-wit="ctx">chain-ctx.wit</button>
-              <button class="wit-pill" data-wit="state">chain-state.wit</button>
-              <button class="wit-pill" data-wit="pq">crypto-pq.wit</button>
-            </div>
-          </div>
-          <div class="code-wrap">
-            <button class="copy-btn" id="btn-copy-wit">Copy</button>
-            <pre id="wit-code"></pre>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Slide 9: Work-in-Progress Roadmap -->
-  <section id="roadmap" class="section">
-    <div class="container">
-      <div class="section-head centered reveal">
-        <div class="eyebrow">Work in Progress · Roadmap</div>
-        <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Network-level <strong>Winterfell FRI ZK-STARK</strong> shielded-only privacy (Protocol V5/V6), Protocol V6 shielded proposer tip / deterministic burn settlement, browser Wasm proving, EFS-backed fenced signer WALs, atomic SQLite persistence, and complete block history (<code>1..tip</code>) with published 2-of-3 quorum checkpoint certificates (<code>21</code> checkpoint heights <code>3, 10, 20–38</code> at the block 38 capture; live counts reported dynamically via <code>/status</code>) are shipping live in <strong>v0.4.6 Testnet (Chain 4080)</strong>.</p>
-      </div>
-
-      <div class="roadmap-grid">
-        <div class="roadmap-card active-phase reveal">
-          <div class="phase-tag phase-wip">Phase 1 · v0.4.6 Live on Testnet</div>
-          <h3>Post-Quantum ZK-STARK Core &amp; Wallet</h3>
-          <ul>
-            <li>Real <code>fort-zk</code> Winterfell 0.13 FRI ZK-STARK prover/verifier (native + browser <code>fort_zk.wasm</code>)</li>
-            <li>Private-by-default WebAuthn PRF wallet (<code>forts1:...</code> shielded transfers &amp; pseudonymous <code>tFRC20</code> calls)</li>
-            <li>Upstream <code>solid-core</code> strict integer-only allow-list &amp; <code>forc</code> Forlica compiler</li>
-            <li>Single-transaction atomic SQLite persistence, paginated delta sync &amp; S3 archival</li>
-            <li>Verifiable 2-of-3 quorum <code>FinalityCertificate</code> (<code>GET /finality/latest</code>) &amp; signed governance votes</li>
-          </ul>
-        </div>
-
-        <div class="roadmap-card reveal">
-          <div class="phase-tag phase-next">Phase 2 · Next</div>
-          <h3>Archive pilot &amp; independent testing</h3>
-          <ul>
-            <li>Continue v0.4.x through at least v0.4.14, then review readiness for the v0.5 archive pilot</li>
-            <li>Test retrieval and recovery under pinned consensus. Begin technical outreach after verified v0.5.2 deployment</li>
-            <li>Encrypted validator P2P mesh using ML-KEM-768 + ML-DSA-87 compact block gossip</li>
-            <li>Multi-host soak benchmarks &amp; cold archive restore verification</li>
-          </ul>
-        </div>
-
-        <div class="roadmap-card reveal">
-          <div class="phase-tag phase-future">Phase 3 · Pre-Mainnet</div>
-          <h3>External Audits &amp; Decentralized Genesis</h3>
-          <ul>
-            <li>Independent third-party audit of <code>fort-zk</code> AIR constraints, VM determinism &amp; consensus</li>
-            <li>Client-side local note Merkle tree sync (zero leaf-index RPC queries)</li>
-            <li>Decentralized validator onboarding &amp; formal key-rotation governance</li>
-            <li>Target v1.0.0 for mainnet after outreach, independent checks and release approval</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="container footer-inner">
-      <div class="footer-brand">
-        <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.4.6 Testnet (Chain 4080 · Shielded-Only V5/V6) WIP · Pure Rust · MIT / Apache-2.0</span>
-      </div>
-      <div class="footer-links">
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener">libfortitude</a>
-        <a href="/FIR1.md" target="_blank" rel="noopener">FIR1.md</a>
-        <a href="/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>
-        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
-      </div>
-    </div>
+    </section>
+    <aside class="wrap build"><h2>Curious how it’s built?</h2>
+      <a class="pill white" href="/engineering/">Explore Engineering <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </aside>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="/"><img width="30" height="30" src="/logo.png" alt="">Fortitude</a>
+    <a href="/engineering/">Engineering</a><a href="/specs/">Standards</a><a href="https://github.com/grexie/fortitude">GitHub</a>
   </footer>
-
-  <script src="/app.95b90797c8c1.js"></script>
 </body>
 </html>

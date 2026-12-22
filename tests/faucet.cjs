@@ -1,13 +1,13 @@
-/* Tracked faucet handler verification for fortitude-website (loads the exact hashed script from public/index.html). */
+/* Tracked faucet handler verification for fortitude-website (loads the exact hashed script from public/engineering/index.html). */
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 
 const pubDir = path.join(__dirname, "..", "public");
-const html = fs.readFileSync(path.join(pubDir, "index.html"), "utf8");
+const html = fs.readFileSync(path.join(pubDir, "engineering", "index.html"), "utf8");
 const m = html.match(/src="\/(app\.[a-f0-9]+\.js)"/);
-assert(m, "public/index.html must reference a content-hashed /app.<hash>.js asset");
+assert(m, "public/engineering/index.html must reference a content-hashed /app.<hash>.js asset");
 assert(html.includes("Leave the filename blank") && html.includes("fortitude.txt"));
 const src = fs.readFileSync(path.join(pubDir, m[1]), "utf8");
 const pos = src.indexOf("  const TESTNET_RPC =");

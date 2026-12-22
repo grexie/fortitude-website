@@ -6,7 +6,12 @@ const crypto = require("node:crypto");
 
 const webRoot = path.resolve(__dirname, "..");
 const pubDir = path.join(webRoot, "public");
-const fortRoot = path.resolve(webRoot, "..", "fort");
+const fortRoot = process.env.FORT_SOURCE_DIR
+  ? path.resolve(process.env.FORT_SOURCE_DIR)
+  : path.resolve(webRoot, "..", "fort");
+if (process.env.FORT_SOURCE_DIR && !fs.existsSync(path.join(fortRoot, "specs"))) {
+  throw new Error("FORT_SOURCE_DIR must point at a Fortitude checkout");
+}
 const releasePath = path.join(webRoot, "release.json");
 const release = JSON.parse(fs.readFileSync(releasePath, "utf8"));
 const ver = `v${release.version}`;
@@ -102,18 +107,18 @@ function updateIndexHtml(src) {
   return out;
 }
 
-const htmlPath = path.join(pubDir, "index.html");
+const htmlPath = path.join(pubDir, "engineering", "index.html");
 const oldHtml = fs.readFileSync(htmlPath, "utf8");
 const newHtml = updateIndexHtml(oldHtml);
 
 let drift = 0;
 if (oldHtml !== newHtml) {
   if (checkOnly) {
-    console.error("DRIFT: public/index.html out of sync with release.json");
+    console.error("DRIFT: public/engineering/index.html out of sync with release.json");
     drift++;
   } else {
     fs.writeFileSync(htmlPath, newHtml, "utf8");
-    console.log("Updated public/index.html ->", ver);
+    console.log("Updated public/engineering/index.html ->", ver);
   }
 }
 

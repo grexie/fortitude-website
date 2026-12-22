@@ -7,6 +7,9 @@ use std::path::Path;
 
 const GZ_ASSETS: &[&str] = &[
     "index.html",
+    "engineering/index.html",
+    "home.css",
+    "home.js",
     "styles.css",
     "reader.css",
     "reader.js",
@@ -27,6 +30,7 @@ fn main() {
     let out_dir = env::var("OUT_DIR").unwrap();
     let gz_root = Path::new(&out_dir).join("gz");
     let raw_root = Path::new(&out_dir).join("raw");
+    fs::create_dir_all(gz_root.join("engineering")).unwrap();
     fs::create_dir_all(gz_root.join("wit")).unwrap();
     fs::create_dir_all(gz_root.join("specs")).unwrap();
     fs::create_dir_all(gz_root.join("tokens")).unwrap();
@@ -46,7 +50,7 @@ fn main() {
         .unwrap();
     assert!(version.bytes().all(|b| b.is_ascii_digit() || b == b'.'));
     println!("cargo:rustc-env=FORT_RELEASE={version}");
-    let html = fs::read_to_string("public/index.html").unwrap();
+    let html = fs::read_to_string("public/engineering/index.html").unwrap();
     let bundle = html
         .split("src=\"/app.")
         .nth(1)
