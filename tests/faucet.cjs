@@ -26,8 +26,9 @@ const healthyInfo = {
   fort_enabled: true,
   tfrc20_enabled: true,
   chain_id: 4080,
-  fort_drip: "10 FORT",
-  tfrc20_drip: "100 tFRC20",
+  github_account_cooldown_seconds: 86400,
+  fort_drip_amount: "500000000000000000",
+  frc20_drip_amount: "10000000000000000000",
 };
 
 async function run(mode) {
@@ -59,13 +60,19 @@ async function run(mode) {
       };
     }
     if (pathname === "/faucet/info") {
-      return { ok: true, json: async () => ({ ...healthyInfo, enabled: mode !== "disabled" }) };
+      return { ok: true, json: async () => ({ ...healthyInfo, enabled: mode !== "disabled",
+        ...({ oldFort: {fort_drip_amount: "10000000000000000000"},
+              oldToken: {frc20_drip_amount: "1000000000000000000000"},
+              noCap: {frc20_drip_amount: undefined},
+              shortWindow: {github_account_cooldown_seconds: 86399} }[mode] || {}) }) };
     }
     if (pathname === "/faucet") {
       if (mode === "invalid") return { ok: false, status: 400, json: async () => ({ error: "invalid tag" }) };
       if (mode === "busy") return { ok: false, status: 503, json: async () => { throw Error("HTML"); } };
       if (JSON.parse(args.body).issue_code) return {ok:true,json:async()=>({code:"fortitude-4080-"+"ab".repeat(16), claim_token:"ab".repeat(56),expires_in:600})};
-      return {ok:true,json:async()=>({ok:true,tx_hash:"ab".repeat(32)})};
+      const {asset} = JSON.parse(args.body);
+      return {ok:true,json:async()=>({ok:true,asset,tx_hash:"ab".repeat(32),
+        amount: asset === "FRC20" ? "10000000000000000000" : "500000000000000000"})};
     }
     throw new Error("unexpected request: " + pathname);
   };
@@ -111,6 +118,7 @@ async function run(mode) {
     get("faucet-target").value = "11".repeat(32);
     get("faucet-asset").value = "FRC20";
     await btn.click();
+    assert.equal(btn.textContent,"Verify and claim 10 tFRC20");
     assert.deepEqual(JSON.parse(calls[2][2]), { asset: "FRC20", owner_tag_hex: "11".repeat(32), issue_code:true });
     assert.equal(get("faucet-code").textContent,"fortitude-4080-"+"ab".repeat(16));
     assert.ok(!get("faucet-output").textContent.includes("ab".repeat(56)));
@@ -124,6 +132,7 @@ async function run(mode) {
     get("faucet-asset").value="FORT_SHIELDED";
     get("faucet-target").value="forts1:"+"A".repeat(1622);
     await btn.click();
+    assert.equal(btn.textContent,"Verify and claim 0.5 FORT");
     assert.equal(JSON.parse(calls[4][2]).address,get("faucet-target").value);
     get("faucet-gist").value="https://gist.github.com/user/abcde";
     await btn.click();
@@ -138,7 +147,7 @@ async function run(mode) {
 }
 
 (async () => {
-  for (const mode of ["healthy", "offline", "chain", "protocol", "public", "disabled", "busy", "invalid", "throttle-both", "throttle-post", "throttle-read"]) {
+  for (const mode of ["healthy", "oldFort", "oldToken", "shortWindow", "noCap", "offline", "chain", "protocol", "public", "disabled", "busy", "invalid", "throttle-both", "throttle-post", "throttle-read"]) {
     await run(mode);
   }
 })().catch((err) => {

@@ -15,7 +15,7 @@
   <meta property="og:image" content="https://fortitude.grexie.com/logo.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:image" content="https://fortitude.grexie.com/logo.png" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.9e3bbc5e4136.css" />
 </head>
 <body>
   <!-- Work in Progress Top Ribbon -->
@@ -346,18 +346,18 @@
             <h3>Testnet Faucet &amp; Network Identity</h3>
             <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
           </div>
-          <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.6):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Shielded-Only V5/V6, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances on EFS-backed single-writer fenced signer storage with full historical certificate index replication (<code>/finality/3</code>, <code>/finality/10</code>, <code>/finality/at/:height</code>) and FIP-1 Protocol V6 shielded proposer tip / deterministic burn settlement.</p>
+          <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.6):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Shielded-Only V5/V6, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances on EFS-backed single-writer fenced signer storage with a sparse checkpoint index that can lag during replica recovery (<code>/finality/3</code>, <code>/finality/10</code>, <code>/finality/at/:height</code>) and FIP-1 Protocol V6 shielded proposer tip / deterministic burn settlement.</p>
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Testnet asset · V6 · Native FORT is shielded only</label>
             <select id="faucet-asset" class="f-input">
-              <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · Pseudonymous 64-char hex tag32)</option>
-              <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · forts1:…)</option>
+              <option value="FRC20">FRC-20 Test Token — tFRC20 (10 tFRC20 · Pseudonymous 64-char hex tag32)</option>
+              <option value="FORT_SHIELDED">Shielded Native FORT (0.5 FORT · forts1:…)</option>
             </select>
 
             <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
             <label class="f-label" for="faucet-target">Recipient from <a href="https://honeypot.grexie.com/" rel="noopener noreferrer" target="_blank">Honeypot Wallet</a></label>
             <input id="faucet-target" class="f-input" type="text" placeholder="64-character tag32" maxlength="1629" autocomplete="off" spellcheck="false" />
-            <p>One claim per asset and GitHub account every 24 hours. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
+            <p><strong>Every 24 hours, each verified GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
             <div id="faucet-verify" hidden>
               <strong>Verify your GitHub account</strong>
               <p>Copy this code into a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">new public gist</a> named <code>fortitude.txt</code>. Include only the code.</p>
@@ -718,6 +718,6 @@
     </div>
   </footer>
 
-  <script src="/app.e928a38e2e09.js"></script>
+  <script src="/app.37208a966077.js"></script>
 </body>
 </html>
