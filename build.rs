@@ -1,3 +1,5 @@
+#[path = "render/reader.rs"]
+mod reader;
 use std::env;
 use std::fs;
 use std::io::Write;
@@ -6,27 +8,13 @@ use std::path::Path;
 const GZ_ASSETS: &[&str] = &[
     "index.html",
     "styles.css",
+    "reader.css",
+    "reader.js",
     "app.js",
-    "FORTITUDE.md",
-    "FIR1.md",
     "tokens/tfrc20.svg",
-    "specs/README.md",
-    "specs/FORLICA.md",
     "specs/FIXTURES.json",
     "specs/FIP-101-treasuries.json",
     "specs/FIP-106-inputs.json",
-    "specs/FIP-1.md",
-    "specs/FIP-4.md",
-    "specs/FIP-155.md",
-    "specs/FIP-1559.md",
-    "specs/FIP-2930.md",
-    "specs/FIP-4337.md",
-    "specs/FRC-20.md",
-    "specs/FRC-165.md",
-    "specs/FRC-721.md",
-    "specs/FRC-1155.md",
-    "specs/FRC-2612.md",
-    "specs/FRC-4626.md",
     "wit/contract.wit",
     "wit/chain-ctx.wit",
     "wit/chain-state.wit",
@@ -74,19 +62,29 @@ fn main() {
         fs::read("public/app.js").unwrap()
     );
     println!("cargo:rustc-env=FORT_SCRIPT=/{script}");
-    let mut routes = String::from("match path {\n");
-    let mut files = Vec::new();
+    println!("cargo:rerun-if-changed=render");
+    let mut files = vec!["FORTITUDE.md".to_owned(), "FIR1.md".to_owned()];
     for entry in fs::read_dir("public/specs").unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
-        let rel = format!("specs/{name}");
-        if name.starts_with("FIP-") && name.ends_with(".md") && !GZ_ASSETS.contains(&rel.as_str()) {
-            assert!(name[4..name.len() - 3].bytes().all(|b| b.is_ascii_digit()));
-            files.push(rel);
+        if let Some(slug) = name.strip_suffix(".md") {
+            assert!(
+                !slug.is_empty() && slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            );
+            files.push(format!("specs/{name}"));
         }
     }
     files.sort();
+    let mut routes = String::from("match path {\n");
     for rel in &files {
-        routes.push_str(&format!(r#""/{rel}" => Some(("text/markdown; charset=utf-8", include_bytes!(concat!(env!("OUT_DIR"), "/gz/{rel}.gz")).as_slice())),"#));
+        let source = fs::read_to_string(format!("public/{rel}")).unwrap();
+        let page = reader::render(&source, rel, &files, version);
+        compress(&gz_root, &format!("{rel}.html"), page.as_bytes());
+        routes.push_str(&format!(
+            r#""/{rel}" => Some((
+            include_bytes!(concat!(env!("OUT_DIR"), "/gz/{rel}.gz")).as_slice(),
+            include_bytes!(concat!(env!("OUT_DIR"), "/gz/{rel}.html.gz")).as_slice()
+        )),"#
+        ));
     }
     routes.push_str("_ => None }");
     fs::write(Path::new(&out_dir).join("spec_routes.rs"), routes).unwrap();
@@ -98,10 +96,7 @@ fn main() {
         let src = Path::new("public").join(rel);
         println!("cargo:rerun-if-changed={}", src.display());
         let raw = fs::read(&src).expect("read public text asset");
-        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
-        encoder.write_all(&raw).unwrap();
-        let gz = encoder.finish().unwrap();
-        fs::write(gz_root.join(format!("{rel}.gz")), gz).unwrap();
+        compress(&gz_root, rel, &raw);
     }
 
     for rel in RAW_ASSETS {
@@ -110,4 +105,10 @@ fn main() {
         let raw = fs::read(&src).expect("read public binary asset");
         fs::write(raw_root.join(rel), raw).unwrap();
     }
+}
+
+fn compress(root: &Path, name: &str, raw: &[u8]) {
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    encoder.write_all(raw).unwrap();
+    fs::write(root.join(format!("{name}.gz")), encoder.finish().unwrap()).unwrap();
 }

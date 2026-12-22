@@ -13,6 +13,7 @@ wasi = { version = "0.14", default-features = false }
 
 [build-dependencies]
 flate2 = "1"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [profile.release]
 opt-level = "z"

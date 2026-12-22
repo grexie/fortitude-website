@@ -11,8 +11,9 @@ ARG SOLID_REPO=https://github.com/grexie/solid.git
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo install --git "$SOLID_REPO" --locked solid-cli
 
-COPY Cargo.toml solid.toml build.sh ./
+COPY Cargo.toml Cargo.lock solid.toml build.rs release.json build.sh ./
 COPY src ./src
+COPY render ./render
 COPY public ./public
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \

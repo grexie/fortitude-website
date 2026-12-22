@@ -11,6 +11,7 @@
 //! - Strict `GET` / `HEAD` method allow-list (`405 Method Not Allowed` otherwise)
 
 extern crate alloc;
+mod negotiation;
 
 use alloc::alloc::{GlobalAlloc, Layout};
 use alloc::string::ToString;
@@ -98,24 +99,8 @@ pub unsafe extern "C" fn cabi_realloc(
 const INDEX_HTML_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/index.html.gz"));
 const STYLES_CSS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/styles.css.gz"));
 const APP_JS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/app.js.gz"));
-const FORTITUDE_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FORTITUDE.md.gz"));
-const FIR1_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/FIR1.md.gz"));
 const TFRC20_SVG_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/tokens/tfrc20.svg.gz"));
-const SPECS_README_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/README.md.gz"));
-const FORLICA_MD_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FORLICA.md.gz"));
 const FIXTURES_JSON_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIXTURES.json.gz"));
-const FIP_1_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-1.md.gz"));
-const FIP_4_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-4.md.gz"));
-const FIP_155_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-155.md.gz"));
-const FIP_1559_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-1559.md.gz"));
-const FIP_2930_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-2930.md.gz"));
-const FIP_4337_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-4337.md.gz"));
-const FRC_20_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-20.md.gz"));
-const FRC_165_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-165.md.gz"));
-const FRC_721_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-721.md.gz"));
-const FRC_1155_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-1155.md.gz"));
-const FRC_2612_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-2612.md.gz"));
-const FRC_4626_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FRC-4626.md.gz"));
 const CONTRACT_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/contract.wit.gz"));
 const CHAIN_CTX_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-ctx.wit.gz"));
 const CHAIN_STATE_WIT_GZ: &[u8] =
@@ -154,7 +139,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         }
 
         let raw_path = request.path_with_query().unwrap_or_else(|| "/".to_string());
-        let path = raw_path.split('?').next().unwrap_or("/");
+        let (path, query) = raw_path.split_once('?').unwrap_or((&raw_path, ""));
 
         if path == "/healthz" {
             send_response(
@@ -194,35 +179,36 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/" | "/index.html" => Some(("text/html; charset=utf-8", INDEX_HTML_GZ)),
             "/styles.css" => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
             "/app.js" | env!("FORT_SCRIPT") => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
-            "/FORTITUDE.md" => Some(("text/markdown; charset=utf-8", FORTITUDE_MD_GZ)),
-            "/FIR1.md" => Some(("text/markdown; charset=utf-8", FIR1_MD_GZ)),
             "/tokens/tfrc20.svg" => Some(("image/svg+xml", TFRC20_SVG_GZ)),
-            "/specs" | "/specs/" | "/specs/README.md" => {
-                Some(("text/markdown; charset=utf-8", SPECS_README_GZ))
-            }
-            "/specs/FORLICA.md" => Some(("text/markdown; charset=utf-8", FORLICA_MD_GZ)),
             "/specs/FIP-101-treasuries.json" => Some(("application/json; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-101-treasuries.json.gz")))),
             "/specs/FIP-106-inputs.json" => Some(("application/json; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-106-inputs.json.gz")))),
             "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),
-            "/specs/FIP-1.md" => Some(("text/markdown; charset=utf-8", FIP_1_GZ)),
-            "/specs/FIP-4.md" => Some(("text/markdown; charset=utf-8", FIP_4_GZ)),
-            "/specs/FIP-155.md" => Some(("text/markdown; charset=utf-8", FIP_155_GZ)),
-            "/specs/FIP-1559.md" => Some(("text/markdown; charset=utf-8", FIP_1559_GZ)),
-            "/specs/FIP-2930.md" => Some(("text/markdown; charset=utf-8", FIP_2930_GZ)),
-            "/specs/FIP-4337.md" => Some(("text/markdown; charset=utf-8", FIP_4337_GZ)),
-            "/specs/FRC-20.md" => Some(("text/markdown; charset=utf-8", FRC_20_GZ)),
-            "/specs/FRC-165.md" => Some(("text/markdown; charset=utf-8", FRC_165_GZ)),
-            "/specs/FRC-721.md" => Some(("text/markdown; charset=utf-8", FRC_721_GZ)),
-            "/specs/FRC-1155.md" => Some(("text/markdown; charset=utf-8", FRC_1155_GZ)),
-            "/specs/FRC-2612.md" => Some(("text/markdown; charset=utf-8", FRC_2612_GZ)),
-            "/specs/FRC-4626.md" => Some(("text/markdown; charset=utf-8", FRC_4626_GZ)),
             "/wit/contract.wit" => Some(("text/plain; charset=utf-8", CONTRACT_WIT_GZ)),
             "/wit/chain-ctx.wit" => Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ)),
             "/wit/chain-state.wit" => Some(("text/plain; charset=utf-8", CHAIN_STATE_WIT_GZ)),
             "/wit/crypto-pq.wit" => Some(("text/plain; charset=utf-8", CRYPTO_PQ_WIT_GZ)),
-            _ => include!(concat!(env!("OUT_DIR"), "/spec_routes.rs")),
+            "/reader.css" => Some(("text/css; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.css.gz")))),
+            "/reader.js" => Some(("application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.js.gz")))),
+            _ => {
+                let path = match path {
+                    "/specs" | "/specs/" => "/specs/README.md",
+                    other => other,
+                };
+                let pair: Option<(&[u8], &[u8])> =
+                    include!(concat!(env!("OUT_DIR"), "/spec_routes.rs"));
+                pair.map(|(markdown, html)| {
+                    let headers = request.headers().get(&"accept".to_string());
+                    if negotiation::wants_html(query, headers.iter().map(|v| v.as_slice())) {
+                        ("text/html; charset=utf-8", html)
+                    } else {
+                        ("text/markdown; charset=utf-8", markdown)
+                    }
+                })
+            }
         };
 
         match asset {
@@ -233,6 +219,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 true,
                 is_head,
                 match path {
+                    // Shared caches may ignore Vary on .md paths.
+                    _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store",
                     "/" | "/index.html" | "/app.js" => "no-cache, must-revalidate",
                     env!("FORT_SCRIPT") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
@@ -273,7 +261,12 @@ fn send_response(
     );
     if gzip {
         let _ = headers.set(&"content-encoding".to_string(), &[b"gzip".to_vec()]);
-        let _ = headers.set(&"vary".to_string(), &[b"Accept-Encoding".to_vec()]);
+        let vary = if cache_control == "private, no-store" {
+            "Accept, Accept-Encoding"
+        } else {
+            "Accept-Encoding"
+        };
+        let _ = headers.set(&"vary".to_string(), &[vary.as_bytes().to_vec()]);
     }
     // Security headers (`[S-04]`)
     let _ = headers.set(
