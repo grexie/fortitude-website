@@ -221,7 +221,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 match path {
                     // Shared caches may ignore Vary on .md paths.
                     _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
-                    "/" | "/index.html" | "/app.js" => "no-cache, must-revalidate",
+                    "/" | "/index.html" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
                 },

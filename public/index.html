@@ -360,7 +360,7 @@
             <p><strong>Every 24 hours, each verified GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
             <div id="faucet-verify" hidden>
               <strong>Verify your GitHub account</strong>
-              <p>Copy this code into a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">new public gist</a> named <code>fortitude.txt</code>. Include only the code.</p>
+              <p>Create a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">public Gist</a> with one file. Leave the filename blank or enter <code>fortitude.txt</code>. Paste only the code into the file, save it, then copy the Gist URL here.</p>
               <code id="faucet-code"></code>
               <div class="faucet-actions">
                 <button class="btn btn-secondary" type="button" id="faucet-copy">Copy code</button>
@@ -516,7 +516,7 @@
       <div class="section-head reveal">
         <div class="eyebrow eyebrow-gold">v0.4.6 Shielded-Only V6 &amp; Audit Remediation (FORT-4080-v0.4.6-R6)</div>
         <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.4.6</strong> upgrades Chain <code>4080</code> in place without resetting history. The <code>/status</code> endpoint reports block history and published checkpoints separately. The v0.4.5 snapshot had <code>13</code> published checkpoint heights through block <code>30</code>. The live badge reads the current count.</p>
+        <p>Release <strong>v0.4.6</strong> upgrades Chain <code>4080</code> in place without resetting history. The <code>/status</code> endpoint reports block history and published checkpoints separately. The block <code>37</code> snapshot has <code>20</code> published checkpoint heights at <code>3, 10, 20–37</code>. The live badge reads the current count.</p>
         <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
         <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, handover and sponsorship remain inactive.</p>
       </div>
@@ -660,7 +660,7 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Work in Progress · Roadmap</div>
         <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Network-level <strong>Winterfell FRI ZK-STARK</strong> shielded-only privacy (Protocol V5/V6), Protocol V6 shielded proposer tip / deterministic burn settlement, browser Wasm proving, EFS-backed fenced signer WALs, atomic SQLite persistence, and complete block history (<code>1..tip</code>) with published 2-of-3 quorum checkpoint certificates (<code>13</code> checkpoint heights <code>3, 10, 20–30</code> at the <code>v0.4.5</code> capture; live counts reported dynamically via <code>/status</code>) are shipping live in <strong>v0.4.6 Testnet (Chain 4080)</strong>.</p>
+        <p>Fortitude is under active pre-mainnet engineering. Network-level <strong>Winterfell FRI ZK-STARK</strong> shielded-only privacy (Protocol V5/V6), Protocol V6 shielded proposer tip / deterministic burn settlement, browser Wasm proving, EFS-backed fenced signer WALs, atomic SQLite persistence, and complete block history (<code>1..tip</code>) with published 2-of-3 quorum checkpoint certificates (<code>20</code> checkpoint heights <code>3, 10, 20–37</code> at the block 37 capture; live counts reported dynamically via <code>/status</code>) are shipping live in <strong>v0.4.6 Testnet (Chain 4080)</strong>.</p>
       </div>
 
       <div class="roadmap-grid">
@@ -678,10 +678,10 @@
 
         <div class="roadmap-card reveal">
           <div class="phase-tag phase-next">Phase 2 · Next</div>
-          <h3>Multi-Leader BFT &amp; Nested Contracts</h3>
+          <h3>Archive pilot &amp; independent testing</h3>
           <ul>
-            <li>Automatic HotStuff / CometBFT leader rotation &amp; view-change failover</li>
-            <li>Atomic nested cross-contract calls with gas, reentrancy &amp; rollback semantics (FRC-4626)</li>
+            <li>Continue v0.4.x through at least v0.4.14, then review readiness for the v0.5 archive pilot</li>
+            <li>Test retrieval and recovery under pinned consensus. Begin technical outreach after verified v0.5.2 deployment</li>
             <li>Encrypted validator P2P mesh using ML-KEM-768 + ML-DSA-87 compact block gossip</li>
             <li>Multi-host soak benchmarks &amp; cold archive restore verification</li>
           </ul>
@@ -694,7 +694,7 @@
             <li>Independent third-party audit of <code>fort-zk</code> AIR constraints, VM determinism &amp; consensus</li>
             <li>Client-side local note Merkle tree sync (zero leaf-index RPC queries)</li>
             <li>Decentralized validator onboarding &amp; formal key-rotation governance</li>
-            <li>Mainnet genesis launch</li>
+            <li>Target v1.0.0 for mainnet after outreach, independent checks and release approval</li>
           </ul>
         </div>
       </div>
@@ -718,6 +718,6 @@
     </div>
   </footer>
 
-  <script src="/app.37208a966077.js"></script>
+  <script src="/app.95b90797c8c1.js"></script>
 </body>
 </html>

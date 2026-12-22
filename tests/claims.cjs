@@ -141,7 +141,10 @@ assert(html.includes("HTTP/JSON") && html.includes("Phase 2"), "index.html must 
 assert(!html.includes("zero identifiers, zero public addresses, zero reused signing keys, and identical 144B ciphertext sizes"), "index.html #principles card 03 must include calldata/caller_tag/RPC caveats");
 assert(html.includes("contract-scoped <code>caller_tag</code>"), "index.html #principles card 03 must qualify contract-scoped caller_tag");
 assert(!html.includes("full historical 2-of-3 finality certificates"), "index.html must not claim full historical 2-of-3 finality certificates");
-assert(html.includes("13</code> published checkpoint heights") || html.includes("13</code> checkpoint heights"), "index.html must state 13 published checkpoint heights through block 30");
+assert(html.includes("20</code> published checkpoint heights") && html.includes("3, 10, 20–37"), "show the sparse block 37 snapshot");
+for (const milestone of ["v0.4.14","v0.5.2","v1.0.0"]) {
+  assert(html.includes(milestone) && fip102.includes(milestone), "missing milestone "+milestone);
+}
 assert(html.includes("ArchiveRegistry.for"), "index.html must describe replayable ArchiveRegistry.for");
 assert(html.includes("StorageSealAir"), "index.html must describe Winterfell StorageSealAir observation profile");
 assert(fs.readFileSync(path.join(pubDir, m[1]), "utf8").includes("status.certificates_count"), "hashed app script must render dynamic certificates_count");
