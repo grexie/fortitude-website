@@ -357,7 +357,7 @@ interface primitives {
     if (!pending) return;
     try {
       await navigator.clipboard.writeText(code.textContent);
-      faucetOutEl.textContent = "Code copied. Paste only the code into fortitude.txt.";
+      faucetOutEl.textContent = "Code copied. Paste it into the file content. Leave the filename blank or use fortitude.txt.";
     } catch { faucetOutEl.textContent = "Select and copy the verification code manually."; }
   });
   clearCode();
@@ -380,7 +380,7 @@ interface primitives {
       return;
     }
     const verifying = Boolean(pending);
-    const proof = verifying ? {claim_token: pending.token, gist_url: (gistField.value || "").trim()} : {issue_code:true};
+    const proof = verifying ? {claim_token: pending.token, gist_url: (gistField.value || "").trim().replace(/\/+$/, "")} : {issue_code:true};
     if (verifying && !/^https:\/\/gist\.github\.com\/[A-Za-z0-9-]{1,39}\/[0-9a-fA-F]{5,40}$/.test(proof.gist_url)) {
       faucetOutEl.textContent = "Enter the full gist URL, including your GitHub username.";
       return;

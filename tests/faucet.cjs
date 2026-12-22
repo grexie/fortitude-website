@@ -8,6 +8,7 @@ const pubDir = path.join(__dirname, "..", "public");
 const html = fs.readFileSync(path.join(pubDir, "index.html"), "utf8");
 const m = html.match(/src="\/(app\.[a-f0-9]+\.js)"/);
 assert(m, "public/index.html must reference a content-hashed /app.<hash>.js asset");
+assert(html.includes("Leave the filename blank") && html.includes("fortitude.txt"));
 const src = fs.readFileSync(path.join(pubDir, m[1]), "utf8");
 const pos = src.indexOf("  const TESTNET_RPC =");
 assert(pos >= 0 && src.trimEnd().endsWith("})();"));
@@ -124,9 +125,10 @@ async function run(mode) {
     assert.ok(!get("faucet-output").textContent.includes("ab".repeat(56)));
     await btn.click();
     assert.equal(calls.length,3);
-    get("faucet-gist").value="https://gist.github.com/user/abcde";
+    get("faucet-gist").value="https://gist.github.com/user/abcde/";
     await Promise.all([btn.click(),btn.click()]);
     assert.equal(calls.length,4);
+    assert.equal(JSON.parse(calls[3][2]).gist_url,"https://gist.github.com/user/abcde");
     assert.equal(JSON.parse(calls[3][2]).claim_token,"ab".repeat(56));
     assert.match(get("faucet-output").textContent,/Submitted/);
     get("faucet-asset").value="FORT_SHIELDED";
@@ -134,7 +136,7 @@ async function run(mode) {
     await btn.click();
     assert.equal(btn.textContent,"Verify and claim 0.5 FORT");
     assert.equal(JSON.parse(calls[4][2]).address,get("faucet-target").value);
-    get("faucet-gist").value="https://gist.github.com/user/abcde";
+    get("faucet-gist").value="https://gist.github.com/user/abcde/";
     await btn.click();
     assert.equal(JSON.parse(calls[5][2]).asset,"FORT_SHIELDED");
     assert.equal(get("faucet-verify").hidden,true);
