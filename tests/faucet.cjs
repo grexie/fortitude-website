@@ -34,9 +34,20 @@ async function run(mode) {
   const els = {};
   const get = (id) => (els[id] ??= { addEventListener: (name, handler) => (get(id)[name] = handler) });
   const calls = [];
+  let timer, used = false;
+  const setTimeout = (cb, delay) => (timer = { cb, delay });
+  const clearTimeout = (id) => { if (timer === id) timer = undefined; };
   const fetch = async (url, args = {}) => {
     const pathname = new URL(url).pathname;
     calls.push([pathname, args.method || "GET", args.body]);
+    if (mode === "throttle-both" && calls.length <= 2) {
+      return { status: 429, ok: false, headers: { get: () => pathname === "/status" ? "1" : " 3 " } };
+    }
+    if (!used && ((mode === "throttle-post" && args.method === "POST") ||
+        (mode === "throttle-read" && pathname === "/status"))) {
+      used = true;
+      return { status: 429, ok: false, headers: { get: () => " 3 " } };
+    }
     if (mode === "offline") throw new Error("offline mock");
     if (pathname === "/status") {
       return {
@@ -51,16 +62,42 @@ async function run(mode) {
       return { ok: true, json: async () => ({ ...healthyInfo, enabled: mode !== "disabled" }) };
     }
     if (pathname === "/faucet") {
+      if (mode === "invalid") return { ok: false, status: 400, json: async () => ({ error: "invalid tag" }) };
+      if (mode === "busy") return { ok: false, status: 503, json: async () => { throw Error("HTML"); } };
       return { ok: true, json: async () => ({ mockReceipt: true }) };
     }
     throw new Error("unexpected request: " + pathname);
   };
-  vm.runInNewContext(handlers, { document: { getElementById: get }, fetch }, { timeout: 1000 });
+  vm.runInNewContext(handlers, { document: { getElementById: get }, fetch, setTimeout, clearTimeout }, { timeout: 1000 });
   const badge = get("faucet-net-status");
   const btn = get("btn-faucet-drip");
   assert.equal(btn.disabled, true);
   await new Promise((resolve) => setImmediate(resolve));
-  if (mode === "healthy") {
+  if (mode.startsWith("throttle")) {
+    if (mode === "throttle-post") {
+      get("faucet-target").value = "11".repeat(32);
+      get("faucet-asset").value = "FRC20";
+      await Promise.all([btn.click(), btn.click()]);
+    }
+    assert.equal(badge.textContent, "RATE LIMITED");
+    assert.equal(btn.disabled, true);
+    assert.equal(timer.delay, 3000);
+    assert.match(get("faucet-output").textContent, /3 seconds/);
+    await btn.click();
+    await timer.cb();
+    assert.equal(btn.disabled, false);
+    assert.equal(calls.filter(c => c[1] === "POST").length, Number(mode === "throttle-post"));
+    console.log(mode, "cooldown and identity check passed");
+    return;
+  }
+  if (mode === "invalid" || mode === "busy") {
+    get("faucet-target").value = "11".repeat(32);
+    get("faucet-asset").value = "FRC20";
+    await btn.click();
+    assert.equal(calls.length, 3);
+    assert.match(get("faucet-output").textContent, mode === "invalid" ? /^invalid tag$/ : /HTTP 503/);
+    assert.equal(btn.disabled, false);
+  } else if (mode === "healthy") {
     assert.equal(badge.textContent, "LIVE · Chain 4080 · V6 Shielded · #25 · 13 certs");
     assert.equal(btn.disabled, false);
     for (const [asset, target] of [["FORT", "11".repeat(32)], ["FRC20", "x".repeat(64)],
@@ -85,7 +122,7 @@ async function run(mode) {
 }
 
 (async () => {
-  for (const mode of ["healthy", "offline", "chain", "protocol", "public", "disabled"]) {
+  for (const mode of ["healthy", "offline", "chain", "protocol", "public", "disabled", "busy", "invalid", "throttle-both", "throttle-post", "throttle-read"]) {
     await run(mode);
   }
 })().catch((err) => {
