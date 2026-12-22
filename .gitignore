@@ -2,5 +2,4 @@
 /dist
 *.solid
 /fortitude-website
-Cargo.lock
 .DS_Store
