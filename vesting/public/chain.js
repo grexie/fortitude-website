@@ -1,0 +1,100 @@
+// Set only after the signed production genesis and component have been reviewed.
+// Expected {genesisHash, genesisMs, codeHash}. No runtime network overrides.
+export const NETWORK = null;
+export const UNIT = 10n ** 18n;
+export const TERM = 315360000000n;
+export const funds = Object.freeze([
+  Object.freeze({name:'Grexie Development', cap:10000000n * UNIT,
+    to:'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
+    recipient:'forts1:WV4CigJO6n…x6t938Z4aA', recipientHash:'5f97b29a4cc0f812cd9208dcbb7a12be102c2f4aaaa115a5656a2877ae7f58b6'}),
+  Object.freeze({name:'Ecosystem Development', cap:15000000n * UNIT,
+    to:'fort137tlhw0lxxzszpd5m9ct4waxd5xg542k89h45elq2wjdtacdnfds2a7te6',
+    recipient:'forts1:b3jdpro-8H…OaMgpz32DQ', recipientHash:'da70782db4af5f7f1237de0f99bc3e74286cddcec353d1ed0e2079d9ea00786c'}),
+  Object.freeze({name:'Community Adoption', cap:10000000n * UNIT,
+    to:'fort1gtm5mafsy52xtyfvcny5rvp0k89xkcrcae6qdn79vksdvktgwy8q8gzusd',
+    recipient:'forts1:CvJ6pK4qvT…AsvwPnLAqA', recipientHash:'10824baaf554999c144555992bd0c12e211530161ce5e3a4ab8cfbf991a3609f'}),
+  Object.freeze({name:'Security & Research', cap:5000000n * UNIT,
+    to:'fort1ld4qq80kaw3swpajwh3rm3evs0pgkqt4gpnaa62zep88sq6htalqtrqvtc',
+    recipient:'forts1:VtNyWi0Mki…M9LTnjC1Mg', recipientHash:'3ae29da9eab8e9754df92343eebb818c267a44df5121e7e186412622f8ef24d8'}),
+]);
+
+export function vested(cap, ms) {
+  if (ms < 0n) return 0n;
+  const initial = cap / 10n;
+  return initial + (cap - initial) * (ms > TERM ? TERM : ms) / TERM;
+}
+export const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+export const digest = async bytes => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+export function requireValid(ok) {
+  if (!ok) throw new Error('Unable to verify the network or treasury data.');
+}
+export function unhex(value, length) {
+  requireValid(typeof value === 'string' && value.length === length*2 && /^[a-f0-9]+$/.test(value));
+  return Uint8Array.from(value.match(/../g), s => parseInt(s,16));
+}
+function asHex(arr, size) {
+  requireValid(Array.isArray(arr) && arr.length === size &&
+    arr.every(b => Number.isInteger(b) && b >= 0 && b < 256));
+  return hex(arr);
+}
+const amount = value => BigInt('0x'+hex(unhex(value,16).reverse()));
+const key = name => hex(new TextEncoder().encode('fip101:v1:'+name));
+const rpc = async (path, body) => {
+  const response = await fetch('https://rpc.fortitude.grexie.com/'+path, {
+    credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(8000),
+    ...(body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
+  });
+  if (!response.ok) throw new Error('Public RPC unavailable.');
+  return response.json();
+};
+function status(s, pin) {
+  requireValid(s.chain_id === 4134 && s.shielded_only === true &&
+    s.genesis_hash === pin.genesisHash && Number.isSafeInteger(s.height) &&
+    s.height > 0 && s.finalized_height === s.height);
+  unhex(s.state_root,32);
+}
+export async function snapshot(pin = NETWORK, read = rpc) {
+  requireValid(pin && Number.isSafeInteger(pin.genesisMs) && pin.genesisMs > 0);
+  unhex(pin.genesisHash,32);
+  unhex(pin.codeHash,32);
+  const head = await read('status');
+  status(head,pin);
+  const same = s => requireValid(s.height === head.height && s.state_root === head.state_root);
+  const block = await read('block-header/'+head.height);
+  const time = block.timestamp_ms;
+  requireValid(block.chain_id === 4134 && block.height === head.height &&
+    asHex(block.state_root,32) === head.state_root && Number.isSafeInteger(time) &&
+    time >= pin.genesisMs && Math.abs(Date.now()-time) <= 120000);
+  const elapsed = BigInt(time-pin.genesisMs);
+  const rows = await Promise.all(funds.map(async (fund, i) => {
+    const to = fund.to;
+    const [acct, conf, paid, call] = await Promise.all([
+      read('account/'+to), read('storage/'+to+'/'+key('config')),
+      read('storage/'+to+'/'+key('released')), read('call',{to,data_hex:'30792662'})
+    ]);
+    [conf,paid,call].forEach(same);
+    const cfg = unhex(conf.value_hex,1225);
+    requireValid(asHex(acct.code_hash,32) === pin.codeHash && cfg[0] === i &&
+      new DataView(cfg.buffer).getBigUint64(1,true) === BigInt(pin.genesisMs) &&
+      await digest(cfg.slice(9)) === fund.recipientHash);
+    const due = amount(call.output_hex), released = amount(paid.value_hex);
+    requireValid(due + released === vested(fund.cap,elapsed));
+    return {due,released};
+  }));
+  const end = await read('status');
+  status(end,pin);
+  same(end);
+  return {height:head.height, time, elapsed, rows};
+}
+export async function receipt(hash, pin = NETWORK, read = rpc) {
+  unhex(hash,32);
+  requireValid(pin);
+  const tx = await read('receipt/'+hash);
+  const s = await read('status');
+  status(s,pin);
+  requireValid(asHex(tx.tx_hash,32) === hash && Number.isSafeInteger(tx.block_height) &&
+    tx.block_height > 0 && tx.block_height <= s.finalized_height);
+  if (tx.success === false) return {failed:true};
+  requireValid(tx.success === true);
+  return {released:amount(asHex(tx.output,16)), height:tx.block_height};
+}

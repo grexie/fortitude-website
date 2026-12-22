@@ -351,18 +351,28 @@
             <label class="f-label" for="faucet-asset">Testnet asset · V6 · Native FORT is shielded only</label>
             <select id="faucet-asset" class="f-input">
               <option value="FRC20">FRC-20 Test Token — tFRC20 (1,000 tFRC20 · Pseudonymous 64-char hex tag32)</option>
-              <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · Use Honeypot Wallet for forts1:... drips)</option>
+              <option value="FORT_SHIELDED">Shielded Native FORT (10 FORT · forts1:…)</option>
             </select>
 
-            <p>Token tags are pseudonymous. Reusing a tag links activity. Token amounts and call data are public. Native FORT uses shielded notes.</p>
-            <label class="f-label" for="faucet-target">Pseudonymous 64-char hex <code>tag32</code> (for <code>tFRC20</code>) — or open <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a> for 1-click <code>forts1:...</code> shielded FORT drips</label>
-            <input id="faucet-target" class="f-input" type="text" placeholder="64-char hex pseudonymous holder tag32" autocomplete="off" spellcheck="false" />
-
-            <div class="faucet-actions">
-              <button class="btn btn-primary" id="btn-faucet-drip" type="button">Request tFRC20</button>
-              <a class="btn btn-secondary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Open Honeypot Wallet</a>
+            <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
+            <label class="f-label" for="faucet-target">Recipient from <a href="https://honeypot.grexie.com/" rel="noopener noreferrer" target="_blank">Honeypot Wallet</a></label>
+            <input id="faucet-target" class="f-input" type="text" placeholder="64-character tag32" maxlength="1629" autocomplete="off" spellcheck="false" />
+            <p>One claim per asset and GitHub account every 24 hours. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
+            <div id="faucet-verify" hidden>
+              <strong>Verify your GitHub account</strong>
+              <p>Copy this code into a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">new public gist</a> named <code>fortitude.txt</code>. Include only the code.</p>
+              <code id="faucet-code"></code>
+              <div class="faucet-actions">
+                <button class="btn btn-secondary" type="button" id="faucet-copy">Copy code</button>
+                <button class="btn btn-secondary" type="button" id="faucet-reset">Start over</button>
+              </div>
+              <label class="f-label" for="faucet-gist">Public gist URL</label>
+              <input class="f-input" id="faucet-gist" type="url" placeholder="https://gist.github.com/username/…" maxlength="110" autocomplete="off" spellcheck="false" />
             </div>
-            <pre class="faucet-output" id="faucet-output">Ready — enter a 64-char hex pseudonymous tag32 for tFRC20, or open honeypot.grexie.com for shielded FORT notes.</pre>
+            <div class="faucet-actions">
+              <button class="btn btn-primary" id="btn-faucet-drip" disabled type="button">Get verification code</button>
+            </div>
+            <pre class="faucet-output" aria-live="polite" id="faucet-output">Enter your testnet recipient to begin.</pre>
           </div>
         </div>
 
@@ -430,10 +440,10 @@
             <h3>Monetary Policy &amp; Onboarding (FIP-100–104)</h3>
             <span class="wit-pill">Draft · v0.7–v1.0</span>
           </div>
-          <p class="faucet-sub">No-ICO, hard-capped <strong>100,000,000 FORT</strong> monetary policy, 10-year consensus-enforced Grexie treasury vesting (pinned <code>forts1:…</code>), calibrated shielded fees (<code>0.0001</code> / <code>0.0005 FORT</code>), Honeypot fee sponsorship, and publicly verifiable aggregate supply commitments.</p>
+          <p class="faucet-sub">No-ICO, hard-capped <strong>100,000,000 FORT</strong> monetary policy, four ten-year treasury contracts with 10% available at genesis (pinned <code>forts1:…</code>), calibrated shielded fees (<code>0.0001</code> / <code>0.0005 FORT</code>), Honeypot fee sponsorship, and publicly verifiable aggregate supply commitments.</p>
           <ul class="crate-list">
             <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Monetary Policy, 100M Max Supply &amp; Calibrated Shielded Fee Floor (<code>10^14</code> / <code>5×10^14</code> base units).</span></li>
-            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60/15/10/10/5%), no ICO and 10-year Grexie vesting. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
+            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60/15/10/10/5%), no ICO and continuous vesting. <a href="https://vesting.fortitude.grexie.com/">Treasury monitor</a>. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
             <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required, Staged <code>v0.5</code>→<code>v1.0</code> Rollout).</span></li>
             <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps).</span></li>
             <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>).</span></li>
@@ -708,6 +718,6 @@
     </div>
   </footer>
 
-  <script src="/app.0a672b543cc0.js"></script>
+  <script src="/app.e928a38e2e09.js"></script>
 </body>
 </html>

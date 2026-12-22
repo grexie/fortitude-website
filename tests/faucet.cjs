@@ -22,7 +22,7 @@ const healthyStatus = {
   certificates_count: 13,
 };
 const healthyInfo = {
-  enabled: true,
+  enabled: true, verification:"github-gist-v1",
   fort_enabled: true,
   tfrc20_enabled: true,
   chain_id: 4080,
@@ -64,7 +64,8 @@ async function run(mode) {
     if (pathname === "/faucet") {
       if (mode === "invalid") return { ok: false, status: 400, json: async () => ({ error: "invalid tag" }) };
       if (mode === "busy") return { ok: false, status: 503, json: async () => { throw Error("HTML"); } };
-      return { ok: true, json: async () => ({ mockReceipt: true }) };
+      if (JSON.parse(args.body).issue_code) return {ok:true,json:async()=>({code:"fortitude-4080-"+"ab".repeat(16), claim_token:"ab".repeat(56),expires_in:600})};
+      return {ok:true,json:async()=>({ok:true,tx_hash:"ab".repeat(32)})};
     }
     throw new Error("unexpected request: " + pathname);
   };
@@ -110,9 +111,24 @@ async function run(mode) {
     get("faucet-target").value = "11".repeat(32);
     get("faucet-asset").value = "FRC20";
     await btn.click();
-    assert.deepEqual(JSON.parse(calls[2][2]), { asset: "FRC20", owner_tag_hex: "11".repeat(32) });
-    assert.deepEqual(calls[2].slice(0, 2), ["/faucet", "POST"]);
-    assert.match(get("faucet-output").textContent, /mockReceipt/);
+    assert.deepEqual(JSON.parse(calls[2][2]), { asset: "FRC20", owner_tag_hex: "11".repeat(32), issue_code:true });
+    assert.equal(get("faucet-code").textContent,"fortitude-4080-"+"ab".repeat(16));
+    assert.ok(!get("faucet-output").textContent.includes("ab".repeat(56)));
+    await btn.click();
+    assert.equal(calls.length,3);
+    get("faucet-gist").value="https://gist.github.com/user/abcde";
+    await Promise.all([btn.click(),btn.click()]);
+    assert.equal(calls.length,4);
+    assert.equal(JSON.parse(calls[3][2]).claim_token,"ab".repeat(56));
+    assert.match(get("faucet-output").textContent,/Submitted/);
+    get("faucet-asset").value="FORT_SHIELDED";
+    get("faucet-target").value="forts1:"+"A".repeat(1622);
+    await btn.click();
+    assert.equal(JSON.parse(calls[4][2]).address,get("faucet-target").value);
+    get("faucet-gist").value="https://gist.github.com/user/abcde";
+    await btn.click();
+    assert.equal(JSON.parse(calls[5][2]).asset,"FORT_SHIELDED");
+    assert.equal(get("faucet-verify").hidden,true);
   } else {
     assert.equal(badge.textContent, "UNAVAILABLE");
     assert.equal(btn.disabled, true);
