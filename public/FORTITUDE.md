@@ -3,7 +3,7 @@
 **Companion to:** `SPEC.md`, `HOSTED.md` (`github.com:grexie/solid`), & `specs/FRC-20.md` (`FRC-20` Token Standard)  
 **Release:** `v0.5.0` launches a clean-genesis **Testnet (`Chain 4314`, Protocol V8)** moving shielded notes and proofs natively to **Plonky3 KoalaBear + Poseidon2** (`120`-bit conjectured PQ security, recursive outer batch seals) alongside `FIP-114` Level 1 host ZK primitives and `FIP-1967` upgradeable proxies, retiring legacy Chain `4080`.
 **Testnet Network Identity:** `chain_id = 4314` (`genesis_hash = SHA3-256("fort:genesis:v1:" || 4314u64_le) = 79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd`, S3 archive prefix `testnet-v0.5.0`; clean genesis break retiring legacy Chain `4080` [`v0.4.x`]; Mainnet `chain_id = 4134` remains scheduled for `v1.0.0`; disposable testnet balances are NOT carried across resets or converted to mainnet)  
-**Public Testnet RPC:** `https://rpc-testnet-v0.1.2.fortitude.grexie.com` (rate-limited ECS Fargate; root validators disable public RPC)  
+**Public Testnet RPC:** `https://rpc.testnet.fortitude.grexie.com` (rate-limited ECS Fargate; legacy alias `https://rpc-testnet-v0.1.2.fortitude.grexie.com`; root validators disable public RPC)  
 **Active Testnet Validator Roster (2-of-3 Quorum):**
 - `root-1` (Leader): `fort1gx2thk34x9a55pddp5j4jqs38knz4wd2n48me3lapwax39t9wz8s4gnkd3`
 - `root-2` (Attesting Replica): `fort12h3t87w2c8rp8e65rcfjdp7c4r422d684wulc9d7ss6r4lwlhy2s7slhwa`

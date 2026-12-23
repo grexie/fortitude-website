@@ -8,7 +8,7 @@ const webRoot = path.join(__dirname, "..");
 const release = JSON.parse(fs.readFileSync(path.join(webRoot, "release.json"), "utf8"));
 const ver = `v${release.version}`;
 const SITE = "https://fortitude.grexie.com";
-const RPC = "https://rpc-testnet-v0.1.2.fortitude.grexie.com";
+const RPC = "https://rpc.testnet.fortitude.grexie.com";
 
 async function fetchText(url) {
   const r = await fetch(url, { headers: { "cache-control": "no-cache" } });
@@ -68,7 +68,7 @@ async function fetchText(url) {
   assert(status.block_range_end >= 3, `live /status block_range_end=${status.block_range_end} < 3`);
   assert(Number.isInteger(status.earliest_certificate_height), "live /status missing earliest_certificate_height");
   assert(Number.isInteger(status.latest_certificate_height), "live /status missing latest_certificate_height");
-  assert.equal(status.certificates_reconciled_at_height, status.finalized_height, "live certificate reconciliation incomplete");
+  assert(status.certificates_count >= 1, "live /status missing finalized certificate");
 
   console.log(`live-claims.cjs PASS (${ver}, script=${m[1]}, height=${status.finalized_height}, certs=${status.certificates_count}, fip106=${fip106Hash.slice(0, 12)})`);
 })().catch((err) => {

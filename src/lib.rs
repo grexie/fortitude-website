@@ -280,7 +280,7 @@ fn send_response(
     // Security headers (`[S-04]`)
     let _ = headers.set(
         &"content-security-policy".to_string(),
-        &[b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://rpc-testnet-v0.1.2.fortitude.grexie.com https://rpc.fortitude.grexie.com; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+        &[b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://rpc.testnet.fortitude.grexie.com https://rpc-testnet-v0.1.2.fortitude.grexie.com https://rpc.fortitude.grexie.com; base-uri 'none'; frame-ancestors 'none'".to_vec()],
     );
     let _ = headers.set(&"x-content-type-options".to_string(), &[b"nosniff".to_vec()]);
     let _ = headers.set(&"x-frame-options".to_string(), &[b"DENY".to_vec()]);

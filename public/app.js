@@ -257,8 +257,8 @@ interface primitives {
     } catch {}
   });
 
-  // Live Testnet Faucet & Network Identity Verification (rpc-testnet-v0.1.2.fortitude.grexie.com, Chain 4314 V8 KoalaBear Shielded-Only)
-  const TESTNET_RPC = "https://rpc-testnet-v0.1.2.fortitude.grexie.com";
+  // Live Testnet Faucet & Network Identity Verification (rpc.testnet.fortitude.grexie.com, Chain 4314 V8 KoalaBear Shielded-Only)
+  const TESTNET_RPC = "https://rpc.testnet.fortitude.grexie.com";
   const EXPECTED_CHAIN_ID = 4314;
   const MIN_SHIELDED_PROTOCOL_VERSION = 8;
   const faucetStatusEl = document.getElementById("faucet-net-status");
