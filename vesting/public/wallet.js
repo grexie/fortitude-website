@@ -1,6 +1,7 @@
 // Honeypot's WalletConnect v2 relay profile. All pairing state is ephemeral.
 import {NETWORK, funds, hex, unhex, digest, requireValid} from './chain.js';
 const wallet = 'https://honeypot.grexie.com';
+const rpcUrl = 'https://rpc.fortitude.grexie.com';
 const chain = 'fortitude:4134';
 const method = 'fort_signTransaction';
 const utf8 = new TextEncoder();
@@ -8,17 +9,49 @@ const random = n => crypto.getRandomValues(new Uint8Array(n));
 const id = () => hex(random(16));
 const sender = 'dapp_' + id();
 const aes = raw => crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
-async function seal(key, payload) {
-  const iv = random(12);
-  const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv},key,utf8.encode(JSON.stringify(payload)));
-  return btoa(String.fromCharCode(1,...iv,...new Uint8Array(encrypted)))
-    .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+function toBase64Url(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
-async function open(key, ciphertext) {
+async function deriveRelayAuth(raw) {
+  const base = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    {name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:utf8.encode('honeypot:wc:relay-auth:v1')},
+    base,
+    256
+  );
+  return hex(new Uint8Array(bits));
+}
+async function seal(key, topic, senderId, payload) {
+  const iv = random(12);
+  const additionalData = utf8.encode(topic + ':' + senderId);
+  const encrypted = await crypto.subtle.encrypt(
+    {name:'AES-GCM', iv, additionalData},
+    key,
+    utf8.encode(JSON.stringify(payload))
+  );
+  const ct = new Uint8Array(encrypted);
+  const combined = new Uint8Array(1 + 12 + ct.length);
+  combined[0] = 1;
+  combined.set(iv, 1);
+  combined.set(ct, 13);
+  return toBase64Url(combined);
+}
+async function open(key, topic, senderId, ciphertext) {
   requireValid(typeof ciphertext === 'string' && ciphertext.length < 65536);
-  const bytes = Uint8Array.from(atob(ciphertext.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
+  const pad = ciphertext.length % 4 === 0 ? '' : '='.repeat(4 - (ciphertext.length % 4));
+  const bytes = Uint8Array.from(atob(ciphertext.replaceAll('-','+').replaceAll('_','/') + pad), c=>c.charCodeAt(0));
   requireValid(bytes.length >= 29 && bytes[0] === 1);
-  const data = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(1,13)},key,bytes.slice(13));
+  const additionalData = utf8.encode(topic + ':' + (senderId || ''));
+  const data = await crypto.subtle.decrypt(
+    {name:'AES-GCM', iv:bytes.slice(1,13), additionalData},
+    key,
+    bytes.slice(13)
+  );
   return JSON.parse(new TextDecoder().decode(data));
 }
 async function relay(path, payload) {
@@ -28,34 +61,43 @@ async function relay(path, payload) {
     headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
   });
   if (!res.ok) throw new Error('Wallet relay unavailable.');
-  if (path === 'poll') return (await res.json()).messages;
+  if (path === 'poll') return res.json();
 }
-async function publish({key,topic}, data) {
+async function publish({key,topic,auth}, data) {
   const ts = Date.now();
-  await relay('publish',{id:id(),topic,sender,ts,ciphertext:await seal(key,{...data,ts})});
+  await relay('publish',{id:id(),topic,sender,auth,ts,ciphertext:await seal(key,topic,sender,{...data,ts})});
 }
-async function receive({key,topic}, matches) {
+async function receive({key,topic,auth}, matches) {
   const end = Date.now()+120000;
   let afterSk;
   while (Date.now()<end) {
-    const rows = await relay('poll',{topic,afterSk,limit:40});
-    requireValid(Array.isArray(rows));
-    for (const row of rows) {
-      if (typeof row.sk === 'string') afterSk = row.sk;
-      if (row.sender === sender) continue;
-      let body;
-      try { body = await open(key,row.ciphertext); } catch { continue; }
-      if (!body || !(matches(body) || body.type === 'wc_session_delete')) continue;
-      if (row.sk) await relay('ack',{topic,sks:[row.sk]}).catch(()=>{});
-      if (body.type === 'wc_session_delete') throw new Error('Honeypot disconnected.');
-      return body;
+    let cursor = afterSk;
+    for (let page = 0; page < 25; page++) {
+      const res = await relay('poll',{topic,auth,afterSk:cursor,limit:40});
+      const rows = res?.messages;
+      requireValid(Array.isArray(rows));
+      for (const row of rows) {
+        if (row.sender === sender) continue;
+        let body;
+        try { body = await open(key,topic,row.sender,row.ciphertext); } catch { continue; }
+        // Advance durable cursor ONLY after authenticated decryption succeeds
+        if (typeof row.sk === 'string') afterSk = row.sk;
+        if (!body || typeof body.ts !== 'number' || !Number.isFinite(body.ts) || Math.abs(Date.now() - body.ts) > 300000) continue;
+        if (!(matches(body) || body.type === 'wc_session_delete')) continue;
+        if (row.sk) await relay('ack',{topic,auth,sks:[row.sk]}).catch(()=>{});
+        if (body.type === 'wc_session_delete') throw new Error('Honeypot disconnected.');
+        return body;
+      }
+      const nextSk = typeof res?.nextSk === 'string' && res.nextSk.length > 0 ? res.nextSk : undefined;
+      if (!nextSk || nextSk === cursor) break;
+      cursor = nextSk;
     }
     await new Promise(resolve => setTimeout(resolve,1000));
   }
   throw new Error('Honeypot timed out. Check wallet activity before retrying.');
 }
 async function channel(bytes) {
-  return {key:await aes(bytes), topic:await digest(bytes)};
+  return {key:await aes(bytes), topic:await digest(bytes), auth:await deriveRelayAuth(bytes)};
 }
 export async function pair(launch, pin = NETWORK) {
   // Bind the wallet call to the same reviewed genesis used for RPC reads.
@@ -93,7 +135,7 @@ export async function pair(launch, pin = NETWORK) {
     async release(index) {
       requireValid(active && Date.now()<expires && Number.isInteger(index) && index>=0 && index<funds.length);
       const requestId = id();
-      const params = [{to:funds[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash}];
+      const params = [{to:funds[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash,rpc_url:rpcUrl}];
       await publish(session,{type:'wc_session_request',id:requestId,chainId:chain,method,params});
       const reply = await receive(session,b=>b.type==='wc_session_response' && b.id===requestId);
       if (reply.error) throw new Error('Honeypot declined or could not complete the call.');

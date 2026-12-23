@@ -80,8 +80,8 @@
         private_balance: "50,000,000,000 base units",
         attached_fort_value: "1,500,000 base units (hidden)",
         tag_mode: isEphemeral
-          ? "ephemeral: SHA3-256(spend_key || contract || fresh_salt)"
-          : "scoped: SHA3-256(spend_key || contract)",
+          ? "ephemeral: Poseidon2-16(spend_key, contract, fresh_salt)"
+          : "scoped: Poseidon2-16(spend_key, contract)",
       },
       null,
       2
@@ -119,7 +119,7 @@
     i64.add))`,
       detail: `solid_core::validate_chain_wasm(...) -> Ok(())
 
-✓ Bytecode size: 64 bytes <= 512 KiB (binary .solid/.wasm only)
+✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8 binary .solid/.wasm cap)
 ✓ Memory bounds: 1..64 pages (4 MiB <= 16 MiB)
 ✓ Operator allow-list: strict integer-only (i32/i64), zero floats
 ✓ Proposals: threads=false, simd=false, relaxed_simd=false, gc=false
@@ -237,11 +237,38 @@ interface primitives {
 }`,
   };
 
+  const witFiles = {
+    contract: "/wit/contract.wit",
+    ctx: "/wit/chain-ctx.wit",
+    state: "/wit/chain-state.wit",
+    pq: "/wit/crypto-pq.wit",
+  };
+  const witCache = {};
+
   function showWit(key) {
     document.querySelectorAll(".wit-pill").forEach((p) => {
       p.classList.toggle("active", p.dataset.wit === key);
     });
-    document.getElementById("wit-code").textContent = witSpecs[key];
+    const el = document.getElementById("wit-code");
+    if (!el) return;
+    if (witCache[key]) {
+      el.textContent = witCache[key];
+      return;
+    }
+    el.textContent = witSpecs[key];
+    const url = witFiles[key];
+    if (url && typeof fetch === "function") {
+      fetch(url, { credentials: "omit", redirect: "error" })
+        .then((r) => (r.ok ? r.text() : null))
+        .then((text) => {
+          if (text) {
+            witCache[key] = text;
+            const active = document.querySelector(".wit-pill.active");
+            if (active && active.dataset.wit === key) el.textContent = text;
+          }
+        })
+        .catch(() => {});
+    }
   }
   document.querySelectorAll(".wit-pill").forEach((p) => {
     p.addEventListener("click", () => showWit(p.dataset.wit));
@@ -293,8 +320,8 @@ interface primitives {
     if (faucetBtnEl) faucetBtnEl.disabled = true;
     try {
       const [statusResp, infoResp] = await Promise.all([
-        fetch(`${TESTNET_RPC}/status`, { cache: "no-store" }),
-        fetch(`${TESTNET_RPC}/faucet/info`, { cache: "no-store" }),
+        fetch(`${TESTNET_RPC}/status`, { cache: "no-store", credentials: "omit", redirect: "error" }),
+        fetch(`${TESTNET_RPC}/faucet/info`, { cache: "no-store", credentials: "omit", redirect: "error" }),
       ]);
       if (statusResp.status === 429 || infoResp.status === 429) {
         cooldown(statusResp, infoResp);
@@ -404,7 +431,7 @@ interface primitives {
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         faucetOutEl.textContent = [400,403].includes(resp.status) && typeof data.error === "string" ?
-          data.error : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
+          data.error.slice(0, 300) : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
         return;
       }
       if (verifying) {

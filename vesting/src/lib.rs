@@ -141,7 +141,7 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 include_bytes!("../public/style.css"),
             ),
             "/logo.png" => (200, "image/png", include_bytes!("../../public/logo.png")),
-            "/favicon.png" => (200, "image/png", include_bytes!("../../public/favicon.png")),
+            "/favicon.png" | "/favicon.ico" => (200, "image/png", include_bytes!("../../public/favicon.png")),
             "/healthz" => (
                 200,
                 "application/json",
@@ -202,10 +202,6 @@ fn send_response(
     let _ = headers.set(
         &"strict-transport-security".to_string(),
         &[b"max-age=31536000; includeSubDomains".to_vec()],
-    );
-    let _ = headers.set(
-        &"x-powered-by".to_string(),
-        &[b"solid-hosted-wasip2".to_vec()],
     );
 
     let resp = OutgoingResponse::new(headers);

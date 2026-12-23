@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "fortitude-vesting"
-version = "0.4.6"
+version = "0.5.1"
 dependencies = [
  "wasi",
 ]

@@ -1,15 +1,16 @@
 # syntax=docker/dockerfile:1
 # Multi-stage Solid build producing a single self-booting `fortitude-website` executable.
 
-FROM rust:1-bookworm AS builder
+FROM rust:1.86.0-bookworm AS builder
 
 WORKDIR /src
 RUN rustup target add wasm32-wasip2
 
-# Expects `solid` CLI installed in builder (or build from github.com/grexie/solid)
+# Expects `solid` CLI installed in builder (pinned to reviewed commit SHA)
 ARG SOLID_REPO=https://github.com/grexie/solid.git
+ARG SOLID_REV=086f3b6ce655b910c2c2c1784c76ad8674d36125
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    cargo install --git "$SOLID_REPO" --locked solid-cli
+    cargo install --git "$SOLID_REPO" --rev "$SOLID_REV" --locked solid-cli
 
 COPY Cargo.toml Cargo.lock solid.toml build.rs release.json build.sh ./
 COPY src ./src
@@ -23,7 +24,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cp /src/dist/fortitude-website /out/fortitude-website && \
     chmod 0755 /out/fortitude-website
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-20250407-slim
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/* && \

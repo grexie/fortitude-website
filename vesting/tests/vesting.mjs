@@ -50,7 +50,7 @@ test('verify all four contracts at one final head, including all beneficiary byt
   assert.equal(data.rows[0].due,5500000n*UNIT-1n);
   for (const [path,change] of [
     ['status',s=>s.chain_id=4080],['status',s=>s.genesis_hash='00'.repeat(32)],
-    ['status',s=>s.finalized_height--],['block-header',s=>s.timestamp_ms-=130000],
+    ['status',s=>s.finalized_height--],['block-header',s=>s.timestamp_ms-=310000],
     ['account',s=>s.code_hash[2]=1],['storage',s=>s.value_hex='ef'+s.value_hex.slice(2)],
     ['storage',s=>s.value_hex=s.value_hex.slice(0,-2)+'99'],['call',s=>s.height++],
     ['call',s=>s.output_hex=amount(0n)],['call',s=>s.state_root='99'.repeat(32)]
@@ -64,16 +64,20 @@ test('receipt requires the submitted hash and a finalized outcome',async()=>{
   assert.deepEqual(await receipt(hash,pin,p=>({...read(p),success:false})),{failed:true});
 });
 const hash = b => createHash('sha256').update(b).digest('hex');
+const relayAuth = key => Buffer.from(hkdfSync('sha256', key, Buffer.alloc(32), 'honeypot:wc:relay-auth:v1', 32)).toString('hex');
 function unpack(key,row) {
   const b=Buffer.from(row.ciphertext,'base64url');
   assert.equal(b[0],1);
   const d=createDecipheriv('aes-256-gcm',key,b.subarray(1,13));
+  d.setAAD(Buffer.from(row.topic+':'+row.sender));
   d.setAuthTag(b.subarray(-16));
   return JSON.parse(Buffer.concat([d.update(b.subarray(13,-16)),d.final()]));
 }
-function pack(key,obj) {
+function pack(key,topic,obj) {
+  const sender='wallet';
   const iv=randomBytes(12), c=createCipheriv('aes-256-gcm',key,iv);
-  return {sender:'wallet',sk:'1',ciphertext:Buffer.concat([Buffer.of(1),iv,c.update(JSON.stringify(obj)),c.final(),c.getAuthTag()]).toString('base64url')};
+  c.setAAD(Buffer.from(topic+':'+sender));
+  return {sender,sk:'1',ciphertext:Buffer.concat([Buffer.of(1),iv,c.update(JSON.stringify({...obj,ts:Date.now()})),c.final(),c.getAuthTag()]).toString('base64url')};
 }
 test('Honeypot encrypted relay, wrong network rejection, explicit calls and disconnect',async t=>{
   const old=global.fetch;
@@ -100,29 +104,39 @@ test('Honeypot encrypted relay, wrong network rejection, explicit calls and disc
     const row=JSON.parse(opts.body);
     if (url.endsWith('/publish')) {
       sent=row;
+      assert.match(row.auth, /^[0-9a-f]{64}$/);
       if (session && row.topic===hash(session)) {
+        assert.equal(row.auth, relayAuth(session));
         const body=unpack(session,row);
         if (body.type==='wc_session_request') {
           assert.equal(body.method,'fort_signTransaction');
           assert.equal(body.chainId,'fortitude:4134');
-          assert.deepEqual(body.params,[{to:funds[requests].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash:pin.genesisHash}]);
+          assert.deepEqual(body.params,[{to:funds[requests].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash:pin.genesisHash,rpc_url:'https://rpc.fortitude.grexie.com'}]);
           requests++;
-          reply=pack(session,{type:'wc_session_response',id:body.id,result:'cd'.repeat(32)});
+          reply=pack(session,row.topic,{type:'wc_session_response',id:body.id,result:'cd'.repeat(32)});
         } else assert.equal(body.type,'wc_session_delete');
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic===hash(key)) {
+        assert.equal(row.auth, relayAuth(key));
         const peer=await crypto.subtle.generateKey('X25519',false,['deriveBits']);
         const pub=await crypto.subtle.importKey('raw',Buffer.from(proposal.proposerPublicKey,'hex'),'X25519',false,[]);
         const secret=await crypto.subtle.deriveBits({name:'X25519',public:pub},peer.privateKey,256);
         session=Buffer.from(hkdfSync('sha256',Buffer.from(secret),Buffer.alloc(32),'honeypot:wc:e2e:v2',32));
         const chain=attempt++?'fortitude:4134':'fortitude:4080';
-        reply=pack(key,{type:'wc_session_settle',proposalId:proposal.id,
+        reply=pack(key,row.topic,{type:'wc_session_settle',proposalId:proposal.id,
           responderPublicKey:Buffer.from(await crypto.subtle.exportKey('raw',peer.publicKey)).toString('hex'),
           accounts:[chain+':'+funds[0].to],chains:[chain],walletMeta:{url:wallet}});
-      } else assert.equal(row.topic,hash(session));
-      return Response.json({messages:[sent,{ciphertext:'invalid'},reply]});
-    } else assert.deepEqual(row.sks,['1']);
+      } else {
+        assert.equal(row.topic,hash(session));
+        assert.equal(row.auth, relayAuth(session));
+      }
+      // Include a poisoned ciphertext with high sk to verify cursor does not advance on failed decryption
+      return Response.json({messages:[sent,{sender:'attacker',sk:'999999999999999#bad',ciphertext:'invalid'},reply]});
+    } else {
+      assert.match(row.auth, /^[0-9a-f]{64}$/);
+      assert.deepEqual(row.sks,['1']);
+    }
     return Response.json({});
   };
   await assert.rejects(pair(launch));

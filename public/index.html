@@ -214,14 +214,14 @@
           <p>Targets modern Layer-2 throughput and beyond by scaling independent proving workers with fee demand, rather than forcing every validator to buy data-centre hardware.</p>
         </article>
         <article class="stat-card">
-          <div class="stat-num">~2.7–3.3 ms</div>
+          <div class="stat-num">1.85–2.83 ms</div>
           <h3>Fast batch verification</h3>
-          <p>Measured AWS benchmarks verify a 1,024-payment batch seal in ~2.7–3.3 milliseconds, keeping everyday validators comparable to modest home servers.</p>
+          <p>Benchmarked Proof Network outer seals verify 1,024 bundled payments in 1.85–2.83 milliseconds on AWS AVX-512 / Graviton4, keeping everyday validators comparable to modest home servers (the live test network currently verifies individual ~54 KB payment proofs per transaction ahead of Proof Network block activation).</p>
         </article>
         <article class="stat-card">
           <div class="stat-num">&lt; 5 GB / 1M tx</div>
           <h3>Compact verifiable history</h3>
-          <p>Full genesis-to-tip verifiable history stays around 4.6 KB per private, quantum-safe payment—roughly 4.6 GB per million transactions.</p>
+          <p>With Proof Network batch sealing enabled, full genesis-to-tip verifiable history targets ~4.6–5.0 KB per private, quantum-safe payment—under 5 GB per million transactions.</p>
         </article>
       </div>
       <div class="cmp-wrap">
@@ -275,7 +275,7 @@
           </tbody>
         </table>
       </div>
-      <p class="speed-note">Bitcoin, Ethereum, Base and Zcash figures are indicative public ranges for typical base-layer or observed workloads. Fortitude’s v0.5 throughput, ~2.7–3.3 ms batch verification, and ~4.6 KB/payment figures come from direct single-host AWS cloud benchmarks (AMD EPYC Genoa, Intel Sapphire Rapids, and AWS Graviton4) on dense batches; sustained multi-host network tests and an independent security review are still required before mainnet.</p>
+      <p class="speed-note">Bitcoin, Ethereum, Base and Zcash figures are indicative public ranges for typical base-layer or observed workloads. Fortitude’s v0.5.1 throughput, 1.85–2.83 ms batch verification, and ~4.6–5.0 KB/payment batched archive figures come from direct single-host AWS cloud benchmarks (AMD EPYC Genoa, Intel Sapphire Rapids, and AWS Graviton4) on dense batches for the upcoming Proof Network batch-sealing phase (live test network blocks currently verify individual ~54 KB private payment proofs). Sustained multi-host network tests and an independent external security review are still required before mainnet.</p>
       <a class="learn" href="/engineering/#hardware">Compare node hardware &amp; engineering benchmarks <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </section>
     <section class="wrap future" id="future" aria-labelledby="future-title">
@@ -351,7 +351,7 @@
         <details><summary>How much test FORT can I get?</summary><p>Each verified GitHub account can claim 0.5 test FORT every 24 hours. The limit applies across all your wallets.</p></details>
         <details><summary>Why do I need GitHub?</summary><p>The faucet uses your account to limit repeat claims. You’ll post a one-time code in a public text file called a gist. Post only the code. The faucet can link your account to your request.</p></details>
         <details><summary>Does everything stay private?</summary><p>For a FORT payment, the public can see the fee and when the payment went through. The amount and wallet addresses stay hidden. If you use an app or send another token, the app can make more details public, including amounts.</p></details>
-        <details><summary>What can I share with a friend?</summary><p>To receive FORT, share your payment address directly with the sender. It starts with <code>forts1:</code>. Keep your private keys and recovery details to yourself.</p></details>
+        <details><summary>What can I share with a friend?</summary><p>To receive FORT, share your payment address directly with the sender. It starts with <code>forts2:</code> (checksummed) or <code>forts1:</code>. Keep your private keys and recovery details to yourself.</p></details>
       </div>
     </section>
     <aside class="wrap build"><h2>Curious how it’s built?</h2>

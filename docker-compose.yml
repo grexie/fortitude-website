@@ -1,6 +1,6 @@
 services:
   website:
-    image: ${FORTITUDE_WEBSITE_IMAGE:-fortitude-website:latest}
+    image: ${FORTITUDE_WEBSITE_IMAGE:-fortitude-website:0.5.1}
     read_only: true
     security_opt:
       - no-new-privileges:true

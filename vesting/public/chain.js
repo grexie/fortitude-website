@@ -64,7 +64,10 @@ export async function snapshot(pin = NETWORK, read = rpc) {
   const time = block.timestamp_ms;
   requireValid(block.chain_id === 4134 && block.height === head.height &&
     asHex(block.state_root,32) === head.state_root && Number.isSafeInteger(time) &&
-    time >= pin.genesisMs && Math.abs(Date.now()-time) <= 120000);
+    time >= pin.genesisMs);
+  if (Math.abs(Date.now()-time) > 300000) {
+    throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
+  }
   const elapsed = BigInt(time-pin.genesisMs);
   const rows = await Promise.all(funds.map(async (fund, i) => {
     const to = fund.to;

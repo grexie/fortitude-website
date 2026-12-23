@@ -8,6 +8,7 @@ fn escape(s: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+        .replace('\'', "&#39;")
 }
 
 // Only published links, local references and HTTPS URLs. Render source HTML literally.

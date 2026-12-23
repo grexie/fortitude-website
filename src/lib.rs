@@ -53,8 +53,8 @@ unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
 }
 
 #[global_allocator]
-static ALLOC: BumpAlloc<{ 256 * 1024 }> = BumpAlloc {
-    heap: UnsafeCell::new([0u8; 256 * 1024]),
+static ALLOC: BumpAlloc<{ 1024 * 1024 }> = BumpAlloc {
+    heap: UnsafeCell::new([0u8; 1024 * 1024]),
     offset: UnsafeCell::new(0),
 };
 
@@ -210,7 +210,10 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     include!(concat!(env!("OUT_DIR"), "/spec_routes.rs"));
                 pair.map(|(markdown, html)| {
                     let headers = request.headers().get(&"accept".to_string());
-                    if negotiation::wants_html(query, headers.iter().map(|v| v.as_slice())) {
+                    let total_accept_len: usize = headers.iter().map(|v| v.len()).sum();
+                    if total_accept_len < 4096
+                        && negotiation::wants_html(query, headers.iter().map(|v| v.as_slice()))
+                    {
                         ("text/html; charset=utf-8", html)
                     } else {
                         ("text/markdown; charset=utf-8", markdown)
@@ -219,23 +222,31 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             }
         };
 
+        let accept_enc_vals = request.headers().get(&"accept-encoding".to_string());
+        let accept_enc_len: usize = accept_enc_vals.iter().map(|v| v.len()).sum();
+        let accepts_gzip = accept_enc_len < 1024
+            && accept_enc_vals
+                .iter()
+                .any(|v| header_accepts_gzip(v.as_slice()));
+
         match asset {
-            Some((ct, gz)) => send_response(
-                response_out,
-                200,
-                ct,
-                true,
-                is_head,
-                match path {
+            Some((ct, gz)) => {
+                let cc = match path {
                     // Shared caches may ignore Vary on .md paths.
                     _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
                     "/" | "/index.html" | "/engineering" | "/engineering/" | "/engineering/index.html"
                     | "/home.css" | "/home.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
-                },
-                gz,
-            ),
+                };
+                if accepts_gzip {
+                    send_response(response_out, 200, ct, true, is_head, cc, gz);
+                } else if let Some(raw) = gunzip_bytes(gz) {
+                    send_response(response_out, 200, ct, false, is_head, cc, &raw);
+                } else {
+                    send_response(response_out, 200, ct, true, is_head, cc, gz);
+                }
+            }
             None => send_response(
                 response_out,
                 404,
@@ -270,17 +281,17 @@ fn send_response(
     );
     if gzip {
         let _ = headers.set(&"content-encoding".to_string(), &[b"gzip".to_vec()]);
-        let vary = if cache_control == "private, no-store, no-transform" {
-            "Accept, Accept-Encoding"
-        } else {
-            "Accept-Encoding"
-        };
-        let _ = headers.set(&"vary".to_string(), &[vary.as_bytes().to_vec()]);
     }
+    let vary = if cache_control == "private, no-store, no-transform" {
+        "Accept, Accept-Encoding"
+    } else {
+        "Accept-Encoding"
+    };
+    let _ = headers.set(&"vary".to_string(), &[vary.as_bytes().to_vec()]);
     // Security headers (`[S-04]`)
     let _ = headers.set(
         &"content-security-policy".to_string(),
-        &[b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://rpc.testnet.fortitude.grexie.com https://rpc-testnet-v0.1.2.fortitude.grexie.com https://rpc.fortitude.grexie.com; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+        &[b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://rpc.testnet.fortitude.grexie.com https://rpc.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
     );
     let _ = headers.set(&"x-content-type-options".to_string(), &[b"nosniff".to_vec()]);
     let _ = headers.set(&"x-frame-options".to_string(), &[b"DENY".to_vec()]);
@@ -296,7 +307,6 @@ fn send_response(
         &"strict-transport-security".to_string(),
         &[b"max-age=31536000; includeSubDomains".to_vec()],
     );
-    let _ = headers.set(&"x-powered-by".to_string(), &[b"solid-hosted-wasip2".to_vec()]);
 
     let resp = OutgoingResponse::new(headers);
     let _ = resp.set_status_code(status);
@@ -314,4 +324,62 @@ fn send_response(
         }
     }
     let _ = OutgoingBody::finish(ob, None);
+}
+
+fn header_accepts_gzip(raw: &[u8]) -> bool {
+    let Ok(s) = core::str::from_utf8(raw) else {
+        return false;
+    };
+    for part in s.split(',') {
+        let mut iter = part.split(';');
+        let enc = iter.next().unwrap_or("").trim();
+        if enc.eq_ignore_ascii_case("gzip") || enc.eq_ignore_ascii_case("x-gzip") {
+            let zero_q = iter
+                .filter_map(|p| p.split_once('='))
+                .find(|(k, _)| k.trim().eq_ignore_ascii_case("q"))
+                .map_or(false, |(_, v)| {
+                    let v = v.trim();
+                    v == "0" || v == "0.0" || v == "0.00" || v == "0.000"
+                });
+            if !zero_q {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn gunzip_bytes(gz: &[u8]) -> Option<alloc::vec::Vec<u8>> {
+    if gz.len() < 18 || gz[0] != 0x1f || gz[1] != 0x8b || gz[2] != 8 {
+        return None;
+    }
+    let flg = gz[3];
+    let mut pos = 10usize;
+    if flg & 0x04 != 0 {
+        if pos + 2 > gz.len() {
+            return None;
+        }
+        let xlen = u16::from_le_bytes([gz[pos], gz[pos + 1]]) as usize;
+        pos = pos.checked_add(2)?.checked_add(xlen)?;
+    }
+    if flg & 0x08 != 0 {
+        while pos < gz.len() && gz[pos] != 0 {
+            pos += 1;
+        }
+        pos = pos.checked_add(1)?;
+    }
+    if flg & 0x10 != 0 {
+        while pos < gz.len() && gz[pos] != 0 {
+            pos += 1;
+        }
+        pos = pos.checked_add(1)?;
+    }
+    if flg & 0x02 != 0 {
+        pos = pos.checked_add(2)?;
+    }
+    if pos + 8 > gz.len() {
+        return None;
+    }
+    let deflate = &gz[pos..gz.len() - 8];
+    miniz_oxide::inflate::decompress_to_vec_with_limit(deflate, 512 * 1024).ok()
 }

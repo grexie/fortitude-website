@@ -1,6 +1,6 @@
 [package]
 name = "fortitude-website"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/grexie/fortitude-website"
@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wasi = { version = "0.14", default-features = false }
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
 
 [build-dependencies]
 flate2 = "1"

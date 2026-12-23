@@ -42,9 +42,10 @@ dependencies = [
 
 [[package]]
 name = "fortitude-website"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "flate2",
+ "miniz_oxide",
  "pulldown-cmark",
  "wasi",
 ]

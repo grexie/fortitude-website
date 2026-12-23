@@ -16,10 +16,10 @@ function update() {
   pending = false;
   const max = document.documentElement.scrollHeight - innerHeight;
   const fraction = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-  bar.style.transform = "scaleX(" + fraction + ")";
+  if (bar) bar.style.transform = "scaleX(" + fraction + ")";
   let i = headings.length - 1;
   if (fraction < 0.999) {
-    while (i > 0 && headings[i].getBoundingClientRect().top > 115) i--;
+    while (i > 0 && (!headings[i] || headings[i].getBoundingClientRect().top > 115)) i--;
   }
   if (links[i] !== current) {
     current?.removeAttribute("aria-current");
