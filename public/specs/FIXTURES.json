@@ -1,15 +1,19 @@
 {
-  "version": "0.4.6",
+  "version": "0.5.0",
   "active_network": {
-    "chain_id": 4080,
-    "active_protocol_version": 6,
-    "protocol_version": 6,
+    "chain_id": 4314,
+    "genesis_hash": "79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd",
+    "active_protocol_version": 8,
+    "protocol_version": 8,
     "shielded_only": true,
     "shielded_proposer_tips": true,
     "allow_fee_sponsorship": false,
-    "v6_activated_at_height": 24,
-    "archive_prefix": "testnet-v0.4.0",
-    "note": "Live Chain 4080 runs Protocol V6 (shielded-only + shielded proposer tips / deterministic burn). Draft V7 sponsorship and storage-proof features remain inactive."
+    "shielded_verifier": "plonky3-koalabear-poseidon2-v3",
+    "koala_verifier_id": "bb320abe135717ad58250e178b90c1c07780d48f57f88a80df8325c01492e85b",
+    "fort_zk_wasm_sha256": "97ee6a3094f06d627b2615be13cd679a77395de0fd34b2c926512a898408a3c1",
+    "v8_activated_at_height": 1,
+    "archive_prefix": "testnet-v0.5.0",
+    "note": "Live Chain 4314 runs Protocol V8 (native KoalaBear + Poseidon2 FRI ZK-STARKs, shielded-only + shielded proposer tips / burn, FIP-114 Level 1 host ZK primitives, FIP-1967 proxies, 64 KiB deploy cap) from a clean genesis reset retiring Chain 4080. Draft FIP-103 fee sponsorship and storage-proof voting remain inactive."
   },
   "v6_chain_4080_vectors": {
     "chain_id": 4080,

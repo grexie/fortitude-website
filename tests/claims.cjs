@@ -45,9 +45,9 @@ const checks = [
   ["lab chrome-tag", html.match(/<span class="chrome-tag">([^<]*Lab)<\/span>/)?.[1]],
   ["faucet eyebrow", html.match(/<div class="eyebrow">(Fortitude [^<]*Testnet Faucet[^<]*)<\/div>/)?.[1]],
   ["faucet h2", html.match(/<h2>(Get shielded FORT or testnet FRC-20[^<]*<br \/>Explore verifiable [^<]+)<\/h2>/)?.[1]],
-  ["continuity line", html.match(/<strong>(Chain \d+ Continuity \([^)]+\):)<\/strong>/)?.[1]],
+  ["continuity line", html.match(/<strong>(Chain \d+ Genesis Reset \([^)]+\):)<\/strong>/)?.[1]],
   ["hardening eyebrow", html.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+ Shielded-Only [^<]+)<\/div>/)?.[1]],
-  ["hardening intro", html.match(/<p>(Release <strong>[^<]+<\/strong> upgrades Chain <code>\d+<\/code> in place)/)?.[1]],
+  ["hardening intro", html.match(/<p>(Release <strong>[^<]+<\/strong> launches fresh Chain <code>\d+<\/code>)/)?.[1]],
 ];
 
 for (const [label, val] of checks) {
@@ -63,11 +63,11 @@ for (const [label, val] of checks) {
 const briefRel = brief.match(/^\*\*Release:\*\* (.+)$/m)?.[1] || "";
 assert(briefRel.includes(`\`${ver}\``), `FORTITUDE.md Release line must use ${ver}: ${briefRel}`);
 const briefStatus = brief.match(/^> \*\*Status Note:\*\* (.+)$/m)?.[1] || "";
-assert(briefStatus.includes(`**\`${ver}\`**`) && briefStatus.includes("Protocol V6"), `FORTITUDE.md Status Note must use ${ver}/V6: ${briefStatus}`);
+assert(briefStatus.includes(`**\`${ver}\`**`) && briefStatus.includes("Protocol V8"), `FORTITUDE.md Status Note must use ${ver}/V8: ${briefStatus}`);
 const catHead = catalog.match(/^## Core Protocol Standards .+$/m)?.[0] || "";
 assert(catHead.includes(`\`${ver}\``), `specs/README.md active heading must use ${ver}: ${catHead}`);
 const catPosture = catalog.match(/^> \*\*Implementation Posture:\*\* (.+)$/m)?.[1] || "";
-assert(catPosture.includes(`\`${ver}\``) && catPosture.includes("Protocol V6"), `specs/README.md posture must use ${ver}/V6: ${catPosture}`);
+assert(catPosture.includes(`\`${ver}\``) && catPosture.includes("Protocol V8"), `specs/README.md posture must use ${ver}/V8: ${catPosture}`);
 
 // 3. Qualified privacy & demo claims (A05)
 assert(!html.includes("eliminates transaction graph correlation"), "unqualified correlation claim found");
@@ -123,14 +123,15 @@ assert(fip107.includes(fip106Hash), "FIP-107 must reference exact SHA-256 of FIP
 // 5. Semantic A05 checks on FIP-102.md, FIXTURES.json, FIR1.md & index.html
 const fip102 = fs.readFileSync(path.join(pubDir, "specs", "FIP-102.md"), "utf8");
 assert(fip102.includes(`\`${ver}\` (live)`), `FIP-102.md Current Testnet row must state ${ver} (live)`);
-assert(fip102.includes("Protocol V6 active since height `24`"), "FIP-102.md must state V6 active since height 24");
+assert(fip102.includes("Protocol V8 active from height `1`"), "FIP-102.md must state V8 active from height 1");
 assert(!fip102.includes("v0.4.2` (live)"), "FIP-102.md must not retain stale v0.4.2 (live)");
 
 const fixtures = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIXTURES.json"), "utf8"));
 assert.equal(fixtures.version, release.version, "FIXTURES.json version must match release.json");
-assert.equal(fixtures.active_network.active_protocol_version, 6, "FIXTURES.json active_protocol_version must be 6");
-assert.equal(fixtures.active_network.protocol_version, 6, "FIXTURES.json protocol_version must be 6");
-assert.equal(fixtures.active_network.allow_fee_sponsorship, false, "FIXTURES.json allow_fee_sponsorship must be false on V6");
+assert.equal(fixtures.active_network.active_protocol_version, release.protocol_version, "FIXTURES.json active_protocol_version must match release.json");
+assert.equal(fixtures.active_network.protocol_version, release.protocol_version, "FIXTURES.json protocol_version must match release.json");
+assert.equal(fixtures.active_network.chain_id, release.chain_id, "FIXTURES.json chain_id must match release.json");
+assert.equal(fixtures.active_network.allow_fee_sponsorship, false, "FIXTURES.json allow_fee_sponsorship must be false on V8");
 assert(fixtures.v6_chain_4080_vectors && fixtures.v6_chain_4080_vectors.state_root, "FIXTURES.json must publish v6_chain_4080_vectors");
 assert(String(fixtures.fip155_v3_public_tx.status || "").includes("historical"), "FIXTURES.json fip155_v3_public_tx must be labeled historical");
 

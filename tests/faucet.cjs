@@ -15,18 +15,18 @@ assert(pos >= 0 && src.trimEnd().endsWith("})();"));
 const handlers = "(() => {\n" + src.slice(pos);
 
 const healthyStatus = {
-  chain_id: 4080,
+  chain_id: 4314,
   height: 25,
   finalized_height: 25,
-  protocol_version: 6,
+  protocol_version: 8,
   shielded_only: true,
-  certificates_count: 13,
+  certificates_count: 25,
 };
 const healthyInfo = {
   enabled: true, verification:"github-gist-v1",
   fort_enabled: true,
   tfrc20_enabled: true,
-  chain_id: 4080,
+  chain_id: 4314,
   github_account_cooldown_seconds: 86400,
   fort_drip_amount: "500000000000000000",
   frc20_drip_amount: "10000000000000000000",
@@ -70,7 +70,7 @@ async function run(mode) {
     if (pathname === "/faucet") {
       if (mode === "invalid") return { ok: false, status: 400, json: async () => ({ error: "invalid tag" }) };
       if (mode === "busy") return { ok: false, status: 503, json: async () => { throw Error("HTML"); } };
-      if (JSON.parse(args.body).issue_code) return {ok:true,json:async()=>({code:"fortitude-4080-"+"ab".repeat(16), claim_token:"ab".repeat(56),expires_in:600})};
+      if (JSON.parse(args.body).issue_code) return {ok:true,json:async()=>({code:"fortitude-4314-"+"ab".repeat(16), claim_token:"ab".repeat(56),expires_in:600})};
       const {asset} = JSON.parse(args.body);
       return {ok:true,json:async()=>({ok:true,asset,tx_hash:"ab".repeat(32),
         amount: asset === "FRC20" ? "10000000000000000000" : "500000000000000000"})};
@@ -107,7 +107,7 @@ async function run(mode) {
     assert.match(get("faucet-output").textContent, mode === "invalid" ? /^invalid tag$/ : /HTTP 503/);
     assert.equal(btn.disabled, false);
   } else if (mode === "healthy") {
-    assert.equal(badge.textContent, "LIVE · Chain 4080 · V6 Shielded · #25 · 13 certs");
+    assert.equal(badge.textContent, "LIVE · Chain 4314 · V8 Shielded · #25 · 25 certs");
     assert.equal(btn.disabled, false);
     for (const [asset, target] of [["FORT", "11".repeat(32)], ["FRC20", "x".repeat(64)],
           ["FRC20", "11".repeat(31)], ["FRC20", "fort1public"], ["FORT_SHIELDED", "forts1private"]]) {
@@ -121,7 +121,7 @@ async function run(mode) {
     await btn.click();
     assert.equal(btn.textContent,"Verify and claim 10 tFRC20");
     assert.deepEqual(JSON.parse(calls[2][2]), { asset: "FRC20", owner_tag_hex: "11".repeat(32), issue_code:true });
-    assert.equal(get("faucet-code").textContent,"fortitude-4080-"+"ab".repeat(16));
+    assert.equal(get("faucet-code").textContent,"fortitude-4314-"+"ab".repeat(16));
     assert.ok(!get("faucet-output").textContent.includes("ab".repeat(56)));
     await btn.click();
     assert.equal(calls.length,3);

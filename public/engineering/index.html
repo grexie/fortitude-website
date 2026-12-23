@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.4.6 Testnet — Engineering</title>
-  <meta name="description" content="Work in Progress (v0.4.6 Testnet · Chain 4080 · Shielded-Only V5/V6): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, and WebAuthn PRF self-custodial wallets." />
+  <title>Fortitude (FORT) v0.5.0 Testnet — Engineering</title>
+  <meta name="description" content="Work in Progress (v0.5.0 Testnet · Chain 4314 · Shielded-Only V8 KoalaBear): Fortitude (FORT) is a deterministic integer-only smart contract network built on Solid with Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK privacy, NIST ML-DSA-65/ML-KEM-768, Forlica (.for) compiler, FIP-114 L1 ZK primitives, FIP-1967 proxies, and WebAuthn PRF self-custodial wallets." />
   <meta name="theme-color" content="#07070c" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <meta property="og:title" content="Fortitude (FORT) v0.4.6 — Shielded-only by consensus. Quantum-resistant by design." />
-  <meta property="og:description" content="Work in Progress (v0.4.6 Testnet · Chain 4080): Deterministic integer-only smart contracts, Protocol V5/V6 network-level Winterfell FRI ZK-STARK privacy, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
+  <meta property="og:title" content="Fortitude (FORT) v0.5.0 — Private by default. Quantum-resistant by design." />
+  <meta property="og:description" content="Work in Progress (v0.5.0 Testnet · Chain 4314): Deterministic integer-only smart contracts, Protocol V8 KoalaBear + Poseidon2 FRI ZK-STARK privacy, recursive batch seals, NIST ML-DSA-65 & ML-KEM-768, incremental SMTs, and 250ms–500ms parallel slots." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/logo.png" />
@@ -22,7 +22,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.4.6 Testnet (Chain 4080 · Shielded-Only V5/V6)</strong> — Non-anonymous public transactions are disabled at the network level. Native FORT transfers use <strong>Winterfell 0.13 FRI ZK-STARK</strong> proofs (<code>min_conjectured_security = 96</code> conjectured setting; independent external cryptographic &amp; PQ audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.5.0 Testnet (Chain 4314 · Shielded-Only V8 KoalaBear)</strong> — Clean genesis reset retiring Chain 4080. Non-anonymous public transactions are disabled at the network level. Native FORT transfers use <strong>Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK</strong> proofs (<code>120</code>-bit conjectured PQ security, recursive batch seals; independent external cryptographic &amp; PQ audit still required before mainnet value). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -32,7 +32,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.4.6</span>
+        <span class="wip-pill">v0.5.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#principles">Principles</a>
@@ -59,7 +59,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.4.6 Testnet · Chain 4080 · Shielded-Only V5/V6 · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc)</span>
+        <span>v0.5.0 Testnet · Chain 4314 · Shielded-Only V8 · KoalaBear + Poseidon2 FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc)</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -72,7 +72,7 @@
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Launch Honeypot Wallet</a>
         <a class="btn btn-secondary" href="#faucet">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.4.6)</a>
+        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.5.0)</a>
         <a class="btn btn-secondary" href="/specs/FRC-20.md" target="_blank" rel="noopener">FRC-20 Standard</a>
         <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
       </div>
@@ -80,16 +80,16 @@
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.4.6 — shielded-only ZK-STARK wallet &amp; validator</span>
-          <span class="chrome-tag">v0.4.6 · chain 4080</span>
+          <span class="win-title">fort v0.5.0 — shielded-only KoalaBear ZK-STARK wallet &amp; validator</span>
+          <span class="chrome-tag">v0.5.0 · chain 4314</span>
         </div>
         <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
 <span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
 <span class="tok-ok">✓ Shielded Address: forts1:... (never published on-chain)</span>
 
-<span class="tok-dim"># 2. Send a shielded native FORT transfer (Winterfell 0.13 FRI ZK-STARK)</span>
+<span class="tok-dim"># 2. Send a shielded native FORT transfer (Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK)</span>
 <span class="tok-cmd">fort shielded-send</span> <span class="tok-arg">--wallet alice.wallet.json --to-address bob.pub.json --leaf-index 0 --amount 1250000</span>
-<span class="tok-ok">✓ ~61 KB Winterfell FRI ZK-STARK (min_conjectured_security=96; PQ audit pending, 0 trusted setup) + ML-KEM-768 note</span>
+<span class="tok-ok">✓ ~54 KB KoalaBear + Poseidon2 FRI ZK-STARK (120-bit conjectured PQ; audit pending, 0 trusted setup) + ML-KEM-768 note</span>
 
 <span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (zero fort1... exposure)</span>
 <span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 3b1f033a...</span>
@@ -174,9 +174,9 @@
       <div class="bento">
         <div class="bento-card span-7 reveal">
           <div>
-            <div class="bento-tag">Shielded Note Pool · Depth-20 Rescue-Prime STARK Tree</div>
+            <div class="bento-tag">Shielded Note Pool · Depth-20 Poseidon2 KoalaBear Tree</div>
             <h3>Private balances &amp; real FRI ZK-STARK spends.</h3>
-            <p>Native <code>FORT</code> exists as hiding Rescue-Prime (<code>Rp64_256</code>) note commitments inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Winterfell 0.13 FRI ZK-STARK</strong> (~60 KB proof, ~1.2 ms warm verify, <code>min_conjectured_security = 96</code> conjectured setting, zero trusted setup; independent PQ soundness audit pending). Note: <code>FRC-20</code> contract calls still carry visible calldata (selector, recipient <code>tag32</code>, <code>uint256</code> amount) linkable within that contract.</p>
+            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Plonky3 KoalaBear FRI ZK-STARK</strong> (~54 KB blinded leaf proof, <code>120</code>-bit conjectured PQ security, zero trusted setup, folding into <code>152,962 B</code> outer batch seals verifying in ~2.65–3.29 ms per 1,024 tx; independent PQ soundness audit pending). Note: <code>FRC-20</code> contract calls still carry visible calldata (selector, recipient <code>tag32</code>, <code>uint256</code> amount) linkable within that contract.</p>
           </div>
           <div class="pill-list">
             <span class="pill">note_root</span>
@@ -216,7 +216,7 @@
           <div>
             <div class="bento-tag">Zero Sender Correlation · Witness Separation</div>
             <h3>Zero-knowledge STARK transaction binding.</h3>
-            <p>Protocol V5 shielded transactions carry no static sender field, no public account nonce, and no public ML-DSA transaction witness. Every body field—including <code>encrypted_notes_hash</code>, <code>fee</code>, <code>gas_limit</code>, <code>access_list_hash</code>, <code>caller_tag</code>, and <code>genesis_hash</code>—is bound directly into the Winterfell FRI STARK public-input transcript.</p>
+            <p>Protocol V8 shielded transactions carry no static sender field, no public account nonce, and no public ML-DSA transaction witness. Every body field—including <code>encrypted_notes_hash</code>, <code>fee</code>, <code>gas_limit</code>, <code>access_list_hash</code>, <code>caller_tag</code>, and <code>genesis_hash</code>—is bound directly into the KoalaBear FRI STARK public-input transcript.</p>
           </div>
           <div class="pill-list">
             <span class="pill">Zero Malleability</span>
@@ -241,7 +241,7 @@
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
           <span class="win-title">Fortitude Inspector · Client-Side Simulation</span>
-          <span class="chrome-tag">v0.4.6 Lab</span>
+          <span class="chrome-tag">v0.5.0 Lab</span>
         </div>
 
         <div class="wb-tabs" role="tablist">
@@ -337,9 +337,9 @@
   <section id="faucet" class="section section-subtle">
     <div class="container">
       <div class="section-head centered reveal">
-        <div class="eyebrow">Fortitude v0.4.6 Testnet (Chain 4080) · Testnet Faucet, FRC-20 &amp; FIP/FRC Standards</div>
-        <h2>Get shielded FORT or testnet FRC-20.<br />Explore verifiable v0.4.6 standards.</h2>
-        <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V6 active since height 24; shielded-only enforced since V5) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
+        <div class="eyebrow">Fortitude v0.5.0 Testnet (Chain 4314) · Testnet Faucet, FRC-20 &amp; FIP/FRC Standards</div>
+        <h2>Get shielded FORT or testnet FRC-20.<br />Explore verifiable v0.5.0 standards.</h2>
+        <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V8 KoalaBear + Poseidon2 shielded-only from genesis) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors; funding gas is shielded while token calldata remains visible to the contract) from <code>rpc-testnet-v0.1.2.fortitude.grexie.com</code>, or launch the client-side ZK-STARK wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
       </div>
 
       <div class="arch-grid">
@@ -348,9 +348,9 @@
             <h3>Testnet Faucet &amp; Network Identity</h3>
             <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
           </div>
-          <p class="faucet-sub"><strong>Chain 4080 Continuity (v0.4.0 → v0.4.6):</strong> In-place durable upgrade on <code>chain_id = 4080</code> (Shielded-Only V5/V6, S3 prefix <code>testnet-v0.4.0</code>) preserving all live blocks, roots, and balances on EFS-backed single-writer fenced signer storage with a sparse checkpoint index that can lag during replica recovery (<code>/finality/3</code>, <code>/finality/10</code>, <code>/finality/at/:height</code>) and FIP-1 Protocol V6 shielded proposer tip / deterministic burn settlement.</p>
+          <p class="faucet-sub"><strong>Chain 4314 Genesis Reset (v0.5.0):</strong> Clean genesis launch on <code>chain_id = 4314</code> (Protocol V8 KoalaBear + Poseidon2 shielded-only, S3 prefix <code>testnet-v0.5.0</code>, retiring legacy Chain <code>4080</code>) with EFS-backed single-writer fenced signer storage, continuous finality certificates (<code>/finality/at/:height</code>), <code>FIP-114</code> Level 1 ZK primitives, <code>FIP-1967</code> proxies, and shielded proposer tip / deterministic burn settlement.</p>
           <div class="faucet-form">
-            <label class="f-label" for="faucet-asset">Testnet asset · V6 · Native FORT is shielded only</label>
+            <label class="f-label" for="faucet-asset">Testnet asset · V8 · Native FORT is shielded only</label>
             <select id="faucet-asset" class="f-input">
               <option value="FRC20">FRC-20 Test Token — tFRC20 (10 tFRC20 · Pseudonymous 64-char hex tag32)</option>
               <option value="FORT_SHIELDED">Shielded Native FORT (0.5 FORT · forts1:…)</option>
@@ -443,7 +443,7 @@
             <h3>Monetary Policy &amp; Onboarding (FIP-100–104)</h3>
             <span class="wit-pill">Draft · v0.7–v1.0</span>
           </div>
-          <p class="faucet-sub">Draft mainnet policy caps supply at <strong>100,000,000 FORT</strong>. Each of four treasury contracts unlocks 10% at genesis and the rest continuously over ten years. Grexie’s proposed private sale draws only on its own initial release. The draft fee schedule below is a preview. Chain 4080 still uses V6.</p>
+          <p class="faucet-sub">Draft mainnet policy caps supply at <strong>100,000,000 FORT</strong>. Each of four treasury contracts unlocks 10% at genesis and the rest continuously over ten years. Grexie’s proposed private sale draws only on its own initial release. The draft fee schedule below is a preview. Live testnet Chain 4314 runs Protocol V8 with emissions/sponsorship inactive.</p>
           <ul class="crate-list">
             <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Fixed fees are 0.00000005 FORT per payment, 0.0000001 FORT per simple call and 0.00000025 FORT plus 0.000000000001 FORT per byte to deploy (plus draft v0.5+ Proof Network fee escrow and weight-metered prover fees for shielded circuits). Draft V7 caps new code at 64 KiB. No exchange rate enters the calculation.</span></li>
             <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60% validator/storage/Proof Network rewards; 15/10/10/5% treasuries). Up to 400,000 FORT from Grexie’s first 1,000,000 after release. No ICO or new issuance. <a href="https://vesting.fortitude.grexie.com/">Treasury monitor</a>. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
@@ -489,7 +489,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 01</div>
           <h3>Fee-Priority Ingress &amp; Batch PQ Verify</h3>
-          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap, verifies shielded Winterfell STARK proofs at ingress (rejecting all public V5 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
+          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap, verifies shielded KoalaBear FRI STARK proofs at ingress (rejecting all public V8 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
           <div class="step-chip">rayon parallel · bounded TCP</div>
         </div>
         <div class="pipeline-step reveal">
@@ -507,7 +507,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 04</div>
           <h3>Incremental SMT &amp; Transport Status</h3>
-          <p>Dirty keys update canonical <code>O(K log N)</code> Sparse Merkle Tries &amp; prepared SQLite statements once per block. Deployed Chain <code>4080</code> nodes sync over HTTP/JSON and serve HTTPS/WSS RPC; replay-protected ML-KEM-768 compact block framing (<code>P2pTransportChannel</code>) is unit-tested locally, and full encrypted P2P mesh gossip is planned in Phase 2.</p>
+          <p>Dirty keys update canonical <code>O(K log N)</code> Sparse Merkle Tries &amp; prepared SQLite statements once per block. Deployed Chain <code>4314</code> nodes sync over HTTP/JSON and serve HTTPS/WSS RPC; replay-protected ML-KEM-768 compact block framing (<code>P2pTransportChannel</code>) is unit-tested locally, and full encrypted P2P mesh gossip is planned in Phase 2.</p>
           <div class="step-chip">HTTP/JSON live · ML-KEM mesh Phase 2</div>
         </div>
       </div>
@@ -518,9 +518,9 @@
   <section id="hardware" class="section section-subtle">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow">v0.5+ Proof Network &amp; Node Hardware Targets (Draft)</div>
+        <div class="eyebrow">v0.5.0 Proof Network &amp; Node Hardware Targets</div>
         <h2>Validators verify in milliseconds.<br />Permissionless provers scale horizontally.</h2>
-        <p>The proposed <strong>v0.5.0</strong> reset (<strong>Testnet Chain <code>4314</code></strong>; Mainnet <strong>Chain <code>4134</code></strong> scheduled for <code>v1.0.0</code>) moves the shielded note tree and unified payment/contract AIR natively to <strong>KoalaBear + Poseidon2</strong> with a recursive <strong>BLAKE3-256</strong> outer batch seal. Because validators verify each 256- to 1,024-payment seal in <strong>~2.0–4.2 ms</strong> (measured locally; full replay also includes ML-DSA finality checks and <code>fort-vm</code> / state updates), <strong>validators do not need to be provers</strong>. Dedicated permissionless aggregation workers earn the <code>20%</code> <code>FIP-110</code> Proof Network pillar plus escrowed <code>prover_fee</code> payments with anti-front-running <code>prover_payout</code> transcript binding.</p>
+        <p>Live <strong>v0.5.0</strong> (<strong>Testnet Chain <code>4314</code></strong>; Mainnet <strong>Chain <code>4134</code></strong> scheduled for <code>v1.0.0</code>) moves the shielded note tree and unified payment/contract AIR natively to <strong>KoalaBear + Poseidon2</strong> with a recursive <strong>BLAKE3-256</strong> outer batch seal. Because validators verify each 256- to 1,024-payment seal in <strong>~2.65–3.29 ms</strong> (measured on AWS hardware; full replay also includes ML-DSA finality checks and <code>fort-vm</code> / state updates), <strong>validators do not need to be provers</strong>. Dedicated permissionless aggregation workers earn the <code>20%</code> <code>FIP-110</code> Proof Network pillar plus escrowed <code>prover_fee</code> payments with anti-front-running <code>prover_payout</code> transcript binding.</p>
       </div>
 
       <div class="table-wrap reveal" style="margin-bottom:28px;">
@@ -671,7 +671,7 @@
               <td>Shielded private pool · Classical curves</td>
             </tr>
             <tr>
-              <td><strong>Fortitude</strong> (v0.5 Draft)</td>
+              <td><strong>Fortitude</strong> (v0.5.0 Live)</td>
               <td><strong>250+ TPS target</strong><br /><small>(horizontal provers)</small></td>
               <td><strong>~4.58–4.99 KB</strong><br /><small>(full genesis archive)</small></td>
               <td><strong>~4.58–4.99 GB / day</strong><br /><small>(&lt; 5 GB/M gate)</small></td>
@@ -689,9 +689,9 @@
   <section id="hardening" class="section section-dark section-hardening">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.4.6 Shielded-Only V6 &amp; Audit Remediation (FORT-4080-v0.4.6-R6)</div>
+        <div class="eyebrow eyebrow-gold">v0.5.0 Shielded-Only V8 KoalaBear &amp; Audit Remediation (FORT-4314-v0.5.0-R1)</div>
         <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.4.6</strong> upgrades Chain <code>4080</code> in place without resetting history. The <code>/status</code> endpoint reports block history and published checkpoints separately. The block <code>38</code> snapshot has <code>21</code> published checkpoint heights at <code>3, 10, 20–38</code>. The live badge reads the current count.</p>
+        <p>Release <strong>v0.5.0</strong> launches fresh Chain <code>4314</code> (Protocol V8 KoalaBear + Poseidon2) cleanly from genesis, retiring legacy Chain <code>4080</code> (whose historical block <code>38</code> snapshot had <code>21</code> published checkpoint heights at <code>3, 10, 20–38</code>). The <code>/status</code> endpoint reports live block history and published checkpoints separately, and the live badge reads the current count.</p>
         <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
         <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, handover and sponsorship remain inactive.</p>
       </div>
@@ -699,11 +699,11 @@
       <div class="grid-3">
         <article class="dark-feature reveal">
           <div class="df-badge">ZK-STARK &amp; Privacy</div>
-          <h3>Winterfell FRI ZK-STARK (Pre-Audit)</h3>
+          <h3>KoalaBear + Poseidon2 FRI ZK-STARK (Pre-Audit)</h3>
           <ul>
-            <li>Winterfell 0.13 FRI STARK (Goldilocks + Rescue-Prime, <code>min_conjectured_security = 96</code> conjectured setting; external PQ audit pending)</li>
-            <li>Zero trusted setup; 536 rows of statistical ZK blinding</li>
-            <li>Client-side browser Wasm proving (<code>fort_zk.wasm</code>, ~61 KB proof)</li>
+            <li>Plonky3 FRI STARK (31-bit KoalaBear + Poseidon2-16, <code>120</code>-bit conjectured PQ security; external PQ audit pending)</li>
+            <li>Zero trusted setup; <code>HidingFriPcs</code> + 124-bit Merkle salts &amp; 4-level recursive BLAKE3 outer seals</li>
+            <li>Client-side browser Wasm proving (<code>fort_zk.wasm</code>, ~54 KB blinded leaf proof)</li>
             <li>Anonymous <code>caller_tag</code> (contract-scoped tags are linkable within one contract; FRC-20 calldata/amounts are visible on-chain)</li>
           </ul>
         </article>
@@ -724,7 +724,7 @@
             <li>Forlica <code>uint256[]</code> dynamic arrays + typed event logs (<code>for:log:*</code>)</li>
             <li>Newest-first reverse backfill (no 16-page cutoff) + <code>history_syncing</code> status</li>
             <li>Cold gzip archive restore with full continuity verification</li>
-            <li>Unified <code>chain_id = 4080</code> (Protocol V6 Shielded-Only) across Rust CLI, SDK, and golden fixtures</li>
+            <li>Unified <code>chain_id = 4314</code> (Protocol V8 KoalaBear Shielded-Only, <code>FIP-114</code> L1, <code>FIP-1967</code>) across Rust CLI, SDK, Honeypot &amp; fixtures</li>
           </ul>
         </article>
       </div>
@@ -798,11 +798,11 @@
 
       <div class="arch-grid">
         <div class="arch-card reveal">
-          <h3>Workspace Crates (v0.4.6)</h3>
+          <h3>Workspace Crates (v0.5.0)</h3>
           <ul class="crate-list">
-            <li><code>crates/fort-zk</code><span>Winterfell 0.13 FRI ZK-STARK AIR, Rescue-Prime <code>Rp64_256</code> hashing &amp; <code>wasm32</code> browser prover (<code>fort_zk.wasm</code>)</span></li>
+            <li><code>crates/fort-zk</code><span>Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARK AIR, 4-level recursive BLAKE3 outer seals, <code>wasm32</code> browser prover (<code>fort_zk.wasm</code>) &amp; Winterfell <code>StorageSealAir</code></span></li>
             <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code></span></li>
-            <li><code>crates/fort-state</code><span>Incremental <code>SparseMerkleTrie</code>, depth-20 Rescue-Prime note tree, single-tx atomic SQLite commits &amp; <code>AccessScope</code></span></li>
+            <li><code>crates/fort-state</code><span>Incremental <code>SparseMerkleTrie</code>, depth-20 Poseidon2 note tree, single-tx atomic SQLite commits &amp; <code>AccessScope</code></span></li>
             <li><code>crates/fort-vm</code><span><code>solid-core</code> integer allow-list wrapper, semaphore-pooled <code>.cwasm</code> hot cache &amp; atomic revert-on-trap</span></li>
             <li><code>crates/fort-node</code><span>Linear wave scheduler, 2-of-3 finality certificates, paginated delta sync, signed governance &amp; hardened RPC</span></li>
             <li><code>crates/forc</code><span>Forlica (<code>.for</code> → <code>.wasm</code>/<code>.solid</code>) compiler with <code>uint256[]</code> dynamic arrays &amp; typed event logs</span></li>
@@ -835,28 +835,28 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Work in Progress · Roadmap</div>
         <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Network-level <strong>Winterfell FRI ZK-STARK</strong> shielded-only privacy (Protocol V5/V6), Protocol V6 shielded proposer tip / deterministic burn settlement, browser Wasm proving, EFS-backed fenced signer WALs, atomic SQLite persistence, and complete block history (<code>1..tip</code>) with published 2-of-3 quorum checkpoint certificates (<code>21</code> checkpoint heights <code>3, 10, 20–38</code> at the block 38 capture; live counts reported dynamically via <code>/status</code>) are shipping live in <strong>v0.4.6 Testnet (Chain 4080)</strong>.</p>
+        <p>Fortitude is under active pre-mainnet engineering. Network-level <strong>Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK</strong> shielded-only privacy (Protocol V8), recursive BLAKE3 outer batch seals, <code>FIP-114</code> Level 1 ZK primitives, <code>FIP-1967</code> proxies, shielded proposer tip / deterministic burn settlement, browser Wasm proving, EFS-backed fenced signer WALs, atomic SQLite persistence, and verifiable 2-of-3 quorum finality certificates are shipping live in <strong>v0.5.0 Testnet (Chain 4314)</strong> (retiring legacy Chain 4080 whose final block 38 snapshot held <code>21</code> checkpoint heights <code>3, 10, 20–38</code>; live counts reported dynamically via <code>/status</code>).</p>
       </div>
 
       <div class="roadmap-grid">
         <div class="roadmap-card active-phase reveal">
-          <div class="phase-tag phase-wip">Phase 1 · v0.4.6 Live on Testnet</div>
-          <h3>Post-Quantum ZK-STARK Core &amp; Wallet</h3>
+          <div class="phase-tag phase-wip">Phase 1 · v0.5.0 Live on Testnet (Chain 4314)</div>
+          <h3>KoalaBear + Poseidon2 ZK-STARK Core &amp; Wallet</h3>
           <ul>
-            <li>Real <code>fort-zk</code> Winterfell 0.13 FRI ZK-STARK prover/verifier (native + browser <code>fort_zk.wasm</code>)</li>
+            <li>Native <code>fort-zk</code> Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK prover, 4-level recursive batch seals &amp; browser <code>fort_zk.wasm</code></li>
             <li>Private-by-default WebAuthn PRF wallet (<code>forts1:...</code> shielded transfers &amp; pseudonymous <code>tFRC20</code> calls)</li>
-            <li>Upstream <code>solid-core</code> strict integer-only allow-list &amp; <code>forc</code> Forlica compiler</li>
+            <li>Upstream <code>solid-core</code> strict integer-only allow-list, <code>FIP-114</code> Level 1 ZK host primitives, <code>FIP-1967</code> proxies &amp; <code>forc</code> Forlica compiler</li>
             <li>Single-transaction atomic SQLite persistence, paginated delta sync &amp; S3 archival</li>
             <li>Verifiable 2-of-3 quorum <code>FinalityCertificate</code> (<code>GET /finality/latest</code>) &amp; signed governance votes</li>
           </ul>
         </div>
 
         <div class="roadmap-card reveal">
-          <div class="phase-tag phase-next">Phase 2 · Next</div>
-          <h3>Archive pilot &amp; independent testing</h3>
+          <div class="phase-tag phase-next">Phase 2 · v0.5.1 / v0.5.2 Next</div>
+          <h3>FIP-114 Level 2, Proof Network &amp; Archive Pilot</h3>
           <ul>
-            <li>Continue v0.4.x through at least v0.4.14, then review readiness for the v0.5 archive pilot</li>
-            <li>Test retrieval and recovery under pinned consensus. Begin technical outreach after verified v0.5.2 deployment</li>
+            <li>Ship <code>v0.5.1</code> with <code>FIP-114</code> Level 2 <code>shielded external</code> contract circuits (following legacy <code>v0.4.14</code> milestone baseline)</li>
+            <li>Test retrieval, Proof Network workers, and recovery under pinned consensus. Begin technical outreach after verified v0.5.2 deployment</li>
             <li>Encrypted validator P2P mesh using ML-KEM-768 + ML-DSA-87 compact block gossip</li>
             <li>Multi-host soak benchmarks &amp; cold archive restore verification</li>
           </ul>
@@ -881,7 +881,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.4.6 Testnet (Chain 4080 · Shielded-Only V5/V6) WIP · Pure Rust · MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong> · v0.5.0 Testnet (Chain 4314 · Shielded-Only V8 KoalaBear) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
@@ -893,6 +893,6 @@
     </div>
   </footer>
 
-  <script src="/app.95b90797c8c1.js"></script>
+  <script src="/app.c7a79cf2fa40.js"></script>
 </body>
 </html>

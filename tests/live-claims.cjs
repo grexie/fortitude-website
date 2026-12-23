@@ -43,7 +43,7 @@ async function fetchText(url) {
   assert(!html.includes("full historical 2-of-3 finality certificates"), "live overbroad cert claim present");
   assert(html.includes("ArchiveRegistry.for") && html.includes("StorageSealAir"), "live A05 updated claims missing");
   assert(brief.includes(`**Release:** \`${ver}\``), "live FORTITUDE.md release mismatch");
-  assert(cat.includes(`## Core Protocol Standards (FIPs — Active on \`${ver}\` / Protocol V6)`), "live catalog heading mismatch");
+  assert(cat.includes(`## Core Protocol Standards (FIPs — Active on \`${ver}\` / Protocol V${release.protocol_version})`), "live catalog heading mismatch");
   assert(fip102.includes(`\`${ver}\` (live)`), "live FIP-102 mismatch");
 
   const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
@@ -62,10 +62,10 @@ async function fetchText(url) {
   assert(html.includes("0.5 FORT and 10 tFRC20"));
   const status = JSON.parse(statusText);
   assert.equal(status.chain_id, release.chain_id, "live /status chain_id mismatch");
-  assert.equal(status.protocol_version, 6, "live /status protocol_version mismatch");
+  assert.equal(status.protocol_version, release.protocol_version, "live /status protocol_version mismatch");
   assert.equal(status.shielded_only, true, "live /status shielded_only must be true");
   assert.equal(status.block_range_start, 1, "live /status missing block_range_start");
-  assert(status.block_range_end >= 31, `live /status block_range_end=${status.block_range_end} < 31`);
+  assert(status.block_range_end >= 3, `live /status block_range_end=${status.block_range_end} < 3`);
   assert(Number.isInteger(status.earliest_certificate_height), "live /status missing earliest_certificate_height");
   assert(Number.isInteger(status.latest_certificate_height), "live /status missing latest_certificate_height");
   assert.equal(status.certificates_reconciled_at_height, status.finalized_height, "live certificate reconciliation incomplete");

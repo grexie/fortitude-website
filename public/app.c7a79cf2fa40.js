@@ -50,7 +50,7 @@
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Winterfell FRI ZK-STARK (~60 KB, Goldilocks 64-bit, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (~54 KB leaf, 120-bit PQ, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -257,10 +257,10 @@ interface primitives {
     } catch {}
   });
 
-  // Live Testnet Faucet & Network Identity Verification (rpc-testnet-v0.1.2.fortitude.grexie.com, Chain 4080 V5/V6 Shielded-Only)
+  // Live Testnet Faucet & Network Identity Verification (rpc-testnet-v0.1.2.fortitude.grexie.com, Chain 4314 V8 KoalaBear Shielded-Only)
   const TESTNET_RPC = "https://rpc-testnet-v0.1.2.fortitude.grexie.com";
-  const EXPECTED_CHAIN_ID = 4080;
-  const MIN_SHIELDED_PROTOCOL_VERSION = 5;
+  const EXPECTED_CHAIN_ID = 4314;
+  const MIN_SHIELDED_PROTOCOL_VERSION = 8;
   const faucetStatusEl = document.getElementById("faucet-net-status");
   const faucetOutEl = document.getElementById("faucet-output");
   const faucetBtnEl = document.getElementById("btn-faucet-drip");
@@ -414,7 +414,7 @@ interface primitives {
             !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error();
         faucetOutEl.textContent = "Submitted to the testnet. Check finality in your wallet. You may delete the gist.\n" + data.tx_hash;
       } else {
-        if (!/^fortitude-4080-[0-9a-f]{32}$/.test(data.code) || !/^[0-9a-f]{112}$/.test(data.claim_token) ||
+        if (!/^fortitude-4314-[0-9a-f]{32}$/.test(data.code) || !/^[0-9a-f]{112}$/.test(data.claim_token) ||
             data.expires_in !== 600) throw new Error();
         pending = {asset, target, expires: Date.now() + 600000, token: data.claim_token};
         code.textContent = data.code;
