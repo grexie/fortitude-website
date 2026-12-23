@@ -40,6 +40,7 @@
         <a href="#faucet">Faucet &amp; Standards</a>
         <a href="#lab">Lab</a>
         <a href="#pipeline">Scale</a>
+        <a href="#hardware">Hardware</a>
         <a href="#architecture">Crates</a>
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
         <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
@@ -61,7 +62,7 @@
         <span>v0.4.6 Testnet · Chain 4080 · Shielded-Only V5/V6 · Winterfell FRI ZK-STARK · NIST FIPS 203/204/205 · Forlica (forc)</span>
       </div>
 
-      <h1 class="reveal">Fortitude<br /><span class="hero-gradient">Engineering</span></h1>
+      <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
 
       <p class="hero-sub reveal">
         <a href="/">Home</a> · <a href="#faucet">Testnet faucet</a> · <a href="/specs/">Standards</a><br />
@@ -412,6 +413,7 @@
             <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI (<code>uint256</code>/<code>int256</code>) &amp; Reproducible <code>SHA3-256(sig)[0..4]</code> Selectors.</span></li>
             <li><a href="/specs/FIP-155.md" target="_blank" rel="noopener"><code>FIP-155</code></a><span>Replay-Protected Chain ID Binding &amp; Domain Separation (EIP-155).</span></li>
             <li><a href="/specs/FIP-1559.md" target="_blank" rel="noopener"><code>FIP-1559</code></a><span>Local Per-Contract Fee Markets, Base Fee Burn &amp; Integer Tips (EIP-1559).</span></li>
+            <li><a href="/specs/FIP-1967.md" target="_blank" rel="noopener"><code>FIP-1967</code></a><span>Standard Upgradeable Proxy Slots &amp; Deterministic <code>delegate-call</code> Execution (EIP-1967 / UUPS Draft).</span></li>
             <li><a href="/specs/FIP-2930.md" target="_blank" rel="noopener"><code>FIP-2930</code></a><span>Explicit <code>read_set</code> / <code>write_set</code> Access Lists for Parallel Waves (EIP-2930).</span></li>
             <li><a href="/specs/FIP-4337.md" target="_blank" rel="noopener"><code>FIP-4337</code></a><span>Post-Quantum Account Abstraction &amp; WebAuthn PRF Passkey Wallets (EIP-4337).</span></li>
           </ul>
@@ -443,13 +445,14 @@
           </div>
           <p class="faucet-sub">Draft mainnet policy caps supply at <strong>100,000,000 FORT</strong>. Each of four treasury contracts unlocks 10% at genesis and the rest continuously over ten years. Grexie’s proposed private sale draws only on its own initial release. The draft fee schedule below is a preview. Chain 4080 still uses V6.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Fixed fees are 0.00000005 FORT per payment, 0.0000001 FORT per simple call and 0.00000025 FORT plus 0.000000000001 FORT per byte to deploy. Draft V7 caps new code at 64 KiB. No exchange rate enters the calculation.</span></li>
-            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60/15/10/10/5%). Up to 400,000 FORT from Grexie’s first 1,000,000 after release. No ICO or new issuance. <a href="https://vesting.fortitude.grexie.com/">Treasury monitor</a>. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
+            <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Fixed fees are 0.00000005 FORT per payment, 0.0000001 FORT per simple call and 0.00000025 FORT plus 0.000000000001 FORT per byte to deploy (plus draft v0.5+ Proof Network fee escrow and weight-metered prover fees for shielded circuits). Draft V7 caps new code at 64 KiB. No exchange rate enters the calculation.</span></li>
+            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60% validator/storage/Proof Network rewards; 15/10/10/5% treasuries). Up to 400,000 FORT from Grexie’s first 1,000,000 after release. No ICO or new issuance. <a href="https://vesting.fortitude.grexie.com/">Treasury monitor</a>. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
             <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required, Staged <code>v0.5</code>→<code>v1.0</code> Rollout).</span></li>
             <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps).</span></li>
             <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>).</span></li>
-            <li><a href="/specs/FIP-110.md" target="_blank" rel="noopener"><code>FIP-110</code></a><span>Shielded Validator Coinbase Rewards (40/30/20/10% Split, 7-Day Maturity, Replaces Public Tips).</span></li>
-            <li><a href="/specs/FIP-112.md" target="_blank" rel="noopener"><code>FIP-112</code></a><span>Storage-Based Monetary Emissions (60M FORT Pool, 4-Year Halvings over 20+ Years).</span></li>
+            <li><a href="/specs/FIP-110.md" target="_blank" rel="noopener"><code>FIP-110</code></a><span>Shielded Validator &amp; Proof Network Rewards (<code>30/25/20/15/10%</code> Five-Pillar Split including <code>20%</code> Proof Network, 7-Day Maturity, Anti-Front-Running Seal Payouts).</span></li>
+            <li><a href="/specs/FIP-112.md" target="_blank" rel="noopener"><code>FIP-112</code></a><span>Storage &amp; Proof-Network Monetary Emissions (60M FORT Pool, 4-Year Halvings over 20+ Years).</span></li>
+            <li><a href="/specs/FIP-114.md" target="_blank" rel="noopener"><code>FIP-114</code></a><span>Programmable Shielded Contracts &amp; Forlica ZK Primitives (L1 <code>poseidon2</code>/<code>zk.verify</code> in <code>v0.5.0</code>, L2 <code>shielded external</code> circuits in <code>v0.5.1</code> with higher gas &amp; prover fees, L3 post-<code>v1.0</code>).</span></li>
           </ul>
         </div>
 
@@ -508,6 +511,177 @@
           <div class="step-chip">HTTP/JSON live · ML-KEM mesh Phase 2</div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Slide 5B: Suggested Node Hardware Requirements & Cross-Network Comparison -->
+  <section id="hardware" class="section section-subtle">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow">v0.5+ Proof Network &amp; Node Hardware Targets (Draft)</div>
+        <h2>Validators verify in milliseconds.<br />Permissionless provers scale horizontally.</h2>
+        <p>The proposed <strong>v0.5.0</strong> reset (<strong>Testnet Chain <code>4314</code></strong>; Mainnet <strong>Chain <code>4134</code></strong> scheduled for <code>v1.0.0</code>) moves the shielded note tree and unified payment/contract AIR natively to <strong>KoalaBear + Poseidon2</strong> with a recursive <strong>BLAKE3-256</strong> outer batch seal. Because validators verify each 256- to 1,024-payment seal in <strong>~2.0–4.2 ms</strong> (measured locally; full replay also includes ML-DSA finality checks and <code>fort-vm</code> / state updates), <strong>validators do not need to be provers</strong>. Dedicated permissionless aggregation workers earn the <code>20%</code> <code>FIP-110</code> Proof Network pillar plus escrowed <code>prover_fee</code> payments with anti-front-running <code>prover_payout</code> transcript binding.</p>
+      </div>
+
+      <div class="table-wrap reveal" style="margin-bottom:28px;">
+        <table class="table-clean">
+          <thead>
+            <tr>
+              <th>Fortitude Node Role (Proposed Targets)</th>
+              <th>CPU</th>
+              <th>RAM</th>
+              <th>Storage</th>
+              <th>Network</th>
+              <th>Workload &amp; Role Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Light Node / Wallet</strong></td>
+              <td>2 cores</td>
+              <td>4 GB</td>
+              <td>20–50 GB SSD</td>
+              <td>10–25 Mbps</td>
+              <td>Header/certificate sync, local note scanning, and client-side wallet leaf proving (~1–2 s locally; secrets never leave device).</td>
+            </tr>
+            <tr>
+              <td><strong>Validator</strong></td>
+              <td>4–8 cores</td>
+              <td>16–32 GB</td>
+              <td>2–4 TB NVMe</td>
+              <td>100 Mbps–1 Gbps</td>
+              <td>Verifies compact outer seals (~2–4 ms/batch), executes <code>fort-vm</code> contract calls, updates SMT state, and signs ML-DSA-65 finality votes. No proving required.</td>
+            </tr>
+            <tr>
+              <td><strong>Archive Node</strong></td>
+              <td>8–16 cores</td>
+              <td>32–64 GB</td>
+              <td>4–24 TB NVMe</td>
+              <td>1 Gbps</td>
+              <td>Retains full verifiable genesis-to-tip history (~4.58 GB per 1M dense payments in local simulation), erasure-coded <code>FIP-108</code> shards, and historical receipts.</td>
+            </tr>
+            <tr>
+              <td><strong>Aggregation / Prover Worker</strong></td>
+              <td>32–64+ cores<br /><small>(NEON / AVX2 / AVX-512 or optional GPU)</small></td>
+              <td>16–64 GB<br /><small>(CPU-bound; &lt;2–4 GB RSS/shard)</small></td>
+              <td>100 GB NVMe</td>
+              <td>1–10 Gbps</td>
+              <td>Stateless horizontal shards verifying blinded ~54 KB wallet leaves and folding recursive batch seals. Live AWS single-host benchmarks measured <strong>0.207–0.231 core-s/tx</strong> on x86_64 AVX-512 (<code>69.31 TPS</code> sustained on 16-vCPU AMD EPYC Genoa <code>c7a.4xlarge</code>, projecting <strong>277 TPS</strong> on one 64-vCPU task at <strong>$3.29/1M tx</strong> On-Demand or <strong>$1.39/1M tx</strong> Spot) and <strong>0.397–0.403 core-s/tx</strong> on AWS Graviton4 NEON (<code>39.70 TPS</code> on <code>c8g.4xlarge</code>, <strong>$4.46/1M tx</strong> On-Demand / <strong>$1.64/1M tx</strong> Spot).</td>
+            </tr>
+            <tr>
+              <td><strong>RPC Gateway</strong></td>
+              <td>4–8 cores</td>
+              <td>16 GB</td>
+              <td>2–4 TB NVMe</td>
+              <td>1 Gbps</td>
+              <td>Rate-limited public HTTPS/WSS query edge and ephemeral leaf-proof relay to the proving tier; separates public load from consensus validators.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap reveal" style="margin-bottom:28px;">
+        <table class="table-clean">
+          <thead>
+            <tr>
+              <th>Measured AWS Prover Hardware (<code>us-east-1</code>, <code>N = 1,024</code>)</th>
+              <th>CPU &amp; Compiled SIMD</th>
+              <th>Single-Thread Agg</th>
+              <th>16-vCPU Sustained TPS</th>
+              <th>Projected 64-vCPU TPS</th>
+              <th>Cold Verify (1,024 tx)</th>
+              <th>Proving Cost / 1M Tx (OD / Spot)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>c7a.4xlarge</code></strong><br /><small>16 physical cores · no SMT</small></td>
+              <td>AMD EPYC 9R14 (Genoa)<br /><small><code>x86_64</code> · <code>avx512</code></small></td>
+              <td><strong>222.95 ms/tx</strong><br /><small>(0.223 core-s/tx)</small></td>
+              <td><strong>69.31 TPS</strong><br /><small>(96.0% phys scaling)</small></td>
+              <td><strong>277.2 TPS</strong><br /><small>(1× task &gt; 250 TPS)</small></td>
+              <td><strong>2.65 ms</strong><br /><small>(~386k tx/s)</small></td>
+              <td><strong>$3.29</strong> OD · <strong>$1.39</strong> Spot<br /><small>($0.82112 / $0.3473 /hr)</small></td>
+            </tr>
+            <tr>
+              <td><strong><code>c7i.4xlarge</code></strong><br /><small>8 physical cores · 16 SMT</small></td>
+              <td>Intel Xeon 8488C (Sapphire Rapids)<br /><small><code>x86_64</code> · <code>avx512</code></small></td>
+              <td><strong>207.12 ms/tx</strong><br /><small>(0.207 core-s/tx)</small></td>
+              <td><strong>44.24 TPS</strong><br /><small>(34.81 on 8 phys; 1.27× SMT)</small></td>
+              <td><strong>177.0 TPS</strong><br /><small>(2× tasks &gt; 350 TPS)</small></td>
+              <td><strong>3.01 ms</strong><br /><small>(~340k tx/s)</small></td>
+              <td><strong>$4.48</strong> OD · <strong>$2.05</strong> Spot<br /><small>($0.71400 / $0.3270 /hr)</small></td>
+            </tr>
+            <tr>
+              <td><strong><code>c8g.4xlarge</code></strong><br /><small>16 physical ARMv9 cores</small></td>
+              <td>AWS Graviton4 (Neoverse-V2)<br /><small><code>aarch64</code> · <code>neon</code></small></td>
+              <td><strong>396.88 ms/tx</strong><br /><small>(0.397 core-s/tx)</small></td>
+              <td><strong>39.70 TPS</strong><br /><small>(98.5% phys scaling)</small></td>
+              <td><strong>158.8 TPS</strong><br /><small>(2× tasks &gt; 317 TPS)</small></td>
+              <td><strong>3.29 ms</strong><br /><small>(~311k tx/s)</small></td>
+              <td><strong>$4.46</strong> OD · <strong>$1.64</strong> Spot<br /><small>($0.63808 / $0.2345 /hr)</small></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table class="table-clean">
+          <thead>
+            <tr>
+              <th>Network</th>
+              <th>Typical Throughput</th>
+              <th>Typical Tx Size</th>
+              <th>Daily Size @ 1M Tx / Day</th>
+              <th>Typical Full / Validator Hardware</th>
+              <th>Privacy &amp; PQ Posture</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Bitcoin</strong> (L1)</td>
+              <td>~7 TPS</td>
+              <td>~250–400 B</td>
+              <td>~0.25–0.40 GB / day</td>
+              <td>2–4 cores, 4–8 GB RAM, 1–2 TB SSD, 25+ Mbps</td>
+              <td>Transparent · Classical (ECDSA/Schnorr)</td>
+            </tr>
+            <tr>
+              <td><strong>Ethereum</strong> (L1)</td>
+              <td>~15–30 TPS</td>
+              <td>~150–400 B</td>
+              <td>~0.15–0.40 GB / day</td>
+              <td>Home validator: 4–8 cores, 16–32 GB RAM, 2–4 TB NVMe (Archive: 16–32 cores, 64–128 GB RAM, 4–24 TB NVMe)</td>
+              <td>Transparent · Classical (ECDSA/BLS)</td>
+            </tr>
+            <tr>
+              <td><strong>Base</strong> (Typical L2)</td>
+              <td>~130–250 TPS<br /><small>(30d mean ~129, peak ~248)</small></td>
+              <td>~150–300 B<br /><small>(+ L1 DA blobs)</small></td>
+              <td>~0.15–0.30 GB / day<br /><small>(compressed batch)</small></td>
+              <td>Full/sequencer-follower: 8–16 cores, 32–64 GB RAM, 4+ TB NVMe, 1 Gbps</td>
+              <td>Transparent · Classical (inherits L1 DA)</td>
+            </tr>
+            <tr>
+              <td><strong>Zcash</strong> (Shielded)</td>
+              <td>~6–27 TPS</td>
+              <td>~2.5–9.0 KB<br /><small>(Orchard/Sapling)</small></td>
+              <td>~2.5–9.0 GB / day</td>
+              <td>4–8 cores, 8–16 GB RAM, 500 GB–1 TB SSD</td>
+              <td>Shielded private pool · Classical curves</td>
+            </tr>
+            <tr>
+              <td><strong>Fortitude</strong> (v0.5 Draft)</td>
+              <td><strong>250+ TPS target</strong><br /><small>(horizontal provers)</small></td>
+              <td><strong>~4.58–4.99 KB</strong><br /><small>(full genesis archive)</small></td>
+              <td><strong>~4.58–4.99 GB / day</strong><br /><small>(&lt; 5 GB/M gate)</small></td>
+              <td>Validator: 4–8 cores, 16–32 GB RAM, 2–4 TB NVMe · Provers scale separately (32–64+ vCPU / AVX-512 / GPU)</td>
+              <td><strong>Shielded by default · Post-quantum</strong> (120-bit PQ FRI + ML-DSA/ML-KEM; external audit pending)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="faucet-sub" style="margin-top:16px;"><strong>Measurement &amp; Planning Caveats:</strong> Fortitude hardware rows are proposed design targets, not validated production minimums. The AWS table above reports direct single-host measurements on throwaway <code>us-east-1</code> instances (<code>c7a.4xlarge</code>, <code>c7i.4xlarge</code>, <code>c8g.4xlarge</code>) producing bit-for-bit identical <code>N = 1,024</code> outer seals (<code>152,962 B</code> seal = <code>149.4 B/tx</code>, <code>212 B</code> <code>FTDESC01</code> descriptor, <code>53,597 B</code> ephemeral wallet leaves, identical <code>verifier_id</code> <code>bb320abe…</code>) and <code>~4.59 GB/M</code> dense-batch archive storage before replication, SQLite overhead, sparse blocks, or contract calldata/deployment bytes. <code>c7a</code>/<code>c7i</code> runs compiled <code>p3-recursion</code> setup code at <code>opt-level=0</code> while all hot proving crates ran at <code>opt-level=3</code> AVX-512 (conservative lower bound). Multi-host WAN consensus, sustained end-to-end replay under load, and an independent external cryptographic/PQ audit remain required before mainnet <code>v1.0.0</code>.</p>
     </div>
   </section>
 

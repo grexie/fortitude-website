@@ -27,7 +27,7 @@
   <header class="wrap mast">
     <a class="brand" href="/"><img width="38" height="38" alt="" src="/logo.png">Fortitude</a>
     <nav id="links" aria-label="Main">
-      <a href="#inside">Privacy</a><a href="#future">Why post-quantum?</a><a href="#how">How it works</a><a href="#questions">FAQ</a>
+      <a href="#inside">Privacy</a><a href="#speed">Performance</a><a href="#future">Why post-quantum?</a><a href="#how">How it works</a><a href="#questions">FAQ</a>
       <a href="/engineering/">Engineering <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </nav>
     <a class="pill black" href="https://honeypot.grexie.com/">Open wallet <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
@@ -198,6 +198,85 @@
         </svg>
         <p class="sr" aria-live="polite" id="description">Your wallet shows that you sent Alex 0.2 FORT.</p>
       </div>
+    </section>
+    <section class="wrap speed" id="speed" aria-labelledby="speed-title">
+      <div class="speed-head">
+        <div>
+          <div class="eyebrow">Performance &amp; global scale</div>
+          <h2 id="speed-title">Built to scale globally.<br>Light enough to verify at home.</h2>
+        </div>
+        <p>Fortitude separates heavy proof bundling from everyday verification. An open, fee-funded proving network can add compute horizontally as global payment and app demand grows, while ordinary validators verify each compact batch seal in milliseconds on modest hardware.</p>
+      </div>
+      <div class="speed-cards">
+        <article class="stat-card">
+          <div class="stat-num">250+ TPS</div>
+          <h3>Horizontally scalable</h3>
+          <p>Targets modern Layer-2 throughput and beyond by scaling independent proving workers with fee demand, rather than forcing every validator to buy data-centre hardware.</p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-num">~2.7–3.3 ms</div>
+          <h3>Fast batch verification</h3>
+          <p>Measured AWS benchmarks verify a 1,024-payment batch seal in ~2.7–3.3 milliseconds, keeping everyday validators comparable to modest home servers.</p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-num">&lt; 5 GB / 1M tx</div>
+          <h3>Compact verifiable history</h3>
+          <p>Full genesis-to-tip verifiable history stays around 4.6 KB per private, quantum-safe payment—roughly 4.6 GB per million transactions.</p>
+        </article>
+      </div>
+      <div class="cmp-wrap">
+        <table class="cmp-table">
+          <caption>How Fortitude compares with major networks (typical ranges &amp; v0.5 local simulation targets)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Network</th>
+              <th scope="col">Typical throughput</th>
+              <th scope="col">Size per transaction</th>
+              <th scope="col">1M transactions / day</th>
+              <th scope="col">Privacy &amp; quantum readiness</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Bitcoin</strong> <span class="sub">Base layer</span></td>
+              <td>~7 TPS</td>
+              <td>~250–400 B</td>
+              <td>~0.25–0.40 GB / day</td>
+              <td>Public amounts &amp; addresses · Classical</td>
+            </tr>
+            <tr>
+              <td><strong>Ethereum</strong> <span class="sub">Layer 1</span></td>
+              <td>~15–30 TPS</td>
+              <td>~150–400 B</td>
+              <td>~0.15–0.40 GB / day</td>
+              <td>Public amounts &amp; addresses · Classical</td>
+            </tr>
+            <tr>
+              <td><strong>Base</strong> <span class="sub">Typical Layer 2</span></td>
+              <td>~130–250 TPS</td>
+              <td>~150–300 B <span class="sub">(+ L1 blobs)</span></td>
+              <td>~0.15–0.30 GB / day</td>
+              <td>Public amounts &amp; addresses · Classical</td>
+            </tr>
+            <tr>
+              <td><strong>Zcash</strong> <span class="sub">Shielded pool</span></td>
+              <td>~6–27 TPS</td>
+              <td>~2.5–9.0 KB</td>
+              <td>~2.5–9.0 GB / day</td>
+              <td>Private shielded transfers · Classical</td>
+            </tr>
+            <tr class="is-fort">
+              <td><strong>Fortitude</strong> <span class="sub">v0.5 target</span></td>
+              <td><strong>250+ TPS</strong> <span class="sub">horizontal provers</span></td>
+              <td><strong>~4.6 KB</strong> <span class="sub">full archive</span></td>
+              <td><strong>~4.6 GB / day</strong> <span class="sub">(&lt; 5 GB target)</span></td>
+              <td><strong>Private by default · Post-quantum</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="speed-note">Bitcoin, Ethereum, Base and Zcash figures are indicative public ranges for typical base-layer or observed workloads. Fortitude’s v0.5 throughput, ~2.7–3.3 ms batch verification, and ~4.6 KB/payment figures come from direct single-host AWS cloud benchmarks (AMD EPYC Genoa, Intel Sapphire Rapids, and AWS Graviton4) on dense batches; sustained multi-host network tests and an independent security review are still required before mainnet.</p>
+      <a class="learn" href="/engineering/#hardware">Compare node hardware &amp; engineering benchmarks <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </section>
     <section class="wrap future" id="future" aria-labelledby="future-title">
       <svg viewBox="0 0 456 324" role="img" aria-label="A payment made today can leave an encrypted record for years. A lock travels along the timeline.">

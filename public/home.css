@@ -67,7 +67,25 @@ small { font-size: 14px; color: #65597b }
 .example .masked, [data-face=public] .clear { opacity: 0 }
 [data-face=public] .masked { opacity: 1 }
 .playing .clear, .playing .masked { transition: opacity .28s ease }
-.future, .how, .faq { padding-block: clamp(72px,8vw,120px); border-bottom: 1px solid #e5dff3 }
+.future, .how, .faq, .speed { padding-block: clamp(72px,8vw,120px); border-bottom: 1px solid #e5dff3 }
+.speed-head { display: grid; grid-template-columns: 1.15fr .85fr; align-items: end; gap: var(--gap); margin-bottom: 42px }
+.speed-head h2 { margin-bottom: 0 }
+.speed-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; margin-bottom: 34px }
+.stat-card { background: #fff; border: 1px solid #e6def8; border-radius: 24px; padding: 28px; box-shadow: 0 8px 24px #24105508 }
+.stat-num { font-size: clamp(28px,2.7vw,38px); font-weight: 740; letter-spacing: -.035em; color: var(--purple); margin-bottom: 10px; line-height: 1.05 }
+.stat-card h3 { font-size: 20px; margin-bottom: 8px }
+.stat-card p { font-size: 16px; line-height: 1.52 }
+.cmp-wrap { overflow-x: auto; background: #fff; border: 1px solid #e6def8; border-radius: 24px; box-shadow: 0 8px 24px #24105508 }
+.cmp-table { width: 100%; border-collapse: collapse; min-width: 680px; text-align: left; font-size: 15.5px }
+.cmp-table caption { text-align: left; padding: 20px 24px 12px; font-weight: 650; color: var(--ink); font-size: 15px; border-bottom: 1px solid #efe9fb }
+.cmp-table th { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #675b80; font-weight: 650; padding: 14px 24px; background: #faf8ff; border-bottom: 1px solid #e6def8 }
+.cmp-table td { padding: 16px 24px; border-bottom: 1px solid #f0eafb; color: var(--soft); vertical-align: top }
+.cmp-table td strong { color: var(--ink) }
+.cmp-table .sub { display: block; font-size: 13px; color: #7a6f92; font-weight: 450 }
+.cmp-table tbody tr:last-child td { border-bottom: 0 }
+.cmp-table tr.is-fort td { background: #f6f0ff; color: var(--ink) }
+.cmp-table tr.is-fort td strong { color: #4c17a8 }
+.speed-note { margin-top: 18px; font-size: 14.5px; color: #675b80; max-width: 78ch }
 .future svg { max-width: 530px }
 .future p + p { margin-top: 16px }
 .learn, li a { color: var(--purple); font-size: 16px; gap: 8px; font-weight: 640; margin-top: 20px; width: fit-content }
@@ -129,7 +147,9 @@ footer .brand { margin-right: auto; font-size: 22px }
 }
 @media (max-width: 760px) {
   .wrap { width: min(90%,560px) }
-  .hero, .privacy, .future, .faq, ol { grid-template-columns: 1fr }
+  .hero, .privacy, .future, .faq, ol, .speed-head, .speed-cards { grid-template-columns: 1fr }
+  .speed-head { gap: 16px; margin-bottom: 28px }
+  .cmp-table th, .cmp-table td { padding: 12px 16px }
   .hero { padding-block: 34px; text-align: center; gap: 8px }
   .lead p, .badge, .art { margin-inline: auto }
   .actions { justify-content: center; margin-block: 23px 10px }

@@ -1,7 +1,7 @@
 "use strict";
 
 // Old bookmarks keep working. Only forward known section IDs, never query data.
-const legacy = new Set("top principles privacy lab panel-unlinkable btn-sim-transfers tx-a-onchain tx-b-onchain unlink-invariants panel-anon-call btn-mode-ephemeral btn-mode-scoped anon-wallet-view anon-contract-view panel-int-gate btn-wasm-good btn-wasm-float btn-wasm-unbounded wasm-sample-label wasm-sample-code wasm-verdict-badge wasm-verdict-detail faucet faucet-net-status faucet-asset faucet-target faucet-verify faucet-code faucet-copy faucet-reset faucet-gist btn-faucet-drip faucet-output pipeline hardening crypto architecture btn-copy-wit wit-code roadmap".split(" "));
+const legacy = new Set("top principles privacy lab panel-unlinkable btn-sim-transfers tx-a-onchain tx-b-onchain unlink-invariants panel-anon-call btn-mode-ephemeral btn-mode-scoped anon-wallet-view anon-contract-view panel-int-gate btn-wasm-good btn-wasm-float btn-wasm-unbounded wasm-sample-label wasm-sample-code wasm-verdict-badge wasm-verdict-detail faucet faucet-net-status faucet-asset faucet-target faucet-verify faucet-code faucet-copy faucet-reset faucet-gist btn-faucet-drip faucet-output pipeline hardware hardening crypto architecture btn-copy-wit wit-code roadmap".split(" "));
 function engineeringBookmark() {
   if (legacy.has(location.hash.slice(1))) location.replace("/engineering/" + location.hash);
 }
