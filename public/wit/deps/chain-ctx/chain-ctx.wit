@@ -1,0 +1,35 @@
+package solid:chain-ctx@0.1.0;
+
+/// Deterministic, privacy-preserving consensus execution context for the active transaction.
+/// Never exposes the user's real address or static public key to smart contracts.
+interface context {
+    /// Current block height.
+    block-height: func() -> u64;
+    /// Deterministic block timestamp (milliseconds since Unix epoch) from the consensus header.
+    block-timestamp: func() -> u64;
+    /// Anonymous 32-byte caller tag (one-time unlinkable or contract-scoped pseudonym).
+    /// Never reveals the caller's persistent `fort1...` address or static public key.
+    caller-tag: func() -> list<u8>;
+    /// 32-byte address of the executing contract.
+    contract-address: func() -> list<u8>;
+    /// 32-byte hiding commitment to shielded FORT value attached to this invocation.
+    attached-value-commitment: func() -> list<u8>;
+    /// Optional explicitly disclosed FORT value (16-byte little-endian `u128`),
+    /// present only when the caller opts into disclosing value to this contract.
+    disclosed-value-le: func() -> option<list<u8>>;
+    /// Remaining deterministic instruction fuel / gas.
+    gas-remaining: func() -> u64;
+    /// Emits a balance-checked shielded payout note sealed via ML-KEM-768 to `(recipient-ek, spend-pk)`
+    /// for `value-le` (16-byte little-endian u128), deducted atomically from the contract's verified
+    /// balance (reverted atomically if the transaction traps or runs out of fuel).
+    emit-shielded-output: func(
+        recipient-ek: list<u8>,
+        spend-pk: list<u8>,
+        value-le: list<u8>,
+        memo: list<u8>,
+    ) -> result<list<u8>, string>;
+    /// FIP-1967: Deterministic, bounded-depth (`<= 8`), fuel-metered delegate execution of the
+    /// deployed contract at `impl-addr` (32 bytes) inside the calling proxy's storage namespace,
+    /// preserving `caller-tag`, `attached-value-commitment`, and `disclosed-value`.
+    delegate-call: func(impl-addr: list<u8>, payload: list<u8>) -> result<list<u8>, string>;
+}

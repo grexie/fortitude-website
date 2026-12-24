@@ -8,7 +8,47 @@ const utf8 = new TextEncoder();
 const random = n => crypto.getRandomValues(new Uint8Array(n));
 const id = () => hex(random(16));
 const sender = 'dapp_' + id();
+const MAX_SEEN_MESSAGE_IDS = 1024;
+const RELAY_CRYPTO_PROFILE = 'v1-compat';
 const aes = raw => crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+// Hook for domain-separated HKDF AES-GCM key derivation when coordinated with Honeypot's
+// v2 relay profile (separating encryption key material from `topic = SHA-256(raw)` and
+// `auth = HKDF(raw, 'honeypot:wc:relay-auth:v1')`). Current live Honeypot relay uses raw
+// `bytes` as the AES-GCM key (`v1-compat`) so we preserve wire compatibility until coordinated cutover.
+async function deriveChannelAesKey(raw, profile = RELAY_CRYPTO_PROFILE) {
+  if (profile === 'v2-hkdf') {
+    const base = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      {name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:utf8.encode('honeypot:wc:aes-gcm:v2')},
+      base,
+      256
+    );
+    return aes(new Uint8Array(bits));
+  }
+  return aes(raw);
+}
+function rememberMessageId(chan, msgId) {
+  if (!msgId) return;
+  if (chan.seenMessageIds.size >= MAX_SEEN_MESSAGE_IDS) {
+    const oldest = chan.seenMessageIds.values().next().value;
+    chan.seenMessageIds.delete(oldest);
+  }
+  chan.seenMessageIds.add(msgId);
+}
+async function messageReplayKey(row, body) {
+  // Key strictly on authenticated inner payload identity (never unauthenticated outer `row.id`
+  // or `row.sk`), so a malicious relay mutating outer fields cannot bypass dedup or churn the
+  // bounded `seenMessageIds` cache.
+  const bodyType = typeof body?.type === 'string' ? body.type : '';
+  const bodyId =
+    typeof body?.id === 'string' && body.id.length > 0
+      ? body.id
+      : typeof body?.proposalId === 'string' && body.proposalId.length > 0
+        ? body.proposalId
+        : '';
+  if (bodyId) return `body:${bodyType}:${bodyId}`;
+  return 'ct:' + (await digest(utf8.encode(String(row.ciphertext || ''))));
+}
 function toBase64Url(bytes) {
   let bin = '';
   const chunk = 0x8000;
@@ -67,11 +107,11 @@ async function publish({key,topic,auth}, data) {
   const ts = Date.now();
   await relay('publish',{id:id(),topic,sender,auth,ts,ciphertext:await seal(key,topic,sender,{...data,ts})});
 }
-async function receive({key,topic,auth}, matches) {
+async function receive(chan, matches) {
+  const {key,topic,auth} = chan;
   const end = Date.now()+120000;
-  let afterSk;
   while (Date.now()<end) {
-    let cursor = afterSk;
+    let cursor = chan.afterSk;
     for (let page = 0; page < 25; page++) {
       const res = await relay('poll',{topic,auth,afterSk:cursor,limit:40});
       const rows = res?.messages;
@@ -80,10 +120,15 @@ async function receive({key,topic,auth}, matches) {
         if (row.sender === sender) continue;
         let body;
         try { body = await open(key,topic,row.sender,row.ciphertext); } catch { continue; }
-        // Advance durable cursor ONLY after authenticated decryption succeeds
-        if (typeof row.sk === 'string') afterSk = row.sk;
+        // Advance durable cursor monotonically ONLY after authenticated decryption succeeds
+        if (typeof row.sk === 'string' && row.sk.length > 0 && (!chan.afterSk || row.sk > chan.afterSk)) {
+          chan.afterSk = row.sk;
+        }
         if (!body || typeof body.ts !== 'number' || !Number.isFinite(body.ts) || Math.abs(Date.now() - body.ts) > 300000) continue;
+        const replayKey = await messageReplayKey(row, body);
+        if (chan.seenMessageIds.has(replayKey)) continue;
         if (!(matches(body) || body.type === 'wc_session_delete')) continue;
+        rememberMessageId(chan, replayKey);
         if (row.sk) await relay('ack',{topic,auth,sks:[row.sk]}).catch(()=>{});
         if (body.type === 'wc_session_delete') throw new Error('Honeypot disconnected.');
         return body;
@@ -97,7 +142,13 @@ async function receive({key,topic,auth}, matches) {
   throw new Error('Honeypot timed out. Check wallet activity before retrying.');
 }
 async function channel(bytes) {
-  return {key:await aes(bytes), topic:await digest(bytes), auth:await deriveRelayAuth(bytes)};
+  return {
+    key: await deriveChannelAesKey(bytes),
+    topic: await digest(bytes),
+    auth: await deriveRelayAuth(bytes),
+    afterSk: undefined,
+    seenMessageIds: new Set(),
+  };
 }
 export async function pair(launch, pin = NETWORK) {
   // Bind the wallet call to the same reviewed genesis used for RPC reads.

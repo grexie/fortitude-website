@@ -184,6 +184,9 @@ fn send_response(
         };
         let _ = headers.set(&"vary".to_string(), &[vary.as_bytes().to_vec()]);
     }
+    if status == 405 {
+        let _ = headers.set(&"allow".to_string(), &[b"GET, HEAD".to_vec()]);
+    }
     // Security headers (`[S-04]`)
     let _ = headers.set(
         &"content-security-policy".to_string(),

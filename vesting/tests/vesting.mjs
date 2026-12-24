@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash, randomBytes, createCipheriv, createDecipheriv, hkdfSync} from 'node:crypto';
-import {NETWORK, funds, UNIT, TERM, snapshot, receipt, vested} from '../public/chain.js';
+import {NETWORK, funds, UNIT, TERM, MIN_RELEASE_DUST, KOALABEAR_PRIME, isReleasable, isCanonicalKoalaSpendPk, snapshot, receipt, vested} from '../public/chain.js';
 import {pair} from '../public/wallet.js';
 const manifest = JSON.parse(readFileSync(new URL('../../public/specs/FIP-101-treasuries.json',import.meta.url)));
 const pin = {genesisHash:'12'.repeat(32),genesisMs:Date.now()-Number(TERM/2n),codeHash:'34'.repeat(32)};
@@ -44,17 +44,67 @@ test('preview stays offline and follows the exact ten-year formula',async()=>{
   assert.equal(total(TERM+1n),40000000n*UNIT);
   for (const [i,f] of funds.entries()) assert.equal(f.cap,BigInt(manifest[roles[i]].allocation_fort)*UNIT);
 });
-test('verify all four contracts at one final head, including all beneficiary bytes',async()=>{
-  const data = await snapshot(pin,read);
-  assert.equal(data.rows.length,4);
-  assert.equal(data.rows[0].due,5500000n*UNIT-1n);
-  for (const [path,change] of [
-    ['status',s=>s.chain_id=4080],['status',s=>s.genesis_hash='00'.repeat(32)],
-    ['status',s=>s.finalized_height--],['block-header',s=>s.timestamp_ms-=310000],
-    ['account',s=>s.code_hash[2]=1],['storage',s=>s.value_hex='ef'+s.value_hex.slice(2)],
-    ['storage',s=>s.value_hex=s.value_hex.slice(0,-2)+'99'],['call',s=>s.height++],
-    ['call',s=>s.output_hex=amount(0n)],['call',s=>s.state_root='99'.repeat(32)]
-  ]) await assert.rejects(snapshot(pin,(p,b)=>{const v=read(p,b);if(p.startsWith(path))change(v);return v;}));
+test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor',async()=>{
+  // Canonical KoalaBear spend_pk: all 8 u32 LE lanes < 0x7f000001
+  const validPk = new Uint8Array(32);
+  const validView = new DataView(validPk.buffer);
+  for (let i = 0; i < 8; i++) validView.setUint32(i * 4, KOALABEAR_PRIME - 1, true);
+  assert.equal(isCanonicalKoalaSpendPk(validPk), true);
+  for (let lane = 0; lane < 8; lane++) {
+    const bad = validPk.slice();
+    new DataView(bad.buffer).setUint32(lane * 4, KOALABEAR_PRIME, true);
+    assert.equal(isCanonicalKoalaSpendPk(bad), false, `lane ${lane} == prime must fail`);
+  }
+  assert.equal(isCanonicalKoalaSpendPk(new Uint8Array(31)), false);
+  // Pre-KoalaBear legacy funds[] must be rejected fail-closed by snapshot()
+  await assert.rejects(snapshot(pin, read));
+  // MIN_RELEASE_DUST floor (10^12 base units = 0.000001 FORT) for non-final releases
+  const cap = 10_000_000n * UNIT;
+  assert.equal(MIN_RELEASE_DUST, 1_000_000_000_000n);
+  assert.equal(isReleasable(0n, 0n, cap), false);
+  assert.equal(isReleasable(MIN_RELEASE_DUST - 1n, 0n, cap), false);
+  assert.equal(isReleasable(MIN_RELEASE_DUST, 0n, cap), true);
+  assert.equal(isReleasable(1n, cap - 1n, cap), true);
+});
+test('verify all four contracts at one final head, including KoalaBear spend_pk and all beneficiary bytes',async()=>{
+  // Build canonical KoalaBear recipients for the 4 treasuries
+  const koalaPayloads = funds.map((_, idx) => {
+    const payload = Buffer.alloc(1216);
+    for (let lane = 0; lane < 8; lane++) payload.writeUInt32LE((idx + 1) * 100 + lane, lane * 4);
+    payload.fill(0x22 + idx, 32);
+    return payload;
+  });
+  const koalaFunds = funds.map((f, idx) => ({
+    ...f,
+    recipientHash: createHash('sha256').update(koalaPayloads[idx]).digest('hex'),
+  }));
+  const koalaRead = (path, body) => {
+    const res = read(path, body);
+    const [kind, who, k] = path.split('/');
+    if (kind === 'storage' && Buffer.from(k, 'hex').toString() === 'fip101:v1:config') {
+      const idx = funds.findIndex(f => f.to === who);
+      const cfg = Buffer.from(res.value_hex, 'hex');
+      koalaPayloads[idx].copy(cfg, 9);
+      return {...res, value_hex: cfg.toString('hex')};
+    }
+    return res;
+  };
+  const data = await snapshot(pin, koalaRead, koalaFunds);
+  assert.equal(data.rows.length, 4);
+  assert.equal(data.rows[0].due, 5500000n * UNIT - 1n);
+  for (const [path, change] of [
+    ['status', s => s.chain_id = 4080], ['status', s => s.genesis_hash = '00'.repeat(32)],
+    ['status', s => s.finalized_height--], ['block-header', s => s.timestamp_ms -= 310000],
+    ['account', s => s.code_hash[2] = 1], ['storage', s => s.value_hex = 'ef' + s.value_hex.slice(2)],
+    ['storage', s => s.value_hex = s.value_hex.slice(0, -2) + '99'],
+    ['storage', s => {
+      // Non-canonical KoalaBear spend_pk lane (0x7f000001) must reject even if hash matched
+      const buf = Buffer.from(s.value_hex, 'hex');
+      if (buf.length === 1225) { buf.writeUInt32LE(KOALABEAR_PRIME, 9); s.value_hex = buf.toString('hex'); }
+    }],
+    ['call', s => s.height++],
+    ['call', s => s.output_hex = amount(0n)], ['call', s => s.state_root = '99'.repeat(32)]
+  ]) await assert.rejects(snapshot(pin, (p, b) => { const v = koalaRead(p, b); if (p.startsWith(path)) change(v); return v; }, koalaFunds));
 });
 test('receipt requires the submitted hash and a finalized outcome',async()=>{
   const hash='7b'.repeat(32);
@@ -73,11 +123,16 @@ function unpack(key,row) {
   d.setAuthTag(b.subarray(-16));
   return JSON.parse(Buffer.concat([d.update(b.subarray(13,-16)),d.final()]));
 }
-function pack(key,topic,obj) {
+function pack(key,topic,obj,sk='1',msgId) {
   const sender='wallet';
   const iv=randomBytes(12), c=createCipheriv('aes-256-gcm',key,iv);
   c.setAAD(Buffer.from(topic+':'+sender));
-  return {sender,sk:'1',ciphertext:Buffer.concat([Buffer.of(1),iv,c.update(JSON.stringify({...obj,ts:Date.now()})),c.final(),c.getAuthTag()]).toString('base64url')};
+  return {
+    ...(msgId ? {id:msgId} : {}),
+    sender,
+    sk,
+    ciphertext:Buffer.concat([Buffer.of(1),iv,c.update(JSON.stringify({...obj,ts:Date.now()})),c.final(),c.getAuthTag()]).toString('base64url')
+  };
 }
 test('Honeypot encrypted relay, wrong network rejection, explicit calls and disconnect',async t=>{
   const old=global.fetch;
@@ -149,4 +204,120 @@ test('Honeypot encrypted relay, wrong network rejection, explicit calls and disc
   await wc.disconnect();
   await assert.rejects(wc.release(0));
   assert.equal(requests,4);
+});
+test('wallet session persists afterSk cursor and ignores replayed unacknowledged messages',async t=>{
+  const old=global.fetch;
+  global.location={origin:'https://vesting.fortitude.grexie.com'};
+  t.after(()=>{global.fetch=old;delete global.location;});
+  let sent,key,session,proposal,seq=0;
+  const pollCursors=[];
+  const seenReplies=[];
+  const wallet='https://honeypot.grexie.com';
+  const launch=link=>{
+    const uri=new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
+    key=Buffer.from(new URLSearchParams(uri.split('?')[1]).get('symKey'),'hex');
+    proposal=unpack(key,sent);
+  };
+  global.fetch=async(url,opts)=>{
+    const row=JSON.parse(opts.body);
+    if (url.endsWith('/publish')) {
+      sent=row;
+      if (session && row.topic===hash(session)) {
+        const body=unpack(session,row);
+        if (body.type==='wc_session_request') {
+          seq++;
+          const sk=String(100+seq);
+          const msg=pack(session,row.topic,{type:'wc_session_response',id:body.id,result:(seq===1?'aa':'bb').repeat(32)},sk,'msg-'+seq);
+          seenReplies.push(msg);
+        }
+      }
+    } else if (url.endsWith('/poll')) {
+      if (row.topic===hash(key)) {
+        const peer=await crypto.subtle.generateKey('X25519',false,['deriveBits']);
+        const pub=await crypto.subtle.importKey('raw',Buffer.from(proposal.proposerPublicKey,'hex'),'X25519',false,[]);
+        const secret=await crypto.subtle.deriveBits({name:'X25519',public:pub},peer.privateKey,256);
+        session=Buffer.from(hkdfSync('sha256',Buffer.from(secret),Buffer.alloc(32),'honeypot:wc:e2e:v2',32));
+        return Response.json({messages:[pack(key,row.topic,{type:'wc_session_settle',proposalId:proposal.id,
+          responderPublicKey:Buffer.from(await crypto.subtle.exportKey('raw',peer.publicKey)).toString('hex'),
+          accounts:['fortitude:4134:'+funds[0].to],chains:['fortitude:4134'],walletMeta:{url:wallet}},'10','settle-1')]});
+      }
+      pollCursors.push(row.afterSk ?? null);
+      // Replay the unacknowledged first message before delivering the second response
+      return Response.json({messages:[...seenReplies]});
+    }
+    return Response.json({});
+  };
+  const wc=await pair(launch,pin);
+  assert.equal(await wc.release(0),'aa'.repeat(32));
+  assert.equal(await wc.release(1),'bb'.repeat(32));
+  assert.deepEqual(pollCursors,[null,'101']);
+  await wc.disconnect();
+});
+test('mutated outer row.id replays are dropped and out-of-order row.sk cannot rewind afterSk',async t=>{
+  const old=global.fetch;
+  global.location={origin:'https://vesting.fortitude.grexie.com'};
+  t.after(()=>{global.fetch=old;delete global.location;});
+  let sent,key,session,proposal,stage=0,deleteMsg,stage2Resp,validResp;
+  const pollCursors=[];
+  const ackedSks=[];
+  const wallet='https://honeypot.grexie.com';
+  const launch=link=>{
+    const uri=new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
+    key=Buffer.from(new URLSearchParams(uri.split('?')[1]).get('symKey'),'hex');
+    proposal=unpack(key,sent);
+  };
+  global.fetch=async(url,opts)=>{
+    const row=JSON.parse(opts.body);
+    if (url.endsWith('/publish')) {
+      sent=row;
+      if (session && row.topic===hash(session)) {
+        const body=unpack(session,row);
+        if (body.type==='wc_session_request') {
+          stage++;
+          if (stage===1) {
+            deleteMsg=pack(session,row.topic,{type:'wc_session_delete',reason:'peer'},'200','outer-del-1');
+          } else if (stage===2) {
+            // Deliver valid response with out-of-order sk '180' (< '200') after replaying deleteMsg
+            stage2Resp=pack(session,row.topic,{type:'wc_session_response',id:body.id,result:'ee'.repeat(32)},'180','outer-resp-2');
+            validResp=stage2Resp;
+          } else {
+            validResp=pack(session,row.topic,{type:'wc_session_response',id:body.id,result:'ff'.repeat(32)},'250','outer-resp-3');
+          }
+        }
+      }
+    } else if (url.endsWith('/poll')) {
+      if (row.topic===hash(key)) {
+        const peer=await crypto.subtle.generateKey('X25519',false,['deriveBits']);
+        const pub=await crypto.subtle.importKey('raw',Buffer.from(proposal.proposerPublicKey,'hex'),'X25519',false,[]);
+        const secret=await crypto.subtle.deriveBits({name:'X25519',public:pub},peer.privateKey,256);
+        session=Buffer.from(hkdfSync('sha256',Buffer.from(secret),Buffer.alloc(32),'honeypot:wc:e2e:v2',32));
+        return Response.json({messages:[pack(key,row.topic,{type:'wc_session_settle',proposalId:proposal.id,
+          responderPublicKey:Buffer.from(await crypto.subtle.exportKey('raw',peer.publicKey)).toString('hex'),
+          accounts:['fortitude:4134:'+funds[0].to],chains:['fortitude:4134'],walletMeta:{url:wallet}},'10','settle-1')]});
+      }
+      pollCursors.push(row.afterSk ?? null);
+      if (stage===1) return Response.json({messages:[deleteMsg]});
+      if (stage===2) {
+        // Replay exact deleteMsg ciphertext with mutated outer row.id AND lower out-of-order sk '150'
+        const mutatedReplay={...deleteMsg,id:'mutated-outer-id-999',sk:'150'};
+        return Response.json({messages:[mutatedReplay,validResp]});
+      }
+      // Replay already-seen stage2Resp with mutated outer row.id & out-of-order sk '120' before stage 3 response
+      const mutatedRespReplay={...stage2Resp,id:'mutated-resp-id-999',sk:'120'};
+      return Response.json({messages:[mutatedRespReplay,validResp]});
+    } else if (url.endsWith('/ack')) {
+      ackedSks.push(...row.sks);
+    }
+    return Response.json({});
+  };
+  const wc=await pair(launch,pin);
+  // Stage 1: initial wc_session_delete throws and advances afterSk to '200'
+  await assert.rejects(wc.release(0), /Honeypot disconnected/);
+  // Stage 2: mutated-row.id replay of wc_session_delete is dropped (does NOT throw or rewind afterSk)
+  assert.equal(await wc.release(0),'ee'.repeat(32));
+  // Stage 3: poll cursor MUST remain '200' (not rewound to '150' or '180'), and mutated stage2Resp replay is dropped
+  assert.equal(await wc.release(1),'ff'.repeat(32));
+  assert.deepEqual(pollCursors,[null,'200','200']);
+  assert.ok(!ackedSks.includes('150') && !ackedSks.includes('120'), 'mutated-row.id replays must never be re-acked');
+  await wc.disconnect();
 });

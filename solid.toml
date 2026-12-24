@@ -11,6 +11,5 @@ max_memory_bytes = 33_554_432
 
 [embed]
 modules = []
-mounts = [
-  { source = "public/", target = "/public", readonly = true },
-]
+# Static assets are embedded at build time via include_bytes! (no VFS mount needed).
+mounts = []

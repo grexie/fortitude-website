@@ -3,6 +3,12 @@
 export const NETWORK = null;
 export const UNIT = 10n ** 18n;
 export const TERM = 315360000000n;
+// Minimum non-final release floor (FIP-101: 10^12 base units = 0.000001 FORT).
+export const MIN_RELEASE_DUST = 1_000_000_000_000n;
+// KoalaBear field prime p = 2^31 - 2^24 + 1 (every canonical spend_pk u32 LE lane must be < p).
+export const KOALABEAR_PRIME = 0x7f000001;
+// NOTE: The four recipient pins below are pre-KoalaBear legacy drafts (v0.4.x Goldilocks spend_pk)
+// and MUST be re-derived under KoalaBear custody before mainnet Chain 4134 genesis.
 export const funds = Object.freeze([
   Object.freeze({name:'Grexie Development', cap:10000000n * UNIT,
     to:'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
@@ -22,6 +28,17 @@ export function vested(cap, ms) {
   if (ms < 0n) return 0n;
   const initial = cap / 10n;
   return initial + (cap - initial) * (ms > TERM ? TERM : ms) / TERM;
+}
+export function isReleasable(due, released, cap) {
+  return due > 0n && (due >= MIN_RELEASE_DUST || (released + due) >= cap);
+}
+export function isCanonicalKoalaSpendPk(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== 32) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, 32);
+  for (let i = 0; i < 8; i++) {
+    if (view.getUint32(i * 4, true) >= KOALABEAR_PRIME) return false;
+  }
+  return true;
 }
 export const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 export const digest = async bytes => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
@@ -53,7 +70,7 @@ function status(s, pin) {
     s.height > 0 && s.finalized_height === s.height);
   unhex(s.state_root,32);
 }
-export async function snapshot(pin = NETWORK, read = rpc) {
+export async function snapshot(pin = NETWORK, read = rpc, roster = funds) {
   requireValid(pin && Number.isSafeInteger(pin.genesisMs) && pin.genesisMs > 0);
   unhex(pin.genesisHash,32);
   unhex(pin.codeHash,32);
@@ -69,7 +86,7 @@ export async function snapshot(pin = NETWORK, read = rpc) {
     throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
   }
   const elapsed = BigInt(time-pin.genesisMs);
-  const rows = await Promise.all(funds.map(async (fund, i) => {
+  const rows = await Promise.all(roster.map(async (fund, i) => {
     const to = fund.to;
     const [acct, conf, paid, call] = await Promise.all([
       read('account/'+to), read('storage/'+to+'/'+key('config')),
@@ -79,6 +96,7 @@ export async function snapshot(pin = NETWORK, read = rpc) {
     const cfg = unhex(conf.value_hex,1225);
     requireValid(asHex(acct.code_hash,32) === pin.codeHash && cfg[0] === i &&
       new DataView(cfg.buffer).getBigUint64(1,true) === BigInt(pin.genesisMs) &&
+      isCanonicalKoalaSpendPk(cfg.subarray(9, 41)) &&
       await digest(cfg.slice(9)) === fund.recipientHash);
     const due = amount(call.output_hex), released = amount(paid.value_hex);
     requireValid(due + released === vested(fund.cap,elapsed));

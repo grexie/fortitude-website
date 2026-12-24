@@ -9,6 +9,8 @@ const html = fs.readFileSync(path.join(pubDir, "engineering", "index.html"), "ut
 const m = html.match(/src="\/(app\.[a-f0-9]+\.js)"/);
 assert(m, "public/engineering/index.html must reference a content-hashed /app.<hash>.js asset");
 assert(html.includes("Leave the filename blank") && html.includes("fortitude.txt"));
+assert(html.includes('id="faucet-target"') && html.includes('maxlength="1634"'), "faucet-target must allow 1634-char forts2: addresses");
+assert(html.includes("forts2:… / forts1:…"), "faucet asset label must document forts2: and forts1:");
 const src = fs.readFileSync(path.join(pubDir, m[1]), "utf8");
 const pos = src.indexOf("  const TESTNET_RPC =");
 assert(pos >= 0 && src.trimEnd().endsWith("})();"));
@@ -110,7 +112,8 @@ async function run(mode) {
     assert.equal(badge.textContent, "LIVE · Chain 4314 · V8 Shielded · #25 · 25 certs");
     assert.equal(btn.disabled, false);
     for (const [asset, target] of [["FORT", "11".repeat(32)], ["FRC20", "x".repeat(64)],
-          ["FRC20", "11".repeat(31)], ["FRC20", "fort1public"], ["FORT_SHIELDED", "forts1private"]]) {
+          ["FRC20", "11".repeat(31)], ["FRC20", "fort1public"], ["FORT_SHIELDED", "forts1private"],
+          ["FORT_SHIELDED", "forts2:" + "B".repeat(1622)], ["FORT_SHIELDED", "forts1:" + "A".repeat(1627)]]) {
       get("faucet-asset").value = asset;
       get("faucet-target").value = target;
       await btn.click();
@@ -139,6 +142,18 @@ async function run(mode) {
     get("faucet-gist").value="https://gist.github.com/user/abcde/";
     await btn.click();
     assert.equal(JSON.parse(calls[5][2]).asset,"FORT_SHIELDED");
+    assert.equal(get("faucet-verify").hidden,true);
+    // Checksummed forts2: shielded address (1634 chars: 7-char prefix + 1627-char payload)
+    get("faucet-asset").value="FORT_SHIELDED";
+    get("faucet-target").value="forts2:"+"B".repeat(1627);
+    assert.equal(get("faucet-target").value.length, 1634);
+    await btn.click();
+    assert.equal(btn.textContent,"Verify and claim 0.5 FORT");
+    assert.equal(JSON.parse(calls[6][2]).address,get("faucet-target").value);
+    get("faucet-gist").value="https://gist.github.com/user/abcde/";
+    await btn.click();
+    assert.equal(JSON.parse(calls[7][2]).asset,"FORT_SHIELDED");
+    assert.equal(JSON.parse(calls[7][2]).address,"forts2:"+"B".repeat(1627));
     assert.equal(get("faucet-verify").hidden,true);
   } else {
     assert.equal(badge.textContent, "UNAVAILABLE");

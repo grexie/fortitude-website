@@ -177,66 +177,7 @@
   document.getElementById("btn-wasm-unbounded")?.addEventListener("click", () => renderWasmSample("unbounded"));
   renderWasmSample("good");
 
-  // WIT Viewer (synced with Fortitude v0.1.1)
-  const witSpecs = {
-    contract: `package fort:contract@0.1.0;
-
-/// Fortitude (FORT) deterministic integer-only smart contract world.
-world contract {
-    import solid:chain-state/kv@0.1.0;
-    import solid:crypto-pq/primitives@0.1.0;
-    import solid:chain-ctx/context@0.1.0;
-
-    export execute: func(payload: list<u8>) -> result<list<u8>, string>;
-}`,
-    ctx: `package solid:chain-ctx@0.1.0;
-
-/// Privacy-preserving consensus context — never exposes user addresses.
-interface context {
-    block-height: func() -> u64;
-    block-timestamp: func() -> u64;
-    caller-tag: func() -> list<u8>;
-    contract-address: func() -> list<u8>;
-    attached-value-commitment: func() -> list<u8>;
-    disclosed-value-le: func() -> option<list<u8>>;
-    gas-remaining: func() -> u64;
-
-    /// Host-enforced, deterministic FIPS 203, balance-checked shielded payout (v0.1.1).
-    emit-shielded-output: func(
-        recipient-ek: list<u8>,
-        spend-pk: list<u8>,
-        value-le: list<u8>,
-        memo: list<u8>,
-    ) -> result<list<u8>, string>;
-}`,
-    state: `package solid:chain-state@0.1.0;
-
-/// Transactional Merkleized KV storage scoped per contract address
-/// with runtime AccessScope enforcement during parallel waves.
-interface kv {
-    get: func(key: list<u8>) -> option<list<u8>>;
-    set: func(key: list<u8>, value: list<u8>);
-    delete: func(key: list<u8>);
-}`,
-    pq: `package solid:crypto-pq@0.1.0;
-
-/// Host-accelerated, size-capped, fuel-metered NIST Post-Quantum primitives.
-interface primitives {
-    sha3256: func(data: list<u8>) -> list<u8>;
-    blake3: func(data: list<u8>) -> list<u8>;
-    mldsa65-verify: func(pubkey: list<u8>, msg: list<u8>, sig: list<u8>) -> bool;
-    mldsa87-verify: func(pubkey: list<u8>, msg: list<u8>, sig: list<u8>) -> bool;
-    slh-dsa-verify: func(pubkey: list<u8>, msg: list<u8>, sig: list<u8>) -> bool;
-    verify-note-commitment: func(
-        commitment: list<u8>,
-        value-le: list<u8>,
-        stealth-pk-hash: list<u8>,
-        asset-id: list<u8>,
-        blinding: list<u8>,
-    ) -> bool;
-}`,
-  };
-
+  // WIT Viewer (loads live canonical /wit/*.wit files synced from grexie/fort)
   const witFiles = {
     contract: "/wit/contract.wit",
     ctx: "/wit/chain-ctx.wit",
@@ -255,20 +196,28 @@ interface primitives {
       el.textContent = witCache[key];
       return;
     }
-    el.textContent = witSpecs[key];
     const url = witFiles[key];
-    if (url && typeof fetch === "function") {
-      fetch(url, { credentials: "omit", redirect: "error" })
-        .then((r) => (r.ok ? r.text() : null))
-        .then((text) => {
-          if (text) {
-            witCache[key] = text;
-            const active = document.querySelector(".wit-pill.active");
-            if (active && active.dataset.wit === key) el.textContent = text;
-          }
-        })
-        .catch(() => {});
+    if (!url || typeof fetch !== "function") {
+      el.textContent = "Unable to load WIT specification.";
+      return;
     }
+    el.textContent = `Loading ${url}…`;
+    fetch(url, { credentials: "omit", redirect: "error" })
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.text();
+      })
+      .then((text) => {
+        witCache[key] = text;
+        const active = document.querySelector(".wit-pill.active");
+        if (active && active.dataset.wit === key) el.textContent = text;
+      })
+      .catch(() => {
+        const active = document.querySelector(".wit-pill.active");
+        if (active && active.dataset.wit === key) {
+          el.textContent = `Failed to load ${url}. Reload to retry.`;
+        }
+      });
   }
   document.querySelectorAll(".wit-pill").forEach((p) => {
     p.addEventListener("click", () => showWit(p.dataset.wit));
@@ -376,7 +325,7 @@ interface primitives {
     gistField.value = "";
     code.textContent = "";
     faucetBtnEl.textContent = "Get verification code";
-    targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts1:… shielded payment address" : "64-character tag32";
+    targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts2:… / forts1:… shielded payment address" : "64-character tag32";
   }
   for (const el of [assetField, targetField]) el.addEventListener("input", clearCode);
   document.getElementById("faucet-reset").addEventListener("click", clearCode);
@@ -395,9 +344,10 @@ interface primitives {
     const asset = assetField.value;
     const target = (targetField.value || "").trim();
     const native = asset === "FORT_SHIELDED";
-    if (native ? !/^forts1:[A-Za-z0-9_-]{1622}$/.test(target) :
+    const validShielded = /^forts1:[A-Za-z0-9_-]{1622}$/.test(target) || /^forts2:[A-Za-z0-9_-]{1627}$/.test(target);
+    if (native ? !validShielded :
         asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)) {
-      faucetOutEl.textContent = native ? "Enter the full forts1: shielded payment address from your wallet." :
+      faucetOutEl.textContent = native ? "Enter the full forts2: or forts1: shielded payment address from your wallet." :
         "Enter your 64-character hexadecimal tFRC20 holder tag.";
       return;
     }

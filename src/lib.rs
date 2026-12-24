@@ -5,10 +5,10 @@
 //! Ultra-compact `no_std` WASI Preview 2 component embedding gzip-compressed static assets
 //! and crisp Fortitude brand PNGs into a single portable `.solid` artifact.
 //!
-//! Security hardening (`v0.1.1`):
+//! Security hardening:
 //! - Per-request bump allocator reset (zero heap exhaustion across pooled invocations)
 //! - Full security headers (`CSP`, `HSTS`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Vary`)
-//! - Strict `GET` / `HEAD` method allow-list (`405 Method Not Allowed` otherwise)
+//! - Strict `GET` / `HEAD` method allow-list (`405 Method Not Allowed` with `Allow: GET, HEAD`)
 
 extern crate alloc;
 mod negotiation;
@@ -194,9 +194,15 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-106-inputs.json.gz")))),
             "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),
             "/wit/contract.wit" => Some(("text/plain; charset=utf-8", CONTRACT_WIT_GZ)),
-            "/wit/chain-ctx.wit" => Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ)),
-            "/wit/chain-state.wit" => Some(("text/plain; charset=utf-8", CHAIN_STATE_WIT_GZ)),
-            "/wit/crypto-pq.wit" => Some(("text/plain; charset=utf-8", CRYPTO_PQ_WIT_GZ)),
+            "/wit/chain-ctx.wit" | "/wit/deps/chain-ctx/chain-ctx.wit" => {
+                Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ))
+            }
+            "/wit/chain-state.wit" | "/wit/deps/chain-state/chain-state.wit" => {
+                Some(("text/plain; charset=utf-8", CHAIN_STATE_WIT_GZ))
+            }
+            "/wit/crypto-pq.wit" | "/wit/deps/crypto-pq/crypto-pq.wit" => {
+                Some(("text/plain; charset=utf-8", CRYPTO_PQ_WIT_GZ))
+            }
             "/reader.css" => Some(("text/css; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.css.gz")))),
             "/reader.js" => Some(("application/javascript; charset=utf-8",
@@ -244,7 +250,15 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 } else if let Some(raw) = gunzip_bytes(gz) {
                     send_response(response_out, 200, ct, false, is_head, cc, &raw);
                 } else {
-                    send_response(response_out, 200, ct, true, is_head, cc, gz);
+                    send_response(
+                        response_out,
+                        406,
+                        "text/plain; charset=utf-8",
+                        false,
+                        is_head,
+                        "no-store",
+                        b"Not Acceptable",
+                    );
                 }
             }
             None => send_response(
@@ -254,7 +268,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 is_head,
                 "no-store",
-                b"<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title></head><body style='font-family:-apple-system,sans-serif;padding:64px 20px;text-align:center;background:#07070c;color:#f5f5f7'><img src='/logo.png' width='56' height='56' alt='Fortitude' style='margin-bottom:16px'><h1>404</h1><p style='color:#a1a1a6'>Resource not found.</p><p><a href='/' style='color:#c084fc'>Return to Fortitude</a></p></body></html>",
+                b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>",
             ),
         }
     }
@@ -288,10 +302,13 @@ fn send_response(
         "Accept-Encoding"
     };
     let _ = headers.set(&"vary".to_string(), &[vary.as_bytes().to_vec()]);
+    if status == 405 {
+        let _ = headers.set(&"allow".to_string(), &[b"GET, HEAD".to_vec()]);
+    }
     // Security headers (`[S-04]`)
     let _ = headers.set(
         &"content-security-policy".to_string(),
-        &[b"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://rpc.testnet.fortitude.grexie.com https://rpc.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+        &[b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://rpc.testnet.fortitude.grexie.com https://rpc.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
     );
     let _ = headers.set(&"x-content-type-options".to_string(), &[b"nosniff".to_vec()]);
     let _ = headers.set(&"x-frame-options".to_string(), &[b"DENY".to_vec()]);
@@ -380,6 +397,33 @@ fn gunzip_bytes(gz: &[u8]) -> Option<alloc::vec::Vec<u8>> {
     if pos + 8 > gz.len() {
         return None;
     }
+    const MAX_INFLATE_BYTES: usize = 512 * 1024;
+    let isize_offset = gz.len() - 4;
+    let expected_len = u32::from_le_bytes([
+        gz[isize_offset],
+        gz[isize_offset + 1],
+        gz[isize_offset + 2],
+        gz[isize_offset + 3],
+    ]) as usize;
+    if expected_len > MAX_INFLATE_BYTES {
+        return None;
+    }
     let deflate = &gz[pos..gz.len() - 8];
-    miniz_oxide::inflate::decompress_to_vec_with_limit(deflate, 512 * 1024).ok()
+    let mut out = alloc::vec![0u8; expected_len];
+    let mut decomp = alloc::boxed::Box::new(miniz_oxide::inflate::core::DecompressorOxide::new());
+    let (status, in_consumed, out_written) = miniz_oxide::inflate::core::decompress(
+        &mut decomp,
+        deflate,
+        &mut out,
+        0,
+        miniz_oxide::inflate::core::inflate_flags::TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF,
+    );
+    if status == miniz_oxide::inflate::TINFLStatus::Done
+        && in_consumed == deflate.len()
+        && out_written == expected_len
+    {
+        Some(out)
+    } else {
+        None
+    }
 }

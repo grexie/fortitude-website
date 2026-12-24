@@ -1,4 +1,4 @@
-import {NETWORK, UNIT, TERM, funds, vested, snapshot, receipt} from './chain.js';
+import {NETWORK, UNIT, TERM, MIN_RELEASE_DUST, funds, vested, isReleasable, snapshot, receipt} from './chain.js';
 import {pair} from './wallet.js';
 
 const byId = id => document.getElementById(id);
@@ -69,7 +69,8 @@ function draw() {
       values[j].value.textContent = n === undefined?'—':amount(n);
       values[j].value.title = n === undefined?'Awaiting verified data':amount(n,true)+' FORT';
     });
-    button.disabled = busy || !live?.due || !session || !!pending;
+    const dustBlocked = !!live && live.due < MIN_RELEASE_DUST && (live.released + live.due) < cap;
+    button.disabled = busy || !live?.due || dustBlocked || !session || !!pending;
   });
   text('total',amount(total));
   text('locked',amount(40000000n*UNIT-total));
@@ -145,8 +146,9 @@ byId('sign').onclick = () => {
   reviewed = null;
   run(async()=>{
     head = await snapshot();
-    if (head.rows[index].released!==paid || !head.rows[index].due) {
-      announce('Treasury balance changed. Review the latest amounts.');
+    const row = head.rows[index];
+    if (row.released!==paid || !isReleasable(row.due, row.released, funds[index].cap)) {
+      announce('Treasury balance changed or is below the minimum release dust floor. Review the latest amounts.');
       return;
     }
     announce('Review the contract call in Honeypot. Compare '+session.code+' before confirming.');

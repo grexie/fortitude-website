@@ -8,9 +8,9 @@ RUN rustup target add wasm32-wasip2
 
 # Expects `solid` CLI installed in builder (pinned to reviewed commit SHA)
 ARG SOLID_REPO=https://github.com/grexie/solid.git
-ARG SOLID_REV=086f3b6ce655b910c2c2c1784c76ad8674d36125
+ARG SOLID_REV=c9ad1146cfc808048f147195bc9f845f635819d7
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    cargo install --git "$SOLID_REPO" --rev "$SOLID_REV" --locked solid-cli
+    cargo install --git "$SOLID_REPO" --rev "$SOLID_REV" solid-cli
 
 COPY Cargo.toml Cargo.lock solid.toml build.rs release.json build.sh ./
 COPY src ./src

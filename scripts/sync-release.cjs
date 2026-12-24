@@ -247,7 +247,8 @@ if (fs.existsSync(fortRoot)) {
       .map((f) => [path.join("specs", f), path.join("specs", f)]),
   ];
 
-  // Sync WIT files (fort/wit/contract.wit and fort/wit/deps/*/*.wit -> public/wit/*.wit)
+  // Sync WIT files preserving BOTH the canonical `wit/deps/<pkg>/<file>.wit` package layout
+  // (for wit-parser / wit-bindgen tooling) AND the flattened `wit/<file>.wit` HTTP viewer routes.
   const witRoot = path.join(fortRoot, "wit");
   if (fs.existsSync(witRoot)) {
     const collectWit = (dir) => {
@@ -257,8 +258,11 @@ if (fs.existsSync(fortRoot)) {
           collectWit(full);
         } else if (entry.isFile() && entry.name.endsWith(".wit")) {
           const relSrc = path.relative(fortRoot, full);
-          const relDst = path.join("wit", entry.name);
-          filePairs.push([relSrc, relDst]);
+          const flatDst = path.join("wit", entry.name);
+          filePairs.push([relSrc, flatDst]);
+          if (relSrc !== flatDst) {
+            filePairs.push([relSrc, relSrc]);
+          }
         }
       }
     };

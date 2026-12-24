@@ -40,7 +40,7 @@ for (const code of document.querySelectorAll("article pre > code")) {
   const tools = document.createElement("div");
   tools.className = "tools";
   const text = code.textContent.replace(/\n$/, "");
-  const isAddress = /^forts1:[a-zA-Z0-9_-]+$/.test(text);
+  const isAddress = /^forts[12]:[a-zA-Z0-9_-]+$/.test(text);
   if (isAddress) pre.classList.add("address");
   tools.textContent = isAddress ? "Shielded address" : code.className.replace(/^language-/, "") || "Code";
   const copy = document.createElement("button");
