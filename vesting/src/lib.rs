@@ -141,7 +141,10 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 include_bytes!("../public/style.css"),
             ),
             "/logo.png" => (200, "image/png", include_bytes!("../../public/logo.png")),
-            "/favicon.png" | "/favicon.ico" => (200, "image/png", include_bytes!("../../public/favicon.png")),
+            "/favicon.png" => (200, "image/png", include_bytes!("../../public/favicon.png")),
+            "/favicon.ico" => (200, "image/x-icon", include_bytes!("../../public/favicon.ico")),
+            "/apple-touch-icon.png" => (200, "image/png", include_bytes!("../../public/apple-touch-icon.png")),
+            "/og-image.jpg" => (200, "image/jpeg", include_bytes!("../../public/og-image.jpg")),
             "/healthz" => (
                 200,
                 "application/json",

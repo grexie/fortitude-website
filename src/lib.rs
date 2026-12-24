@@ -109,8 +109,10 @@ const CRYPTO_PQ_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit
 
 const LOGO_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/logo.png"));
 const FAVICON_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/favicon.png"));
+const FAVICON_ICO: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/favicon.ico"));
 const APPLE_TOUCH_ICON_PNG: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/raw/apple-touch-icon.png"));
+const OG_IMAGE_JPG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/og-image.jpg"));
 
 struct FortitudeWebsiteServer;
 
@@ -155,18 +157,20 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             return;
         }
 
-        // Binary PNG assets (already compressed; cache for 24h)
-        let png_asset: Option<&[u8]> = match path {
-            "/logo.png" => Some(LOGO_PNG),
-            "/favicon.png" | "/favicon.ico" => Some(FAVICON_PNG),
-            "/apple-touch-icon.png" => Some(APPLE_TOUCH_ICON_PNG),
+        // Binary image & icon assets (already compressed; cache for 24h)
+        let raw_asset: Option<(&str, &[u8])> = match path {
+            "/logo.png" => Some(("image/png", LOGO_PNG)),
+            "/favicon.png" => Some(("image/png", FAVICON_PNG)),
+            "/favicon.ico" => Some(("image/x-icon", FAVICON_ICO)),
+            "/apple-touch-icon.png" => Some(("image/png", APPLE_TOUCH_ICON_PNG)),
+            "/og-image.jpg" => Some(("image/jpeg", OG_IMAGE_JPG)),
             _ => None,
         };
-        if let Some(bytes) = png_asset {
+        if let Some((ct, bytes)) = raw_asset {
             send_response(
                 response_out,
                 200,
-                "image/png",
+                ct,
                 false,
                 is_head,
                 "public, max-age=86400",

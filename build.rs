@@ -24,7 +24,13 @@ const GZ_ASSETS: &[&str] = &[
     "wit/crypto-pq.wit",
 ];
 
-const RAW_ASSETS: &[&str] = &["logo.png", "favicon.png", "apple-touch-icon.png"];
+const RAW_ASSETS: &[&str] = &[
+    "logo.png",
+    "favicon.png",
+    "favicon.ico",
+    "apple-touch-icon.png",
+    "og-image.jpg",
+];
 
 fn main() {
     let out_dir = env::var("OUT_DIR").unwrap();
