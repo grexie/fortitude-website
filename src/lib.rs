@@ -219,10 +219,22 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 let pair: Option<(&[u8], &[u8])> =
                     include!(concat!(env!("OUT_DIR"), "/spec_routes.rs"));
                 pair.map(|(markdown, html)| {
-                    let headers = request.headers().get(&"accept".to_string());
+                    let req_headers = request.headers();
+                    let headers = req_headers.get(&"accept".to_string());
                     let total_accept_len: usize = headers.iter().map(|v| v.len()).sum();
+                    let ua_headers = req_headers.get(&"user-agent".to_string());
+                    let total_ua_len: usize = ua_headers.iter().map(|v| v.len()).sum();
+                    let ua_slice = if total_ua_len < 1024 {
+                        ua_headers.as_slice()
+                    } else {
+                        &[]
+                    };
                     if total_accept_len < 4096
-                        && negotiation::wants_html(query, headers.iter().map(|v| v.as_slice()))
+                        && negotiation::wants_html_with_ua(
+                            query,
+                            headers.iter().map(|v| v.as_slice()),
+                            ua_slice.iter().map(|v| v.as_slice()),
+                        )
                     {
                         ("text/html; charset=utf-8", html)
                     } else {
@@ -272,7 +284,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 is_head,
                 "no-store",
-                b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>",
+                b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=icon href='/favicon.ico' sizes=any><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>",
             ),
         }
     }
@@ -301,7 +313,7 @@ fn send_response(
         let _ = headers.set(&"content-encoding".to_string(), &[b"gzip".to_vec()]);
     }
     let vary = if cache_control == "private, no-store, no-transform" {
-        "Accept, Accept-Encoding"
+        "Accept, User-Agent, Accept-Encoding"
     } else {
         "Accept-Encoding"
     };

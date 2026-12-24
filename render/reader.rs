@@ -203,6 +203,15 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
     }
     let title_html = doc.inline(title.strip_prefix(&format!("{name}: ")).unwrap_or(title));
     let label = if name == "README" { "Standards" } else { name };
+    let fallback_desc = format!(
+        "Fortitude (FORT) v{version} protocol specification and technical documentation."
+    );
+    let description = extract_description(body, &fallback_desc);
+    let canonical_path = if path == "specs/README.md" {
+        "specs/"
+    } else {
+        path
+    };
     let article = doc.markdown(body);
     let contents = if doc.contents.is_empty() {
         String::new()
@@ -213,8 +222,10 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         include_str!("reader.html"),
         title = escape(&title.replace('`', "")),
         title_html = title_html,
+        description = escape(&description),
         version = version,
         path = path,
+        canonical_path = canonical_path,
         label = label,
         category = category,
         status = status,
@@ -222,4 +233,98 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         contents = contents,
         article = article
     )
+}
+
+fn extract_description(body: &str, fallback: &str) -> String {
+    let options =
+        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+    let mut in_heading = false;
+    let mut heading_text = String::new();
+    let mut after_abstract = false;
+    let mut in_para = false;
+    let mut para_text = String::new();
+    let mut list_depth = 0usize;
+    let mut abstract_para: Option<String> = None;
+    let mut first_good_para: Option<String> = None;
+
+    for event in Parser::new_ext(body, options) {
+        match event {
+            Event::Start(Tag::Heading { .. }) => {
+                in_heading = true;
+                heading_text.clear();
+                after_abstract = false;
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                in_heading = false;
+                if heading_text.trim().eq_ignore_ascii_case("abstract") {
+                    after_abstract = true;
+                }
+            }
+            Event::Start(Tag::List(_)) => list_depth += 1,
+            Event::End(TagEnd::List(_)) => list_depth = list_depth.saturating_sub(1),
+            Event::Start(Tag::Paragraph) => {
+                in_para = true;
+                para_text.clear();
+            }
+            Event::End(TagEnd::Paragraph) => {
+                in_para = false;
+                let clean = para_text.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !clean.is_empty() && list_depth == 0 {
+                    if after_abstract && abstract_para.is_none() {
+                        abstract_para = Some(clean);
+                    } else if first_good_para.is_none()
+                        && clean.len() >= 30
+                        && !clean.starts_with("Companion to:")
+                    {
+                        first_good_para = Some(clean);
+                    }
+                }
+            }
+            Event::Text(t) | Event::Code(t) => {
+                if in_heading {
+                    heading_text.push_str(&t);
+                } else if in_para {
+                    para_text.push_str(&t);
+                }
+            }
+            Event::SoftBreak | Event::HardBreak => {
+                if in_para {
+                    para_text.push(' ');
+                }
+            }
+            _ => {}
+        }
+        if abstract_para.is_some() {
+            break;
+        }
+    }
+
+    let chosen = abstract_para.or(first_good_para).unwrap_or_else(|| fallback.to_string());
+    truncate_summary(&chosen, 195)
+}
+
+fn truncate_summary(s: &str, max_chars: usize) -> String {
+    let trimmed = s.trim();
+    if trimmed.chars().count() <= max_chars {
+        if let Some(stripped) = trimmed.strip_suffix(':') {
+            return format!("{stripped}.");
+        }
+        return trimmed.to_string();
+    }
+    let mut end = 0usize;
+    let mut last_space = 0usize;
+    for (count, (idx, ch)) in trimmed.char_indices().enumerate() {
+        if count >= max_chars {
+            break;
+        }
+        end = idx + ch.len_utf8();
+        if ch == ' ' {
+            last_space = idx;
+        }
+    }
+    let cut = if last_space > end / 2 { last_space } else { end };
+    let head = trimmed[..cut].trim_end_matches(|c: char| {
+        matches!(c, ' ' | ',' | ';' | ':' | '-' | '—' | '–' | '(')
+    });
+    format!("{head}…")
 }

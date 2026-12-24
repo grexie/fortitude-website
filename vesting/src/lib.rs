@@ -114,45 +114,76 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
         let raw_path = request.path_with_query().unwrap_or_else(|| "/".to_string());
 
         let path = raw_path.split('?').next().unwrap_or("/");
-        let (status, mime, data): (u16, &str, &[u8]) = match path {
+        let (status, mime, cc, data): (u16, &str, &str, &[u8]) = match path {
             "/" | "/index.html" => (
                 200,
                 "text/html; charset=utf-8",
+                "no-store",
                 include_bytes!("../public/index.html"),
             ),
             "/view.js" => (
                 200,
                 "text/javascript; charset=utf-8",
+                "no-store",
                 include_bytes!("../public/view.js"),
             ),
             "/chain.js" => (
                 200,
                 "text/javascript; charset=utf-8",
+                "no-store",
                 include_bytes!("../public/chain.js"),
             ),
             "/wallet.js" => (
                 200,
                 "text/javascript; charset=utf-8",
+                "no-store",
                 include_bytes!("../public/wallet.js"),
             ),
             "/style.css" => (
                 200,
                 "text/css; charset=utf-8",
+                "no-store",
                 include_bytes!("../public/style.css"),
             ),
-            "/logo.png" => (200, "image/png", include_bytes!("../../public/logo.png")),
-            "/favicon.png" => (200, "image/png", include_bytes!("../../public/favicon.png")),
-            "/favicon.ico" => (200, "image/x-icon", include_bytes!("../../public/favicon.ico")),
-            "/apple-touch-icon.png" => (200, "image/png", include_bytes!("../../public/apple-touch-icon.png")),
-            "/og-image.jpg" => (200, "image/jpeg", include_bytes!("../../public/og-image.jpg")),
+            "/logo.png" => (
+                200,
+                "image/png",
+                "public, max-age=86400",
+                include_bytes!("../../public/logo.png"),
+            ),
+            "/favicon.png" => (
+                200,
+                "image/png",
+                "public, max-age=86400",
+                include_bytes!("../../public/favicon.png"),
+            ),
+            "/favicon.ico" => (
+                200,
+                "image/x-icon",
+                "public, max-age=86400",
+                include_bytes!("../../public/favicon.ico"),
+            ),
+            "/apple-touch-icon.png" => (
+                200,
+                "image/png",
+                "public, max-age=86400",
+                include_bytes!("../../public/apple-touch-icon.png"),
+            ),
+            "/og-image.jpg" => (
+                200,
+                "image/jpeg",
+                "public, max-age=86400",
+                include_bytes!("../../public/og-image.jpg"),
+            ),
             "/healthz" => (
                 200,
                 "application/json",
+                "no-store",
                 br#"{"status":"ok","service":"fortitude-vesting"}"#,
             ),
-            _ => (404, "text/plain", b"Not found"),
+            _ => (404, "text/plain", "no-store", b"Not found"),
         };
-        send_response(response_out, status, mime, false, is_head, "no-store", data);
+        send_response(response_out, status, mime, false, is_head, cc, data);
     }
 }
 
