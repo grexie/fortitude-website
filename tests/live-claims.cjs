@@ -46,6 +46,8 @@ async function fetchText(url) {
 
   assert(engOverview.includes(`<title>Fortitude (FORT) ${ver} Testnet —`), "live title version mismatch");
   assert(!engArch.includes("full historical 2-of-3 finality certificates"), "live overbroad cert claim present");
+  assert(!engArch.includes("/cdn-cgi/l/email-protection"), "live Cloudflare email obfuscation corrupted architecture page");
+  assert(engArch.includes("libfortitude@0.6.0"), "live architecture page missing libfortitude@0.6.0");
   assert(engArch.includes("ArchiveRegistry.for") && engArch.includes("StorageSealAir"), "live A05 updated claims missing");
   assert(brief.includes(`**Release:** \`${ver}\``), "live FORTITUDE.md release mismatch");
   assert(cat.includes(`## Core Protocol Standards (FIPs — Active on \`${ver}\` / Protocol V${release.protocol_version}`), "live catalog heading mismatch");
