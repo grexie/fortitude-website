@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fortitude — Transact privately</title>
-  <meta name="description" content="Vote, invest, send payments, and use privacy-guarded smart contracts on a quantum-resistant network where your wallet, balances, and activity stay private by default.">
+  <meta name="description" content="Vote, invest, send payments, and use privacy-guarded smart contracts with ultra-low fees even at scale on a quantum-resistant network where your wallet, balances, and activity stay private by default.">
   <meta name="theme-color" content="#faf9ff">
   <meta property="og:site_name" content="Fortitude">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fortitude.grexie.com/">
   <meta property="og:title" content="Fortitude — Transact privately">
-  <meta property="og:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts (tokens, NFTs, multi-asset batches, permits, vaults, and custom apps) with post-quantum security by default.">
+  <meta property="og:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts with low fees even at scale and post-quantum security by default.">
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
   <meta property="og:image:alt" content="Fortitude — Transact privately. Vote, invest, send payments, and use privacy-guarded smart contracts.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Fortitude — Transact privately">
-  <meta name="twitter:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts (tokens, NFTs, multi-asset batches, permits, vaults, and custom apps) with post-quantum security by default.">
+  <meta name="twitter:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts with low fees even at scale and post-quantum security by default.">
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg">
   <meta name="twitter:image:alt" content="Fortitude — Transact privately. Vote, invest, send payments, and use privacy-guarded smart contracts.">
   <link rel="canonical" href="https://fortitude.grexie.com/">
@@ -52,7 +52,7 @@
       <div class="lead">
         <div class="badge"><i></i>Test network</div>
         <h1>Transact privately.<br><span>By default.</span></h1>
-        <p>Vote, invest, send payments, and use privacy-guarded smart contracts on a quantum-resistant network where your wallet, balances, and activity stay hidden.</p>
+        <p>Vote, invest, send payments, and use privacy-guarded smart contracts with ultra-low fees—even at scale—on a quantum-resistant network where your wallet, balances, and activity stay hidden.</p>
         <div class="actions">
           <a class="pill violet" href="https://honeypot.grexie.com/">Try the wallet <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
           <a class="pill white" href="/engineering/faucet/">Get test FORT <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -264,12 +264,17 @@
     <section class="wrap speed" id="speed" aria-labelledby="speed-title">
       <div class="speed-head">
         <div>
-          <div class="eyebrow">Performance &amp; global scale</div>
-          <h2 id="speed-title">Built to scale globally.<br>Light enough to verify at home.</h2>
+          <div class="eyebrow">Low fees &amp; global scale</div>
+          <h2 id="speed-title">Tiny fees even at scale.<br>Light enough to verify at home.</h2>
         </div>
-        <p>Fortitude separates heavy proof bundling from everyday verification. An open, fee-funded proving network can add compute horizontally as global payment and app demand grows, while ordinary validators verify each compact batch seal in milliseconds on modest hardware.</p>
+        <p>Fortitude keeps gas cheap under heavy demand by isolating congestion per contract, skipping the contract runtime for native transfers, and scaling proving capacity horizontally—so one busy app never spikes everyone else’s fees and ordinary validators verify each compact batch in milliseconds.</p>
       </div>
       <div class="speed-cards">
+        <article class="stat-card">
+          <div class="stat-num">Low gas at scale</div>
+          <h3>Isolated local fees, tiny base cost</h3>
+          <p>Per-contract local fee markets stop one busy app from driving up fees for everyone else, while native transfers skip contract execution entirely. The draft mainnet fee schedule targets 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT per million transfers; draft schedule inactive on testnet).</p>
+        </article>
         <article class="stat-card">
           <div class="stat-num">250+ TPS</div>
           <h3>Horizontally scalable</h3>
@@ -278,12 +283,12 @@
         <article class="stat-card">
           <div class="stat-num">1.87–2.81 ms</div>
           <h3>Fast batch verification</h3>
-          <p>Benchmarked Proof Network outer seals verify 1,024 bundled payments in 1.87–2.81 milliseconds on AWS AVX-512 / Graviton4, keeping everyday validators comparable to modest home servers (the live test network currently verifies individual ~54 KB payment proofs per transaction ahead of Proof Network block activation).</p>
+          <p>Benchmarked Proof Network outer seals verify 1,024 bundled transactions in 1.87–2.81 milliseconds on AWS AVX-512 / Graviton4, keeping everyday validators comparable to modest home servers (the live test network currently verifies individual ~54 KB proofs per transaction ahead of Proof Network block activation).</p>
         </article>
         <article class="stat-card">
           <div class="stat-num">&lt; 5 GB / 1M tx</div>
           <h3>Compact verifiable history</h3>
-          <p>With Proof Network batch sealing enabled, full genesis-to-tip verifiable history targets ~4.6–5.0 KB per private, quantum-safe payment—under 5 GB per million transactions.</p>
+          <p>With Proof Network batch sealing enabled, full genesis-to-tip verifiable history targets ~4.6–5.0 KB per private, quantum-safe transaction—under 5 GB per million transactions.</p>
         </article>
       </div>
       <div class="cmp-wrap">
@@ -413,6 +418,7 @@
         <details><summary>How much test FORT can I get?</summary><p>Each verified GitHub account can claim 0.5 test FORT every 24 hours. The limit applies across all your wallets.</p></details>
         <details><summary>Why do I need GitHub?</summary><p>The faucet uses your account to limit repeat claims. You’ll post a one-time code in a public text file called a gist. Post only the code. The faucet can link your account to your request.</p></details>
         <details><summary>Does everything stay private?</summary><p>Native FORT payments hide both wallet addresses and the amount by default. Apps built on Fortitude’s privacy-guarding contract standards—including private voting and custom shielded apps (FIP-114), investing vaults (FRC-4634), shielded tokens and maps (FRC-34), NFTs (FRC-734), multi-asset batches (FRC-3455), and gasless permits (FRC-2634)—also keep wallet addresses, balances, and amounts hidden on-chain. Only opt-in public contracts such as FRC-20 expose call details or amounts.</p></details>
+        <details><summary>Are transaction fees expensive?</summary><p>No—Fortitude is engineered to keep gas low even at high network volume. Per-contract local fee markets prevent one busy app from spiking fees for unrelated users, native FORT transfers skip smart contract execution, and horizontal proving scales capacity with demand. The draft mainnet schedule targets 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT for one million transfers; draft mainnet rates remain inactive on the test network).</p></details>
         <details><summary>What can I share with a friend?</summary><p>To receive FORT, share your payment address directly with the sender. It starts with <code>forts2:</code> (checksummed) or <code>forts1:</code>. Keep your private keys and recovery details to yourself.</p></details>
       </div>
     </section>
