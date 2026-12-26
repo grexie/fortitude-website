@@ -3,35 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.5.4 Testnet — Engineering Overview</title>
-  <meta name="description" content="Work in Progress (v0.5.4 Testnet · Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 Level 2): Fortitude (FORT) engineering documentation covering privacy architecture, interactive lab, testnet faucet, FIP/FRC standards, AWS prover benchmarks, and Rust workspace crates." />
+  <title>Fortitude (FORT) v0.6.0 Testnet — Engineering Overview</title>
+  <meta name="description" content="Work in Progress (v0.6.0 Testnet · Chain 4314 · Shielded-Only V10 Multi-Operator BFT · ML-KEM-768 P2P · FIP-114 Level 2): Fortitude (FORT) engineering documentation covering privacy architecture, interactive lab, testnet faucet, FIP/FRC standards, AWS WAN &amp; prover benchmarks, and Rust workspace crates." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.5.4 — Engineering Overview" />
-  <meta property="og:description" content="Work in Progress (v0.5.4 Testnet · Chain 4314 · Protocol V9): FIP-114 Level 2 shielded contracts (FRC-34/734/3455/2634/4634), KoalaBear + Poseidon2 FRI ZK-STARK privacy, NIST ML-DSA-65 &amp; ML-KEM-768, and 250ms–500ms parallel slots." />
+  <meta property="og:title" content="Fortitude (FORT) v0.6.0 — Engineering Overview" />
+  <meta property="og:description" content="Work in Progress (v0.6.0 Testnet · Chain 4314 · Protocol V10 BFT): 4-validator multi-AZ BFT consensus over live ML-KEM-768 P2P, FIP-113 chunked snapshots, FIP-114 Level 2 shielded contracts, and KoalaBear + Poseidon2 FRI ZK-STARK privacy." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image-v054.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.5.4 — Post-quantum shielded-only Layer 1 engineering portal" />
+  <meta property="og:image:alt" content="Fortitude v0.6.0 — Post-quantum shielded-only Layer 1 engineering portal" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.5.4 — Engineering Overview" />
-  <meta name="twitter:description" content="Work in Progress (v0.5.4 Testnet · Chain 4314 · Protocol V9): FIP-114 Level 2 shielded contracts (FRC-34/734/3455/2634/4634), KoalaBear + Poseidon2 FRI ZK-STARK privacy, NIST ML-DSA-65 &amp; ML-KEM-768." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.6.0 — Engineering Overview" />
+  <meta name="twitter:description" content="Work in Progress (v0.6.0 Testnet · Chain 4314 · Protocol V10 BFT): 4-validator multi-AZ BFT over ML-KEM-768 P2P, FIP-113 chunked snapshots, FIP-114 Level 2 shielded contracts, and KoalaBear + Poseidon2 FRI ZK-STARK privacy." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v054.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.5.4 — Post-quantum shielded-only Layer 1 engineering portal" />
+  <meta name="twitter:image:alt" content="Fortitude v0.6.0 — Post-quantum shielded-only Layer 1 engineering portal" />
   <link rel="stylesheet" href="/styles.8d003ee44de8.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.5.4 Testnet (Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 Level 2)</strong> — Live Chain 4314 runs Protocol V9 (upgraded in-place over V8 blocks <code>1..=9</code>) with <strong>FIP-114 Level 2</strong> programmable <code>shielded external</code> circuits, five zero-address-exposure private standards (<code>FRC-34/734/3455/2634/4634</code>), and <strong>Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs</strong> (independent external PQ audit required before mainnet). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.6.0 Testnet (Chain 4314 · Shielded-Only V10 Multi-Operator BFT · ML-KEM-768 P2P)</strong> — Live Chain 4314 runs Protocol V10 multi-operator BFT (4 multi-AZ validators, strict 3-of-4 quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <strong>ML-KEM-768 + ML-DSA-65 TCP mesh</strong> with <strong>FIP-113</strong> chunked snapshots, <strong>FIP-114 Level 2</strong> shielded contracts, and <strong>Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs</strong> (independent external PQ &amp; BFT audits required before mainnet). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.5.4</span>
+        <span class="wip-pill">v0.6.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a class="active" href="/engineering/">Overview</a>
@@ -76,20 +76,20 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.5.4 Testnet · Chain 4314 · Shielded-Only V9 · FIP-114 Level 2 · FRC-34/734/3455/2634/4634 · KoalaBear + Poseidon2 FRI ZK-STARK</span>
+        <span>v0.6.0 Testnet · Chain 4314 · Protocol V10 Multi-Operator BFT · ML-KEM-768 P2P · FIP-113 Snapshots · FIP-114 Level 2</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
 
       <p class="hero-sub reveal">
         <a href="/">Home</a> · <a href="/engineering/faucet/">Testnet faucet</a> · <a href="/specs/">Spec reader</a><br />
-        Fortitude (<code>FORT</code>) is an open-source, deterministic integer-only smart contract network built on <a href="https://solid.grexie.com" target="_blank" rel="noopener">Solid</a>—combining shielded native FORT transfers, zero-address-exposure <code>FIP-114</code> Level 2 private contracts, NIST post-quantum primitives, incremental Sparse Merkle Tries, and 250ms–500ms parallel slots.
+        Fortitude (<code>FORT</code>) is an open-source, deterministic integer-only smart contract network built on <a href="https://solid.grexie.com" target="_blank" rel="noopener">Solid</a>—combining shielded native FORT transfers, zero-address-exposure <code>FIP-114</code> Level 2 private contracts, leader-rotating post-quantum BFT over an encrypted <code>ML-KEM-768</code> P2P mesh, incremental Sparse Merkle Tries, and sub-second parallel slots.
       </p>
 
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Launch Honeypot Wallet</a>
         <a class="btn btn-secondary" href="/engineering/faucet/">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.5.4)</a>
+        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.6.0)</a>
         <a class="btn btn-secondary" href="/specs/FRC-34.md" target="_blank" rel="noopener">FRC-34 Shielded Standard</a>
         <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
       </div>
@@ -97,8 +97,8 @@
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.5.4 — shielded-only KoalaBear ZK-STARK wallet, L2 prover &amp; validator</span>
-          <span class="chrome-tag">v0.5.4 · chain 4314 · V9</span>
+          <span class="win-title">fort v0.6.0 — shielded-only KoalaBear ZK-STARK wallet, L2 prover &amp; BFT validator</span>
+          <span class="chrome-tag">v0.6.0 · chain 4314 · V10</span>
         </div>
         <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
 <span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
@@ -110,7 +110,7 @@
 
 <span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (or prove an FIP-114 L2 private FRC call)</span>
 <span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 3b1f033a...</span>
-<span class="tok-ok">✓ Certified by 2-of-3 quorum · atomic SQLite commit · bit-for-bit deterministic</span></pre>
+<span class="tok-ok">✓ Certified by 3-of-4 BFT quorum (certificates_complete from Block 1) · atomic SQLite commit</span></pre>
       </div>
 
       <div class="metrics-strip reveal">
@@ -262,7 +262,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.5.4 Testnet (Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong> · v0.6.0 Testnet (Chain 4314 · Shielded-Only V10 Multi-Operator BFT · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>

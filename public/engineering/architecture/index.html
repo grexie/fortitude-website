@@ -3,35 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.5.4 Testnet — Crates, WIT &amp; Roadmap</title>
-  <meta name="description" content="Pure-Rust workspace crates, live WIT contract world viewer, security hardening posture, and staged roadmap to Fortitude v1.0.0 Mainnet (Chain 4134)." />
+  <title>Fortitude (FORT) v0.6.0 Testnet — Crates, WIT &amp; Roadmap</title>
+  <meta name="description" content="Pure-Rust workspace crates, live WIT contract world viewer, security hardening posture, and staged roadmap (v0.6.0 BFT live, v0.7.0 genesis economics + FIP-115/FIP-134) to Fortitude v1.0.0 Mainnet (Chain 4134)." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/architecture/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.5.4 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
-  <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces (contract, chain-ctx, chain-state, crypto-pq), security hardening posture, and staged path to Chain 4134 mainnet." />
+  <meta property="og:title" content="Fortitude (FORT) v0.6.0 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
+  <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.6.0 Protocol V10 BFT security hardening posture, and staged path (v0.7.0 FIP-115/FIP-134 + economics) to Chain 4134 mainnet." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/architecture/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image-v054.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.5.4 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
+  <meta property="og:image:alt" content="Fortitude v0.6.0 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.5.4 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
-  <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, security hardening posture, and staged path to Chain 4134 mainnet." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.6.0 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
+  <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.6.0 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v054.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.5.4 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
+  <meta name="twitter:image:alt" content="Fortitude v0.6.0 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
   <link rel="stylesheet" href="/styles.8d003ee44de8.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.5.4 Testnet (Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 Level 2)</strong> — Pre-mainnet open-source pure-Rust workspace; independent external PQ &amp; consensus audits remain required before Chain 4134 mainnet.</span>
+      <span><strong>Work in Progress · v0.6.0 Testnet (Chain 4314 · Shielded-Only V10 Multi-Operator BFT · ML-KEM-768 P2P)</strong> — Pre-mainnet open-source pure-Rust workspace; independent external PQ, ZK &amp; BFT audits remain required before Chain 4134 mainnet.</span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.5.4</span>
+        <span class="wip-pill">v0.6.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="/engineering/">Overview</a>
@@ -81,9 +81,9 @@
   <section id="hardening" class="section section-dark section-hardening">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.5.4 Shielded-Only V9 KoalaBear &amp; FIP-114 Level 2 (FORT-4314-v0.5.4-R1)</div>
-        <h2>Hardened end-to-end.<br />Shielded-only by consensus.</h2>
-        <p>Release <strong>v0.5.4</strong> maintains live Chain <code>4314</code> on <strong>Protocol V9</strong> (upgraded in-place over V8 blocks <code>1..=9</code> via <code>&gt;= 2/3</code> supermajority signaling — 3-of-3 trusted validators signalled — preserving genesis <code>79c5bed5…</code>), with active <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits (<code>Fip114L2Air</code>, <code>15,000</code> fuel/proof_weight, 64-entry VK cache), Forlica <code>shielded mapping</code> Poseidon2 trees, five live zero-address-exposure private standards (<code>FRC-34/734/3455/2634/4634</code>), and decoupled Protocol <strong>V10</strong> gating for future Proof Network <code>batch_seal</code> activation.</p>
+        <div class="eyebrow eyebrow-gold">v0.6.0 Shielded-Only V10 Multi-Operator BFT &amp; ML-KEM-768 P2P (FORT-4314-v0.6.0-R1)</div>
+        <h2>Hardened end-to-end.<br />Multi-operator BFT &amp; shielded-only.</h2>
+        <p>Release <strong>v0.6.0</strong> launches live Chain <code>4314</code> on <strong>Protocol V10 Multi-Operator BFT</strong> (4 multi-AZ ARM64 validators across <code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1, live <code>ML-KEM-768</code> + <code>ML-DSA-65</code> encrypted TCP P2P mesh, <code>FIP-113</code> <code>FORTSS01</code> chunked Merkle snapshots + peer-served <code>FORTAR01</code> history, pure-Rust HTTPS SigV4 optional S3, typed domain-separated <code>ValidatorSigner</code>, and internal Prometheus <code>/metrics</code>), preserving all <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits, Forlica <code>shielded mapping</code> Poseidon2 trees, and five zero-address-exposure private standards (<code>FRC-34/734/3455/2634/4634</code>). Block-level Proof Network <code>batch_seal</code> activation is decoupled to Protocol <strong>V12</strong>.</p>
         <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
         <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, handover and sponsorship remain inactive.</p>
       </div>
@@ -134,15 +134,15 @@
 
       <div class="arch-grid">
         <div class="arch-card reveal">
-          <h3>Workspace Crates (v0.5.4)</h3>
+          <h3>Workspace Crates (v0.6.0)</h3>
           <ul class="crate-list">
             <li><code>crates/fort-zk</code><span>Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARK AIR, <code>Fip114L2Air</code>, 4-level recursive BLAKE3 outer seals, <code>wasm32</code> browser prover (<code>fort_zk.wasm</code>) &amp; legacy Winterfell <code>StorageSealAir</code></span></li>
-            <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code> / <code>forts2:</code></span></li>
-            <li><code>crates/fort-state</code><span>Incremental <code>SparseMerkleTrie</code>, depth-20 Poseidon2 note tree, single-tx atomic SQLite commits &amp; <code>AccessScope</code></span></li>
+            <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, typed domain-separated <code>ValidatorSigner</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code> / <code>forts2:</code></span></li>
+            <li><code>crates/fort-state</code><span>Incremental <code>SparseMerkleTrie</code>, depth-20 Poseidon2 note tree, atomic SQLite + BFT vote/lock anti-equivocation WAL &amp; <code>AccessScope</code></span></li>
             <li><code>crates/fort-vm</code><span><code>solid-core</code> integer allow-list wrapper, <code>kv</code>/<code>slots</code> hosts, <code>FIP-114</code> L1/L2 &amp; <code>FIP-1967</code> <code>delegate-call</code>, semaphore-pooled <code>.cwasm</code> hot cache</span></li>
-            <li><code>crates/fort-node</code><span>Linear wave scheduler, 2-of-3 finality certificates, paginated delta sync, signed governance &amp; EVM-grade explorer JSON-RPC/WS</span></li>
+            <li><code>crates/fort-node</code><span>Protocol V10 3-phase BFT consensus (<code>bft.rs</code>/<code>bft_engine.rs</code>), live <code>ML-KEM-768</code> TCP P2P mesh (<code>p2p_net.rs</code>), <code>FORTSS01</code> chunked snapshots, pure-Rust SigV4, Prometheus <code>/metrics</code> &amp; EVM-grade JSON-RPC/WS</span></li>
             <li><code>crates/forc</code><span>Forlica (<code>.for</code> → <code>.wasm</code>/<code>.solid</code>/<code>.circuits.json</code>) compiler with <code>--storage slots</code>, <code>shielded mapping</code> &amp; <code>FIP-114</code> L2 circuits</span></li>
-            <li><code>crates/fort-cli</code><span><code>fort</code> CLI for <code>0600</code> keygen, shielded STARK send, L2 prove/verify, batch-seal benchmarks, <code>.solid</code> deploy &amp; validator/RPC roles</span></li>
+            <li><code>crates/fort-cli</code><span><code>fort</code> CLI for <code>0600</code> keygen, shielded STARK send, L2 prove/verify, batch-seal benchmarks, <code>.solid</code> deploy &amp; standalone Docker/<code>systemd</code> BFT validator/RPC roles</span></li>
           </ul>
         </div>
 
@@ -171,39 +171,39 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Work in Progress · Roadmap</div>
         <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Live <strong>v0.5.4 Testnet (Chain 4314 · Protocol V9)</strong> runs KoalaBear + Poseidon2-16 shielded-only consensus, <strong><code>FIP-114</code> Level 1 &amp; Level 2</strong> programmable circuits (<code>FRC-34/734/3455/2634/4634</code>), <code>FIP-1967</code> host proxies, <code>slots</code> + <code>fort:rcpt:v3:</code> eventful receipts, local note Merkle paths in Honeypot, and EVM-grade explorer RPC/WS.</p>
+        <p>Fortitude is under active pre-mainnet engineering. Live <strong>v0.6.0 Testnet (Chain 4314 · Protocol V10)</strong> runs multi-operator BFT over an encrypted <code>ML-KEM-768</code> P2P mesh with <code>FIP-113</code> chunked snapshots, KoalaBear + Poseidon2-16 shielded-only consensus, <strong><code>FIP-114</code> Level 1 &amp; Level 2</strong> programmable circuits, <code>FIP-1967</code> host proxies, <code>slots</code> + <code>fort:rcpt:v3:</code> eventful receipts, local note Merkle paths in Honeypot, and EVM-grade explorer RPC/WS.</p>
       </div>
 
       <div class="roadmap-grid">
         <div class="roadmap-card active-phase reveal">
-          <div class="phase-tag phase-wip">Phase 1 · v0.5.4 Live on Testnet (Chain 4314 · V9)</div>
-          <h3>KoalaBear ZK-STARK Core, FIP-114 L2 &amp; Private FRCs</h3>
+          <div class="phase-tag phase-wip">Phase 1 · v0.6.0 Live on Testnet (Chain 4314 · V10 BFT)</div>
+          <h3>Multi-Operator BFT, ML-KEM-768 P2P &amp; FIP-114 L2 Core</h3>
           <ul>
-            <li>Native <code>fort-zk</code> Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARK prover (L1 leaves + <code>Fip114L2Air</code> programmable contract circuits) &amp; browser <code>fort_zk.wasm</code></li>
-            <li>Live <strong><code>FIP-114</code> Level 2</strong> private contract suite on Chain <code>4314</code>: <code>FRC-34</code>, <code>FRC-734</code>, <code>FRC-3455</code>, <code>FRC-2634</code>, and <code>FRC-4634</code> (zero <code>caller-tag</code> imports)</li>
-            <li>Upstream <code>solid-core</code> strict integer-only allow-list, <code>FIP-1967</code> host proxies, V7–V9 <code>slots</code> + <code>fort:rcpt:v3:</code> &amp; cross-platform <code>fort</code> / <code>forc</code> release binaries</li>
-            <li>Honeypot local note Merkle path computation (zero <code>/note-path</code> leaf-index leakage), <code>libfortitude</code> SDK &amp; verifiable 2-of-3 quorum finality certificates</li>
+            <li>Multi-operator leader-rotating BFT consensus (4 multi-AZ validators, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1, view-change recovery &amp; on-chain equivocation exclusion) soaked across 3 continents (<code>N = 10</code>)</li>
+            <li>Live encrypted <code>ML-KEM-768</code> + <code>ML-DSA-65</code> TCP P2P mesh, <code>FIP-113</code> <code>FORTSS01</code> chunked Merkle snapshots + peer-served <code>FORTAR01</code> history (zero S3 required), pure-Rust SigV4 &amp; Prometheus <code>/metrics</code></li>
+            <li>Native <code>fort-zk</code> Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs (L1 leaves + <code>Fip114L2Air</code>), browser <code>fort_zk.wasm</code> &amp; zero-address-exposure private contracts (<code>FRC-34/734/3455/2634/4634</code>)</li>
+            <li>Upstream <code>solid-core</code> strict integer-only allow-list, <code>FIP-1967</code> host proxies, Honeypot local note Merkle paths &amp; <code>libfortitude@0.6.0</code> on npm</li>
           </ul>
         </div>
 
         <div class="roadmap-card reveal">
-          <div class="phase-tag phase-next">Phase 2 · v0.6–v0.9 Pre-Mainnet Hardening</div>
-          <h3>Multi-Operator BFT, Genesis Economics &amp; External Audits</h3>
+          <div class="phase-tag phase-next">Phase 2 · v0.7–v0.9 Pre-Mainnet Hardening</div>
+          <h3>v0.7.0 Economics + FIP-115/134 &amp; External Audits</h3>
           <ul>
-            <li>Multi-operator leader-rotating BFT consensus with view-change, per-block QCs (<code>certificates_complete: true</code> from Block 1), live <code>ML-KEM-768</code> P2P mesh &amp; chunked snapshot sync</li>
-            <li><code>FIP-101</code> KoalaBear treasury custody ceremony, <code>FIP-104</code> <code>BlockHeader.supply_root</code>, reconciled mainnet fees, &amp; <code>shielded mapping</code> 64-root ring buffer + epoch rollover</li>
-            <li>Independent third-party security audit of <code>fort-zk</code> AIR constraints, <code>fort-vm</code> determinism, BFT safety, and <code>FRC-34</code> contracts</li>
+            <li><strong><code>v0.7.0</code> (Protocol V11) Custody &amp; Settlement:</strong> <a href="/specs/FIP-115.md"><code>FIP-115</code></a> general shielded contract custody &amp; exclusive recyclable <code>ReservedBucket</code>s + <a href="/specs/FIP-134.md"><code>FIP-134</code></a> decentralised service settlement, held tickets &amp; permissionless credit routing</li>
+            <li><strong><code>v0.7.0</code> Economics &amp; Privacy Ergonomics:</strong> <code>FIP-101</code> KoalaBear treasury custody ceremony, <code>FIP-104</code> <code>BlockHeader.supply_root</code>, reconciled <code>FIP-100</code>/<code>1559</code> fees, <code>FIP-114</code> L2 <code>shielded mapping</code> 64-root ring-buffer rollover &amp; Honeypot <code>FRC-34</code> support</li>
+            <li><strong><code>v0.8</code>–<code>v0.9</code> Audits &amp; Rehearsal:</strong> Independent third-party security audit of <code>fort-zk</code> AIR constraints, <code>fort-vm</code> determinism, BFT safety, <code>FIP-115</code> custody, and <code>FRC-34</code> contracts</li>
             <li>Multi-operator Chain 4134 dress-rehearsal testnet &amp; live block explorer</li>
           </ul>
         </div>
 
         <div class="roadmap-card reveal">
           <div class="phase-tag phase-future">Phase 3 · v1.0 Mainnet &amp; Post-Genesis Upgrades</div>
-          <h3>Chain 4134 Genesis, Proof Network (V10) &amp; PoS (V11)</h3>
+          <h3>Chain 4134 Genesis, Proof Network (V12) &amp; PoS (V13)</h3>
           <ul>
-            <li><strong><code>v1.0.0</code> Mainnet Genesis (Chain 4134):</strong> Audited multi-operator BFT, shielded-only KoalaBear L1, <code>FIP-114</code> L1/L2, <code>FIP-101</code> immutable vesting &amp; <code>FIP-104</code> supply proofs</li>
-            <li><strong><code>v1.1</code> (Protocol V10):</strong> Block-level Proof Network <code>batch_seal</code> consensus, stateless prover workers, <code>FIP-103</code> paymasters &amp; P2P erasure-coded archive / <code>PoR</code></li>
-            <li><strong><code>v2.0</code> (Protocol V11):</strong> Unified KoalaBear succinct 32 GiB <code>PoRep</code>/<code>PoSt</code>, PQ randomness beacon &amp; 100-seat storage-weighted BFT governance</li>
+            <li><strong><code>v1.0.0</code> Mainnet Genesis (Chain 4134):</strong> Audited multi-operator BFT, shielded-only KoalaBear L1, <code>FIP-114</code> L1/L2, <code>FIP-115</code>/<code>FIP-134</code>, <code>FIP-101</code> immutable vesting &amp; <code>FIP-104</code> supply proofs</li>
+            <li><strong><code>v1.1</code> (Protocol V12):</strong> Block-level Proof Network <code>batch_seal</code> consensus, stateless prover workers, <code>FIP-103</code> paymasters &amp; P2P erasure-coded archive / <code>PoR</code></li>
+            <li><strong><code>v2.0</code> (Protocol V13):</strong> Unified KoalaBear succinct 32 GiB <code>PoRep</code>/<code>PoSt</code>, PQ randomness beacon &amp; 100-seat storage-weighted BFT governance</li>
           </ul>
         </div>
       </div>
@@ -227,7 +227,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.5.4 Testnet (Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong> · v0.6.0 Testnet (Chain 4314 · Shielded-Only V10 Multi-Operator BFT · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>

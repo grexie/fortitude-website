@@ -155,9 +155,13 @@ assert.equal(fixtures.active_network.protocol_version, release.protocol_version)
 assert.equal(fixtures.active_network.chain_id, release.chain_id);
 assert.equal(fixtures.active_network.allow_fee_sponsorship, false);
 assert.equal(fixtures.active_network.fip114_l2_verify_per_weight_fuel, 15000);
-assert.equal(fixtures.active_network.proof_network_target_protocol_version, 10);
+assert.equal(fixtures.active_network.proof_network_target_protocol_version, 12);
 assert(fixtures.v6_chain_4080_vectors && fixtures.v6_chain_4080_vectors.state_root);
 assert(String(fixtures.fip155_v3_public_tx.status || "").includes("historical"));
+assert(fs.existsSync(path.join(pubDir, "specs", "FIP-115.md")), "FIP-115.md must be published");
+assert(fs.existsSync(path.join(pubDir, "specs", "FIP-134.md")), "FIP-134.md must be published");
+assert(engPages.standards.includes('href="/specs/FIP-115.md"') && engPages.standards.includes('href="/specs/FIP-134.md"'), "standards page must link FIP-115 and FIP-134");
+assert(engPages.architecture.includes('href="/specs/FIP-115.md"') && engPages.architecture.includes('href="/specs/FIP-134.md"'), "architecture roadmap must reference FIP-115 and FIP-134 in v0.7.0");
 
 assert(!allEngHtml.includes("16-validator handover"), "engineering must not claim 16-validator handover");
 assert(engPages.architecture.includes("12-seat committee handover from 16 candidate keys"));
