@@ -1410,12 +1410,17 @@ code {
 }
 
 .page-breadcrumb {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 13px;
   color: var(--ink-secondary);
   margin-bottom: 16px;
+}
+
+.page-hero .eyebrow {
+  display: flex;
 }
 
 .page-breadcrumb a {
