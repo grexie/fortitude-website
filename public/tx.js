@@ -110,8 +110,12 @@
       if (Number.isInteger(height)) {
         const certRes = await fetchJson(`${RPC}/finality/at/${height}`);
         if (certRes.ok && certRes.data) {
-          const sigs = Array.isArray(certRes.data.signatures) ? certRes.data.signatures.length : null;
-          certLabel = sigs ? `Certified (${sigs} ML-DSA-65 validator signatures)` : "Certified";
+          const att = Array.isArray(certRes.data.attestations)
+            ? certRes.data.attestations.length
+            : Array.isArray(certRes.data.signatures)
+            ? certRes.data.signatures.length
+            : null;
+          certLabel = att ? `Certified (${att} ML-DSA-65 validator signatures)` : "Certified";
         } else {
           certLabel = "No certificate at height";
         }

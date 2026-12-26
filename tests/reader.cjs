@@ -26,12 +26,12 @@ function assertSocialMeta(html, label) {
   for (const needle of [
     'property="og:title"',
     'property="og:description"',
-    'property="og:image" content="https://fortitude.grexie.com/og-image-v054.jpg"',
+    'property="og:image" content="https://fortitude.grexie.com/og-image-v060.jpg"',
     'property="og:url"',
     'name="twitter:card" content="summary_large_image"',
     'name="twitter:title"',
     'name="twitter:description"',
-    'name="twitter:image" content="https://fortitude.grexie.com/og-image-v054.jpg"',
+    'name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg"',
     'name="twitter:image:alt"',
     'rel="icon" href="/favicon.ico"',
   ]) {
@@ -95,6 +95,7 @@ function assertSocialMeta(html, label) {
     "/engineering/standards/",
     "/engineering/benchmarks/",
     "/engineering/architecture/",
+    "/tx/",
   ]) {
     const res = await fetch(origin + page, {headers: {accept: "*/*", "user-agent": "Twitterbot/1.0"}});
     assert.equal(res.status, 200, page);

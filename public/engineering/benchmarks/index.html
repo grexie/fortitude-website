@@ -15,7 +15,7 @@
   <meta property="og:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), 250ms–500ms parallel waves, and AWS EPYC/Xeon/Graviton4 prover measurements (1.87–2.81 ms verify)." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/benchmarks/" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://fortitude.grexie.com/og-image-v054.jpg" />
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -23,7 +23,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Fortitude (FORT) v0.6.0 — Scale, 3-Continent WAN BFT &amp; AWS Benchmarks" />
   <meta name="twitter:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), parallel wave execution, and AWS EPYC/Xeon/Graviton4 prover measurements." />
-  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v054.jpg" />
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.6.0 — 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
   <link rel="stylesheet" href="/styles.8d003ee44de8.css" />
 </head>
@@ -90,7 +90,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 01</div>
           <h3>Fee-Priority Ingress &amp; Batch PQ Verify</h3>
-          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap (2 MiB under V9), verifies shielded KoalaBear FRI STARK proofs at ingress (rejecting all public V8/V9 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
+          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap (2 MiB under V9/V10), verifies shielded KoalaBear FRI STARK proofs at ingress (rejecting all public V8/V9/V10 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
           <div class="step-chip">rayon parallel · bounded TCP</div>
         </div>
         <div class="pipeline-step reveal">
