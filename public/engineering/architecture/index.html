@@ -11,20 +11,20 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.6.0 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
-  <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.6.0 Protocol V10 BFT security hardening posture, and staged path (v0.7.0 FIP-115/FIP-134 + economics) to Chain 4134 mainnet." />
+  <meta property="og:title" content="Fortitude (FORT) v0.7.0 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
+  <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces (including FIP-115 custody), v0.7.0 Protocol V11 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/architecture/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.6.0 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
+  <meta property="og:image:alt" content="Fortitude v0.7.0 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.6.0 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
-  <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.6.0 BFT hardening posture, and staged path to Chain 4134 mainnet." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.7.0 — Workspace Crates, WIT Interfaces &amp; Roadmap" />
+  <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.7.0 Protocol V11 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.6.0 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
+  <meta name="twitter:image:alt" content="Fortitude v0.7.0 — Pure-Rust workspace crates, WIT interfaces, and roadmap" />
   <link rel="stylesheet" href="/styles.8d003ee44de8.css" />
 </head>
 <body>
@@ -73,7 +73,7 @@
       </div>
       <div class="eyebrow">Open-Source Workspace &amp; Security Posture</div>
       <h1>Pure-Rust crates.<br />Clean WIT contract boundaries.</h1>
-      <p>Review Fortitude's security hardening posture on live Chain 4314 (Protocol V10 Multi-Operator BFT), inspect every workspace crate and live WIT interface, and follow the pre-<code>v0.9.0</code> feature roadmap, <code>v0.9.0</code> audit &amp; remediations phase, and Chain 4134 <code>v1.0.0</code> mainnet launch.</p>
+      <p>Review Fortitude's security hardening posture on live Chain 4314 (Protocol V11 Multi-Operator BFT), inspect every workspace crate and live WIT interface, and follow the pre-<code>v0.9.0</code> feature roadmap, <code>v0.9.0</code> audit &amp; remediations phase, and Chain 4134 <code>v1.0.0</code> mainnet launch.</p>
     </div>
   </section>
 
@@ -116,7 +116,7 @@
             <li>Forlica <code>--storage slots</code> + <code>fort:rcpt:v3:</code> events + <code>FIP-114</code> L2 split compiler</li>
             <li>Newest-first reverse backfill (no 16-page cutoff) + <code>history_syncing</code> status</li>
             <li>Cold gzip archive restore with full continuity verification</li>
-            <li>Unified <code>chain_id = 4314</code> (Protocol V10 Multi-Operator BFT, KoalaBear Shielded-Only, <code>FIP-114</code> L1 &amp; L2, <code>FIP-1967</code>) across Rust CLI, SDK, Honeypot &amp; fixtures</li>
+            <li>Unified <code>chain_id = 4314</code> (Protocol V11 Multi-Operator BFT, KoalaBear Shielded-Only, <code>FIP-115</code> custody, <code>FIP-104</code> <code>supply_root</code>, <code>FIP-114</code> L1 &amp; L2, <code>FIP-1967</code>) across Rust CLI, SDK, Honeypot &amp; fixtures</li>
           </ul>
         </article>
       </div>
@@ -140,7 +140,7 @@
             <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, typed domain-separated <code>ValidatorSigner</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code> / <code>forts2:</code></span></li>
             <li><code>crates/fort-state</code><span>Incremental <code>SparseMerkleTrie</code>, depth-20 Poseidon2 note tree, atomic SQLite + BFT vote/lock anti-equivocation WAL &amp; <code>AccessScope</code></span></li>
             <li><code>crates/fort-vm</code><span><code>solid-core</code> integer allow-list wrapper, <code>kv</code>/<code>slots</code> hosts, <code>FIP-114</code> L1/L2 &amp; <code>FIP-1967</code> <code>delegate-call</code>, semaphore-pooled <code>.cwasm</code> hot cache</span></li>
-            <li><code>crates/fort-node</code><span>Protocol V10 3-phase BFT consensus (<code>bft.rs</code>/<code>bft_engine.rs</code>), live <code>ML-KEM-768</code> TCP P2P mesh (<code>p2p_net.rs</code>), <code>FORTSS01</code> chunked snapshots, pure-Rust SigV4, Prometheus <code>/metrics</code> &amp; EVM-grade JSON-RPC/WS</span></li>
+            <li><code>crates/fort-node</code><span>Protocol V11 3-phase BFT consensus (<code>bft.rs</code>/<code>bft_engine.rs</code>), <code>FIP-115</code> custody &amp; <code>FIP-104</code> <code>supply_root</code>, live <code>ML-KEM-768</code> TCP P2P mesh (<code>p2p_net.rs</code>), <code>FORTSS01</code> chunked snapshots, pure-Rust SigV4, Prometheus <code>/metrics</code> &amp; EVM-grade JSON-RPC/WS</span></li>
             <li><code>crates/forc</code><span>Forlica (<code>.for</code> → <code>.wasm</code>/<code>.solid</code>/<code>.circuits.json</code>) compiler with <code>--storage slots</code>, <code>shielded mapping</code> &amp; <code>FIP-114</code> L2 circuits</span></li>
             <li><code>crates/fort-cli</code><span><code>fort</code> CLI for <code>0600</code> keygen, shielded STARK send, L2 prove/verify, batch-seal benchmarks, <code>.solid</code> deploy &amp; standalone Docker/<code>systemd</code> BFT validator/RPC roles</span></li>
           </ul>
@@ -171,7 +171,7 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Work in Progress · Roadmap</div>
         <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Live <strong>v0.6.0 Testnet (Chain 4314 · Protocol V10)</strong> runs multi-operator BFT over an encrypted <code>ML-KEM-768</code> P2P mesh with <code>FIP-113</code> chunked snapshots, KoalaBear + Poseidon2-16 shielded-only consensus, <strong><code>FIP-114</code> Level 1 &amp; Level 2</strong> programmable circuits, <code>FIP-1967</code> host proxies, <code>slots</code> + <code>fort:rcpt:v3:</code> eventful receipts, local note Merkle paths in Honeypot, and EVM-grade explorer RPC/WS.</p>
+        <p>Fortitude is under active pre-mainnet engineering. Live <strong>v0.7.0 Testnet (Chain 4314 · Protocol V11)</strong> runs multi-operator BFT over an encrypted <code>ML-KEM-768</code> P2P mesh with <code>FIP-115</code> shielded contract custody, <code>FIP-104</code> certified <code>/supply</code>, <code>FIP-100</code> fixed fees, <code>FIP-103</code> paymasters, <code>FIP-113</code> chunked snapshots, KoalaBear + Poseidon2-16 shielded-only consensus, <strong><code>FIP-114</code> Level 1 &amp; Level 2</strong> programmable circuits with 64-root ring-buffer rollover, <code>FIP-1967</code> proxies, <code>slots</code> + <code>fort:rcpt:v3:</code> eventful receipts, local note Merkle paths in Honeypot, and EVM-grade explorer RPC/WS.</p>
       </div>
 
       <div class="roadmap-grid">
@@ -225,7 +225,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong> · v0.6.0 Testnet (Chain 4314 · Shielded-Only V10 Multi-Operator BFT · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong> · v0.7.0 Testnet (Chain 4314 · Protocol V11 Multi-Operator BFT · FIP-115 Custody · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
