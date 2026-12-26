@@ -48,7 +48,7 @@ async function fetchText(url) {
   assert(!engArch.includes("full historical 2-of-3 finality certificates"), "live overbroad cert claim present");
   assert(engArch.includes("ArchiveRegistry.for") && engArch.includes("StorageSealAir"), "live A05 updated claims missing");
   assert(brief.includes(`**Release:** \`${ver}\``), "live FORTITUDE.md release mismatch");
-  assert(cat.includes(`## Core Protocol Standards (FIPs — Active on \`${ver}\` / Protocol V${release.protocol_version})`), "live catalog heading mismatch");
+  assert(cat.includes(`## Core Protocol Standards (FIPs — Active on \`${ver}\` / Protocol V${release.protocol_version}`), "live catalog heading mismatch");
   assert(fip102.includes(`\`${ver}\` (live on Chain \`4314\`)`), "live FIP-102 mismatch");
 
   const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
