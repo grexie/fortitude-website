@@ -92,7 +92,7 @@ small { font-size: 14px; color: #65597b }
 .learn:hover, li a:hover { text-decoration: underline }
 .how { text-align: center }
 .how .eyebrow { justify-content: center }
-.journey { width: 94%; margin: 50px auto 22px }
+.journey { width: 100%; margin: 50px auto 22px }
 ol { display: grid; list-style: none; padding: 0; grid-template-columns: repeat(3,1fr); gap: 4% }
 li { padding: 0 8px }
 h3 { font-size: clamp(23px,2vw,30px); letter-spacing: -.025em; margin-bottom: 14px }
