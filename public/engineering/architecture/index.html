@@ -15,7 +15,7 @@
   <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces (including FIP-115 custody &amp; clone-contract), v0.7.1 Protocol V12 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/architecture/" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -23,9 +23,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Fortitude (FORT) v0.7.1 | Workspace Crates, WIT Interfaces &amp; Roadmap" />
   <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.7.1 Protocol V12 BFT hardening posture, and staged path to Chain 4134 mainnet." />
-  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.7.1 pure-Rust workspace crates, WIT interfaces, and roadmap" />
-  <link rel="stylesheet" href="/styles.56536a062619.css" />
+  <link rel="stylesheet" href="/styles.5747b7705180.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
@@ -81,7 +81,7 @@
         <h2>Hardened end-to-end.<br />Protocol V12 live on Chain 4314.</h2>
         <p>Release <strong>v0.7.1</strong> upgrades live Chain <code>4314</code> in place with zero chain reset from Protocol V11 to <strong>Protocol V12</strong> (4 multi-AZ ARM64 validators across <code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1), adding reserved creator-only <code>0x00000000</code> <code>init</code> enforcement, <code>FORTCLN1</code> / <code>clone-contract</code> / <code>init-cloned</code> contract code-copying, <code>FIP-115</code> custody/bucket RPCs, reverting attached-value preflight DoS hardening, live shielded proposer tips, reconciled V11/V12 fee RPCs, and <strong><code>FIP-115</code></strong> general shielded contract custody, <strong><code>FIP-104</code></strong> <code>BlockHeader.supply_root</code> &amp; certified <code>/supply</code>, <strong><code>FIP-100</code></strong> deterministic fixed resource fees, <strong><code>FIP-103</code></strong> shielded fee sponsorship, <strong><code>FIP-101</code></strong> KoalaBear <code>forts2:</code> genesis treasury pins, <strong><code>FIP-114</code></strong> L2 64-root ring-buffer + epoch rollover, and official multi-arch Docker RPC/validator images (<a href="/engineering/#docker-rpc"><code>ghcr.io/grexie/fortitude:v0.7.1</code></a>). Decentralised service settlement (<a href="/specs/FRC-134.md"><code>FRC-134</code></a>) is cleanly decoupled to an application-layer standard atop <code>FIP-115</code> with zero L1 consensus changes. Block-level Proof Network <code>batch_seal</code> activation remains targeted at Protocol <strong>V13</strong>.</p>
         <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
-        <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, handover and sponsorship remain inactive.</p>
+        <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, and committee handover remain inactive.</p>
       </div>
 
       <div class="grid-3">
@@ -233,6 +233,6 @@
     </div>
   </footer>
 
-  <script src="/app.60aa68d3403b.js"></script>
+  <script src="/app.49d146d429a9.js"></script>
 </body>
 </html>

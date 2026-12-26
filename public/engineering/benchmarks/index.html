@@ -15,7 +15,7 @@
   <meta property="og:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), 250ms–500ms parallel waves, and AWS EPYC/Xeon/Graviton4 prover measurements (1.87–2.81 ms verify)." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/benchmarks/" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -23,9 +23,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Fortitude (FORT) v0.7.1 | Scale, RPC QPS, 3-Continent WAN BFT &amp; AWS Benchmarks" />
   <meta name="twitter:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), parallel wave execution, and AWS EPYC/Xeon/Graviton4 prover measurements." />
-  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.7.1 RPC QPS, 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
-  <link rel="stylesheet" href="/styles.56536a062619.css" />
+  <link rel="stylesheet" href="/styles.5747b7705180.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
@@ -86,7 +86,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 01</div>
           <h3>Fee-Priority Ingress &amp; Batch PQ Verify</h3>
-          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap (2 MiB under V9/V10), verifies shielded KoalaBear FRI STARK proofs at ingress (rejecting all public V8/V9/V10 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
+          <p><code>submit_tx</code> enforces a bounded encoded JSON wire-size cap (2 MiB under V9–V12), verifies shielded KoalaBear FRI STARK proofs at ingress (rejecting all public V8–V12 transactions), and selects transactions by fee-per-gas up to <code>max_block_gas</code>.</p>
           <div class="step-chip">rayon parallel, bounded TCP</div>
         </div>
         <div class="pipeline-step reveal">
@@ -121,7 +121,7 @@
       </div>
 
       <!-- v0.7.0 Sustained-QPS RPC Benchmarks -->
-      <div id="rpc-qps" class="section-head reveal" style="margin-top: 48px;">
+      <div id="rpc-qps" class="section-head reveal mt-48">
         <div class="eyebrow">v0.7.0 Sustained Multi-Tenant RPC Benchmarks (Protocol V11)</div>
         <h2>Single-node sustained QPS<br />under live BFT block commits.</h2>
         <p>Measured directly against a release <strong><code>fort v0.7.0</code></strong> node (Protocol V11, <code>--consensus bft --slot-ms 300</code> finalizing live blocks concurrently throughout the test, advancing height <code>12 → 190</code> with <code>certificates_complete: true</code>) on an <strong>8-core Apple M2 (16 GiB RAM)</strong> using <code>64</code> concurrent HTTP keep-alive connections across simulated multi-tenant client IPs (<code>15 s</code> sustained per workload, <strong>2,077,223 total requests, 0 errors</strong>). For multi-tenant production RPC deployments behind load-balanced read replicas (standard pruned or archive mode via <code>ghcr.io/grexie/fortitude:v0.7.1</code>), we recommend 4+ vCPU and 4–8 GiB RAM per replica.</p>
@@ -385,6 +385,6 @@
     </div>
   </footer>
 
-  <script src="/app.60aa68d3403b.js"></script>
+  <script src="/app.49d146d429a9.js"></script>
 </body>
 </html>

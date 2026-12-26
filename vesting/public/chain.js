@@ -7,21 +7,21 @@ export const TERM = 315360000000n;
 export const MIN_RELEASE_DUST = 1_000_000_000_000n;
 // KoalaBear field prime p = 2^31 - 2^24 + 1 (every canonical spend_pk u32 LE lane must be < p).
 export const KOALABEAR_PRIME = 0x7f000001;
-// NOTE: The four recipient pins below are pre-KoalaBear legacy drafts (v0.4.x Goldilocks spend_pk)
-// and MUST be re-derived under KoalaBear custody before mainnet Chain 4134 genesis.
+// Canonical KoalaBear forts2: treasury recipients pinned from specs/FIP-101-treasuries.json
+// (each recipientHash is SHA-256 of the 1,216-byte spend_pk || viewing_ek payload).
 export const funds = Object.freeze([
   Object.freeze({name:'Grexie Development', cap:10000000n * UNIT,
     to:'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
-    recipient:'forts1:WV4CigJO6n…x6t938Z4aA', recipientHash:'5f97b29a4cc0f812cd9208dcbb7a12be102c2f4aaaa115a5656a2877ae7f58b6'}),
+    recipient:'forts2:fhRzV7Obo1…qtBr96UAfU', recipientHash:'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e'}),
   Object.freeze({name:'Ecosystem Development', cap:15000000n * UNIT,
     to:'fort137tlhw0lxxzszpd5m9ct4waxd5xg542k89h45elq2wjdtacdnfds2a7te6',
-    recipient:'forts1:b3jdpro-8H…OaMgpz32DQ', recipientHash:'da70782db4af5f7f1237de0f99bc3e74286cddcec353d1ed0e2079d9ea00786c'}),
+    recipient:'forts2:BcCzKPVsP3…X6uB9Tdx1I', recipientHash:'d83979834332efb8a01495db9f063be0032b75377b291c6175af8e7b8e90fee3'}),
   Object.freeze({name:'Community Adoption', cap:10000000n * UNIT,
     to:'fort1gtm5mafsy52xtyfvcny5rvp0k89xkcrcae6qdn79vksdvktgwy8q8gzusd',
-    recipient:'forts1:CvJ6pK4qvT…AsvwPnLAqA', recipientHash:'10824baaf554999c144555992bd0c12e211530161ce5e3a4ab8cfbf991a3609f'}),
+    recipient:'forts2:dEUuRgXUIz…0DJnW4RKH8', recipientHash:'34f11051ba6ec5a214ffbb6e53b5a1b3db937a1c41c23382fedd35cb1427f664'}),
   Object.freeze({name:'Security & Research', cap:5000000n * UNIT,
     to:'fort1ld4qq80kaw3swpajwh3rm3evs0pgkqt4gpnaa62zep88sq6htalqtrqvtc',
-    recipient:'forts1:VtNyWi0Mki…M9LTnjC1Mg', recipientHash:'3ae29da9eab8e9754df92343eebb818c267a44df5121e7e186412622f8ef24d8'}),
+    recipient:'forts2:4n_IJyR6QH…7wbS_mapMU', recipientHash:'5d8e488dd50eca46048a2aca3229f14e728c764abb9cc55db528c4c60cd39335'}),
 ]);
 
 export function vested(cap, ms) {

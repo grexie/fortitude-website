@@ -30,7 +30,7 @@ function read(path,body) {
   const cfg = Buffer.alloc(1225);
   cfg[0]=index;
   cfg.writeBigUInt64LE(BigInt(pin.genesisMs),1);
-  Buffer.from(manifest[roles[index]].address.slice(7),'base64url').copy(cfg,9);
+  Buffer.from(manifest[roles[index]].address.slice(7),'base64url').copy(cfg,9,0,1216);
   return {...head,value_hex:cfg.toString('hex')};
 }
 test('preview stays offline and follows the exact ten-year formula',async()=>{
@@ -56,8 +56,10 @@ test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor',async()=>{
     assert.equal(isCanonicalKoalaSpendPk(bad), false, `lane ${lane} == prime must fail`);
   }
   assert.equal(isCanonicalKoalaSpendPk(new Uint8Array(31)), false);
-  // Pre-KoalaBear legacy funds[] must be rejected fail-closed by snapshot()
-  await assert.rejects(snapshot(pin, read));
+  // Canonical KoalaBear forts2: funds[] pinned in chain.js MUST pass snapshot() against FIP-101-treasuries.json
+  const verified = await snapshot(pin, read);
+  assert.equal(verified.rows.length, 4);
+  assert.equal(verified.rows[0].due, 5500000n * UNIT - 1n);
   // MIN_RELEASE_DUST floor (10^12 base units = 0.000001 FORT) for non-final releases
   const cap = 10_000_000n * UNIT;
   assert.equal(MIN_RELEASE_DUST, 1_000_000_000_000n);

@@ -11,7 +11,7 @@
   <meta property="og:url" content="https://fortitude.grexie.com/">
   <meta property="og:title" content="Fortitude | Transact privately">
   <meta property="og:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts with low fees even at scale and post-quantum security by default.">
-  <meta property="og:image" content="https://fortitude.grexie.com/og-image-v060.jpg">
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Fortitude | Transact privately">
   <meta name="twitter:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts with low fees even at scale and post-quantum security by default.">
-  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg">
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg">
   <meta name="twitter:image:alt" content="Fortitude: transact privately. Vote, invest, send payments, and use privacy-guarded smart contracts.">
   <link rel="canonical" href="https://fortitude.grexie.com/">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -273,7 +273,7 @@
         <article class="stat-card">
           <div class="stat-num">Low gas at scale</div>
           <h3>Isolated local fees, tiny base cost</h3>
-          <p>Per-contract local fee markets stop one busy app from driving up fees for everyone else, while native transfers skip contract execution entirely. The draft mainnet fee schedule targets 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT per million transfers; draft schedule inactive on testnet).</p>
+          <p>Native transfers skip contract execution entirely, and FIP-100 deterministic fixed resource fees are live on Chain 4314 at 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT per million transfers).</p>
         </article>
         <article class="stat-card">
           <div class="stat-num">250+ TPS</div>
@@ -418,13 +418,13 @@
         <details><summary>How much test FORT can I get?</summary><p>Each verified GitHub account can claim 0.5 test FORT every 24 hours. The limit applies across all your wallets.</p></details>
         <details><summary>Why do I need GitHub?</summary><p>The faucet uses your account to limit repeat claims. You’ll post a one-time code in a public text file called a gist. Post only the code. The faucet can link your account to your request.</p></details>
         <details><summary>Does everything stay private?</summary><p>Native FORT payments hide both wallet addresses and the amount by default. Apps built on Fortitude’s privacy-guarding contract standards (including private voting and custom shielded apps under FIP-114, investing vaults under FRC-4634, shielded tokens and maps under FRC-34, NFTs under FRC-734, multi-asset batches under FRC-3455, and gasless permits under FRC-2634) also keep wallet addresses, balances, and amounts hidden on-chain. Only opt-in public contracts such as FRC-20 expose call details or amounts.</p></details>
-        <details><summary>Are transaction fees expensive?</summary><p>No. Fortitude is engineered to keep gas low even at high network volume. Per-contract local fee markets prevent one busy app from spiking fees for unrelated users, native FORT transfers skip smart contract execution, and horizontal proving scales capacity with demand. The draft mainnet schedule targets 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT for one million transfers; draft mainnet rates remain inactive on the test network).</p></details>
+        <details><summary>Are transaction fees expensive?</summary><p>No. Fortitude is engineered to keep gas low even at high network volume. Native FORT transfers skip smart contract execution, horizontal proving scales capacity with demand, and FIP-100 fixed resource fees are live on Chain 4314 at 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT for one million transfers).</p></details>
         <details><summary>What can I share with a friend?</summary><p>To receive FORT, share your payment address directly with the sender. It starts with <code>forts2:</code> (checksummed) or <code>forts1:</code>. Keep your private keys and recovery details to yourself.</p></details>
       </div>
     </section>
     <aside class="wrap build"><h2>Curious how it’s built, or want to run an RPC node?</h2>
       <a class="pill white" href="/engineering/">Explore Engineering <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-      <a class="pill white" href="/engineering/#docker-rpc" style="margin-left:12px;">Run RPC Node (Docker) <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="pill white" href="/engineering/#docker-rpc">Run RPC Node (Docker) <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </aside>
   </main>
   <footer class="wrap">
