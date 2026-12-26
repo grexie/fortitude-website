@@ -124,17 +124,17 @@
         <div class="arch-card reveal">
           <div class="wit-header">
             <h3>Monetary Policy &amp; ZK Primitives (FIP-100–114)</h3>
-            <span class="wit-pill">Draft · v0.7–v1.0</span>
+            <span class="wit-pill">Draft · v0.7–v2.0</span>
           </div>
           <p class="faucet-sub">Draft mainnet policy caps supply at <strong>100,000,000 FORT</strong>. Each of four treasury contracts unlocks 10% at genesis and the rest continuously over ten years. Grexie’s proposed private sale draws only on its own initial release. Live testnet Chain 4314 runs Protocol V9 with emissions and sponsorship inactive.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Fixed fees are 0.00000005 FORT per payment, 0.0000001 FORT per simple call and 0.00000025 FORT plus 0.000000000001 FORT per byte to deploy (plus draft Proof Network fee escrow targeted at V10). Active V7–V9 caps new code at 64 KiB. No exchange rate enters the calculation.</span></li>
+            <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Fixed fees are 0.00000005 FORT per payment, 0.0000001 FORT per simple call and 0.00000025 FORT plus 0.000000000001 FORT per byte to deploy (plus draft Proof Network fee escrow targeted at <code>v1.1</code> / V10). Active V7–V9 caps new code at 64 KiB. No exchange rate enters the calculation.</span></li>
             <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span>Genesis allocations (60% validator/storage/Proof Network rewards; 15/10/10/5% treasuries). Up to 400,000 FORT from Grexie’s first 1,000,000 after release. No ICO or new issuance. <a href="https://vesting.fortitude.grexie.com/">Treasury monitor</a>. <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Four draft mainnet treasury addresses (JSON)</a>.</span></li>
-            <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required, Staged <code>v0.5</code>→<code>v1.0</code> Rollout).</span></li>
-            <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps).</span></li>
-            <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>).</span></li>
-            <li><a href="/specs/FIP-110.md" target="_blank" rel="noopener"><code>FIP-110</code></a><span>Shielded Validator &amp; Proof Network Rewards (<code>30/25/20/15/10%</code> Five-Pillar Split including <code>20%</code> Proof Network, 7-Day Maturity, Anti-Front-Running Seal Payouts).</span></li>
-            <li><a href="/specs/FIP-112.md" target="_blank" rel="noopener"><code>FIP-112</code></a><span>Storage &amp; Proof-Network Monetary Emissions (60M FORT Pool, 4-Year Halvings over 20+ Years).</span></li>
+            <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required; phased rollout through <code>v1.0</code> multi-operator BFT to <code>v2.0</code> / V11 storage-proof admission).</span></li>
+            <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees (Budgeted Shielded Paymaster for Honeypot &amp; dApps; targeted at <code>v1.1</code> / V10).</span></li>
+            <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code>; <code>v0.7</code>–<code>v1.0</code> mainnet genesis).</span></li>
+            <li><a href="/specs/FIP-110.md" target="_blank" rel="noopener"><code>FIP-110</code></a><span>Shielded Validator &amp; Proof Network Rewards (<code>30/25/20/15/10%</code> Five-Pillar Split including <code>20%</code> Proof Network, 7-Day Maturity, Anti-Front-Running Seal Payouts; phased <code>v1.0</code>–<code>v2.0</code>).</span></li>
+            <li><a href="/specs/FIP-112.md" target="_blank" rel="noopener"><code>FIP-112</code></a><span>Storage &amp; Proof-Network Monetary Emissions (60M FORT Pool, 4-Year Halvings over 20+ Years; unactivated pillars remain unminted).</span></li>
             <li><a href="/specs/FIP-114.md" target="_blank" rel="noopener"><code>FIP-114</code></a><span>Programmable Shielded Contracts &amp; Forlica ZK Primitives (<strong>L1 Active</strong> since <code>v0.5.0</code>; <strong>L2 Active</strong> on Chain <code>4314</code> Protocol V9 / <code>v0.5.3</code>–<code>v0.5.4</code>: <code>Fip114L2Air</code>, <code>FTL2DS01</code>/<code>ST01</code>/<code>PF01</code>, <code>15,000</code> fuel/proof_weight, 64-entry VK cache, <code>FRC-34/734/3455/2634/4634</code>; L3 post-<code>v1.0</code> Research).</span></li>
           </ul>
         </div>
@@ -142,17 +142,17 @@
         <div class="arch-card reveal">
           <div class="wit-header">
             <h3>Proof of Storage &amp; BFT Research (FIP-105–113)</h3>
-            <span class="wit-pill">Draft · v0.5–v1.0</span>
+            <span class="wit-pill">Draft · v1.1–v2.0</span>
           </div>
-          <p class="faucet-sub">Permissionless <strong>32 GiB</strong> sector storage proofs (<code>PoRep</code> + <code>PoSt</code> + <code>PoR</code>) paired with rotating BFT finality (uniform <code>1×</code> consensus weight/GiB) and erasure-coded distributed history—disabled until independent PQ security review.</p>
+          <p class="faucet-sub">Permissionless <strong>32 GiB</strong> sector storage proofs (<code>PoRep</code> + <code>PoSt</code> + <code>PoR</code>) paired with rotating BFT finality (uniform <code>1×</code> consensus weight/GiB) and erasure-coded distributed history—sequenced post-genesis (<code>v1.1</code> V10 archive/<code>PoR</code>; <code>v2.0</code> V11 storage-weighted BFT) pending independent PQ security review.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FIP-105.md" target="_blank" rel="noopener"><code>FIP-105</code></a><span>Proof of Storage &amp; Committed Capacity (<code>32 GiB</code> Sectors, Atomic Archive Replacement, Limitations).</span></li>
-            <li><a href="/specs/FIP-106.md" target="_blank" rel="noopener"><code>FIP-106</code></a><span>Proof of Replication (<code>PoRep</code>) with Stacked DRG &amp; Winterfell (Transcript v2, Draft Research Programme).</span></li>
-            <li><a href="/specs/FIP-107.md" target="_blank" rel="noopener"><code>FIP-107</code></a><span>Proof of Spacetime (<code>PoSt</code>) for Sealed Sectors (32-Region Direct Openings, Transcript v2, Draft Research Programme).</span></li>
-            <li><a href="/specs/FIP-108.md" target="_blank" rel="noopener"><code>FIP-108</code></a><span>Distributed Historical Archive &amp; Erasure Coding (<code>6</code>-of-<code>10</code> Immutable Segments, Replacing S3).</span></li>
-            <li><a href="/specs/FIP-109.md" target="_blank" rel="noopener"><code>FIP-109</code></a><span>Storage-Weighted BFT Committee Selection (100 Seats, Uniform <code>1×</code> Weight, Leader Recovery).</span></li>
-            <li><a href="/specs/FIP-111.md" target="_blank" rel="noopener"><code>FIP-111</code></a><span>Storage Faults, Equivocation Exclusion &amp; Automatic Erasure-Coded Shard Reassignment.</span></li>
-            <li><a href="/specs/FIP-113.md" target="_blank" rel="noopener"><code>FIP-113</code></a><span>Decentralised Snapshot, Proof of Retrievability (<code>PoR</code>) &amp; Historical Receipt Recovery.</span></li>
+            <li><a href="/specs/FIP-105.md" target="_blank" rel="noopener"><code>FIP-105</code></a><span>Proof of Storage &amp; Committed Capacity (<code>32 GiB</code> Sectors, Atomic Archive Replacement, Limitations; <code>v2.0</code> / V11).</span></li>
+            <li><a href="/specs/FIP-106.md" target="_blank" rel="noopener"><code>FIP-106</code></a><span>Proof of Replication (<code>PoRep</code>) with Stacked DRG &amp; Winterfell (Transcript v2, Draft Research Programme; <code>v2.0</code> / V11).</span></li>
+            <li><a href="/specs/FIP-107.md" target="_blank" rel="noopener"><code>FIP-107</code></a><span>Proof of Spacetime (<code>PoSt</code>) for Sealed Sectors (32-Region Direct Openings, Transcript v2, Draft Research Programme; <code>v2.0</code> / V11).</span></li>
+            <li><a href="/specs/FIP-108.md" target="_blank" rel="noopener"><code>FIP-108</code></a><span>Distributed Historical Archive &amp; Erasure Coding (<code>6</code>-of-<code>10</code> Immutable Segments, Replacing S3; <code>v1.1</code> / V10).</span></li>
+            <li><a href="/specs/FIP-109.md" target="_blank" rel="noopener"><code>FIP-109</code></a><span>Storage-Weighted BFT Committee Selection (100 Seats, Uniform <code>1×</code> Weight, Leader Recovery; <code>v2.0</code> / V11).</span></li>
+            <li><a href="/specs/FIP-111.md" target="_blank" rel="noopener"><code>FIP-111</code></a><span>Storage Faults, Equivocation Exclusion &amp; Automatic Erasure-Coded Shard Reassignment (<code>v1.1</code>–<code>v2.0</code>).</span></li>
+            <li><a href="/specs/FIP-113.md" target="_blank" rel="noopener"><code>FIP-113</code></a><span>Decentralised Snapshot, Proof of Retrievability (<code>PoR</code>) &amp; Historical Receipt Recovery (chunked sync <code>v0.6</code>; <code>PoR</code> <code>v1.1</code> / V10).</span></li>
           </ul>
         </div>
       </div>

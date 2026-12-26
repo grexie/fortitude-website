@@ -85,17 +85,17 @@
             <h3>Testnet Faucet &amp; Network Identity</h3>
             <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
           </div>
-          <p class="faucet-sub"><strong>Chain 4314 Protocol V9 (v0.5.4):</strong> Upgraded in-place from Protocol V8 at height <code>10</code> via 2/3 validator signaling (preserving blocks <code>1..=9</code> and genesis <code>79c5bed5…</code> on S3 prefix <code>testnet-v0.5.1</code>), activating <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits, <code>shielded mapping</code> Poseidon2 trees, and five live zero-address-exposure private FRC contracts.</p>
+          <p class="faucet-sub"><strong>Chain 4314 Protocol V9 (v0.5.4):</strong> Upgraded in-place from Protocol V8 at height <code>10</code> via <code>&gt;= 2/3</code> supermajority signaling (3-of-3 trusted validators signalled, preserving blocks <code>1..=9</code> and genesis <code>79c5bed5…</code> on S3 prefix <code>testnet-v0.5.1</code>), activating <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits, <code>shielded mapping</code> Poseidon2 trees, and five live zero-address-exposure private FRC contracts.</p>
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Testnet asset · V9 · Native FORT is shielded only</label>
             <select id="faucet-asset" class="f-input">
+              <option value="FORT_SHIELDED" selected>Shielded Native FORT (0.5 FORT · forts2:… / forts1:…)</option>
               <option value="FRC20">FRC-20 Test Token — tFRC20 (10 tFRC20 · Pseudonymous 64-char hex tag32)</option>
-              <option value="FORT_SHIELDED">Shielded Native FORT (0.5 FORT · forts2:… / forts1:…)</option>
             </select>
 
             <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
             <label class="f-label" for="faucet-target">Recipient from <a href="https://honeypot.grexie.com/" rel="noopener noreferrer" target="_blank">Honeypot Wallet</a></label>
-            <input id="faucet-target" class="f-input" type="text" placeholder="64-character tag32" maxlength="1634" autocomplete="off" spellcheck="false" />
+            <input id="faucet-target" class="f-input" type="text" placeholder="forts2:… / forts1:… shielded payment address" maxlength="1634" autocomplete="off" spellcheck="false" />
             <p><strong>Every 24 hours, each verified GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
             <div id="faucet-verify" hidden>
               <strong>Verify your GitHub account</strong>

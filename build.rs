@@ -13,6 +13,8 @@ const GZ_ASSETS: &[&str] = &[
     "engineering/standards/index.html",
     "engineering/benchmarks/index.html",
     "engineering/architecture/index.html",
+    "tx/index.html",
+    "tx.js",
     "home.css",
     "home.js",
     "styles.css",
@@ -46,6 +48,7 @@ fn main() {
     fs::create_dir_all(gz_root.join("engineering/standards")).unwrap();
     fs::create_dir_all(gz_root.join("engineering/benchmarks")).unwrap();
     fs::create_dir_all(gz_root.join("engineering/architecture")).unwrap();
+    fs::create_dir_all(gz_root.join("tx")).unwrap();
     fs::create_dir_all(gz_root.join("wit")).unwrap();
     fs::create_dir_all(gz_root.join("specs")).unwrap();
     fs::create_dir_all(gz_root.join("tokens")).unwrap();

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fortitude (FORT) — Chain 4314 Testnet Transaction Inspector</title>
+  <meta name="description" content="Inspect live Chain 4314 testnet transactions, finality status, shielded note commitments, nullifiers, and fort:rcpt:v3: contract events on Fortitude (Protocol V9)." />
+  <meta name="theme-color" content="#07070c" />
+  <link rel="canonical" href="https://fortitude.grexie.com/tx/" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:site_name" content="Fortitude" />
+  <meta property="og:title" content="Fortitude (FORT) — Chain 4314 Transaction Inspector" />
+  <meta property="og:description" content="Verify live Chain 4314 testnet transaction receipts, finality status, shielded commitments, nullifiers, and contract events." />
+  <meta property="og:url" content="https://fortitude.grexie.com/tx/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Fortitude — Chain 4314 Testnet Transaction Inspector" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fortitude (FORT) — Chain 4314 Transaction Inspector" />
+  <meta name="twitter:description" content="Verify live Chain 4314 testnet transaction receipts, finality status, shielded commitments, nullifiers, and contract events." />
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
+  <meta name="twitter:image:alt" content="Fortitude — Chain 4314 Testnet Transaction Inspector" />
+  <link rel="stylesheet" href="/styles.8d003ee44de8.css" />
+</head>
+<body>
+  <div class="wip-ribbon" role="status" aria-live="polite">
+    <div class="container wip-ribbon-inner">
+      <span class="wip-dot" aria-hidden="true"></span>
+      <span><strong>Chain 4314 Testnet Transaction Inspector</strong> — Lightweight client-side RPC receipt viewer (full indexed block explorer ships ahead of Chain 4134 mainnet).</span>
+    </div>
+  </div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/" aria-label="Fortitude home">
+        <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
+        <span>Fortitude</span>
+        <span class="wip-pill">Chain 4314</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/engineering/">Overview</a>
+        <a href="/engineering/privacy/">Privacy &amp; Lab</a>
+        <a href="/engineering/faucet/">Faucet</a>
+        <a href="/engineering/standards/">Standards</a>
+        <a href="/engineering/benchmarks/">Benchmarks</a>
+        <a href="/engineering/architecture/">Architecture</a>
+        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
+        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="page-breadcrumb">
+        <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Transaction Inspector</span>
+      </div>
+      <div class="eyebrow">Fortitude Testnet (Chain 4314 · Protocol V9) · Live RPC Receipt Lookup</div>
+      <h1>Inspect a Chain 4314 transaction.</h1>
+      <p>Native <code>FORT</code> senders, recipients, and amounts are shielded at consensus. Enter any 64-character hex transaction hash to inspect its finalized block, quorum certificate status, fuel accounting, cryptographic nullifiers, note commitments, and public contract receipts directly from <code>rpc.testnet.fortitude.grexie.com</code>.</p>
+    </div>
+  </section>
+
+  <section class="section section-subtle">
+    <div class="container">
+      <div class="arch-card">
+        <div class="wit-header">
+          <h3>Transaction Lookup</h3>
+          <span class="badge-pending" id="tx-status-badge">READY</span>
+        </div>
+        <form id="tx-form" class="faucet-form" novalidate>
+          <label class="f-label" for="tx-input">Transaction Hash (64-character hex, optional 0x prefix)</label>
+          <input id="tx-input" class="f-input" type="text" placeholder="677f1807360594ff3a65bc88188a7bdf360d89c722c5074f194f2dec2f0e921a" maxlength="66" autocomplete="off" spellcheck="false" />
+          <div class="faucet-actions">
+            <button class="btn btn-primary" id="tx-submit" type="submit">Inspect transaction</button>
+            <a class="btn btn-secondary" href="/tx/677f1807360594ff3a65bc88188a7bdf360d89c722c5074f194f2dec2f0e921a">Sample: FRC-34 Deploy</a>
+            <a class="btn btn-secondary" href="/tx/25d3c1b4c521448e9ac3da7b3e3fe781b7768b4a91038cd6d43eccee2921c218">Sample: FRC-34 Shielded Transfer</a>
+          </div>
+        </form>
+        <p class="faucet-sub" id="tx-message">Paste a Chain 4314 transaction hash above or pick a live sample transaction.</p>
+      </div>
+
+      <div id="tx-details" class="arch-grid mt-24" hidden>
+        <div class="arch-card">
+          <div class="wit-header">
+            <h3>Execution &amp; Finality Summary</h3>
+            <span class="badge-ok" id="tx-exec-badge">—</span>
+          </div>
+          <ul class="crate-list" id="tx-summary-list"></ul>
+          <div class="card-meta" id="tx-raw-links"></div>
+        </div>
+
+        <div class="arch-card">
+          <div class="wit-header">
+            <h3>Shielded Pool &amp; Contract Metadata</h3>
+            <span class="wit-pill" id="tx-kind-pill">Shielded V9</span>
+          </div>
+          <p class="faucet-sub">Sender wallet, recipient wallet, and native FORT amounts stay private inside the KoalaBear FRI ZK-STARK proof and ML-KEM-768 encrypted notes.</p>
+          <ul class="crate-list" id="tx-crypto-list"></ul>
+        </div>
+      </div>
+
+      <div id="tx-events-card" class="arch-card mt-24" hidden>
+        <div class="wit-header">
+          <h3>Contract Receipt Events (<code>fort:rcpt:v3:</code>)</h3>
+          <span class="wit-pill" id="tx-events-count">0 events</span>
+        </div>
+        <ul class="crate-list" id="tx-events-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/logo.png" alt="Fortitude" width="22" height="22" />
+        <span><strong>Fortitude (FORT)</strong> · Chain 4314 Testnet Inspector · Pure Rust · MIT / Apache-2.0</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
+        <a href="/engineering/faucet/">Testnet Faucet</a>
+        <a href="/specs/">Spec Reader</a>
+        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/tx.js"></script>
+</body>
+</html>

@@ -205,6 +205,16 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 "text/html; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/architecture/index.html.gz")),
             )),
+            "/tx" | "/tx/" | "/tx/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/tx/index.html.gz")),
+            )),
+            p if is_tx_hash_route(p) => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/tx/index.html.gz")),
+            )),
+            "/tx.js" => Some(("application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/tx.js.gz")))),
             "/home.css" => Some(("text/css; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.css.gz")))),
             "/home.js" => Some(("application/javascript; charset=utf-8",
@@ -283,7 +293,9 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     | "/engineering/standards" | "/engineering/standards/" | "/engineering/standards/index.html"
                     | "/engineering/benchmarks" | "/engineering/benchmarks/" | "/engineering/benchmarks/index.html"
                     | "/engineering/architecture" | "/engineering/architecture/" | "/engineering/architecture/index.html"
+                    | "/tx" | "/tx/" | "/tx/index.html" | "/tx.js"
                     | "/home.css" | "/home.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
+                    p if is_tx_hash_route(p) => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
                 };
@@ -314,6 +326,18 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             ),
         }
     }
+}
+
+fn is_tx_hash_route(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix("/tx/") else {
+        return false;
+    };
+    let rest = rest.trim_end_matches('/');
+    let hex = rest
+        .strip_prefix("0x")
+        .or_else(|| rest.strip_prefix("0X"))
+        .unwrap_or(rest);
+    hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 fn send_response(
