@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fortitude — Send FORT privately</title>
-  <meta name="description" content="See what stays private when you send FORT. Try a payment on Fortitude’s test network with free test tokens.">
+  <title>Fortitude — Transact privately</title>
+  <meta name="description" content="Vote, invest, send payments, and use privacy-guarded smart contracts on a quantum-resistant network where your wallet, balances, and activity stay private by default.">
   <meta name="theme-color" content="#faf9ff">
   <meta property="og:site_name" content="Fortitude">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fortitude.grexie.com/">
-  <meta property="og:title" content="Fortitude — Send FORT privately">
-  <meta property="og:description" content="See what stays private when you send FORT. Shielded-only post-quantum Layer 1 built on KoalaBear ZK-STARKs, ML-DSA-65, and deterministic Solid WebAssembly contracts.">
+  <meta property="og:title" content="Fortitude — Transact privately">
+  <meta property="og:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts (tokens, NFTs, multi-asset batches, permits, vaults, and custom apps) with post-quantum security by default.">
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Fortitude — Send FORT. Keep it private. Shielded-only post-quantum Layer 1.">
+  <meta property="og:image:alt" content="Fortitude — Transact privately. Vote, invest, send payments, and use privacy-guarded smart contracts.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Fortitude — Send FORT privately">
-  <meta name="twitter:description" content="See what stays private when you send FORT. Shielded-only post-quantum Layer 1 built on KoalaBear ZK-STARKs, ML-DSA-65, and deterministic Solid WebAssembly contracts.">
+  <meta name="twitter:title" content="Fortitude — Transact privately">
+  <meta name="twitter:description" content="Vote, invest, send payments, and use privacy-guarded smart contracts (tokens, NFTs, multi-asset batches, permits, vaults, and custom apps) with post-quantum security by default.">
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg">
-  <meta name="twitter:image:alt" content="Fortitude — Send FORT. Keep it private. Shielded-only post-quantum Layer 1.">
+  <meta name="twitter:image:alt" content="Fortitude — Transact privately. Vote, invest, send payments, and use privacy-guarded smart contracts.">
   <link rel="canonical" href="https://fortitude.grexie.com/">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
@@ -41,7 +41,7 @@
   <header class="wrap mast">
     <a class="brand" href="/"><img width="38" height="38" alt="" src="/logo.png">Fortitude</a>
     <nav id="links" aria-label="Main">
-      <a href="#inside">Privacy</a><a href="#speed">Performance</a><a href="#future">Why post-quantum?</a><a href="#how">How it works</a><a href="#questions">FAQ</a>
+      <a href="#inside">Privacy</a><a href="#contracts">Private apps</a><a href="#speed">Performance</a><a href="#future">Post-quantum</a><a href="#how">How it works</a><a href="#questions">FAQ</a>
       <a href="/engineering/">Engineering <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </nav>
     <a class="pill black" href="https://honeypot.grexie.com/">Open wallet <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
@@ -51,8 +51,8 @@
     <section class="wrap hero">
       <div class="lead">
         <div class="badge"><i></i>Test network</div>
-        <h1>Send FORT.<br><span>Keep it private.</span></h1>
-        <p>Fortitude lets you send digital money called FORT. The amount you send and both wallet addresses stay private.</p>
+        <h1>Transact privately.<br><span>By default.</span></h1>
+        <p>Vote, invest, send payments, and use privacy-guarded smart contracts on a quantum-resistant network where your wallet, balances, and activity stay hidden.</p>
         <div class="actions">
           <a class="pill violet" href="https://honeypot.grexie.com/">Try the wallet <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
           <a class="pill white" href="/engineering/faucet/">Get test FORT <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -166,9 +166,9 @@
     </section>
     <section class="wrap privacy" id="inside" aria-labelledby="private-title">
       <div>
-        <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg> Payment privacy</div>
+        <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg> Built-in privacy</div>
         <h2 id="private-title">What can<br> others see?</h2>
-        <p>Imagine sending Alex 0.2 FORT. You can check the details in your wallet. Everyone else can see that a payment went through, but the amount and addresses are hidden.</p>
+        <p>Whether you’re sending a payment, casting a vote, investing in a vault, or moving private tokens and NFTs, you see the full details in your wallet. Everyone else sees only that a valid transaction settled—with addresses, balances, and amounts hidden.</p>
         <div class="switch" role="group" aria-label="Example payment view" hidden>
           <button data-view="wallet" aria-pressed="true">Your wallet</button>
           <button data-view="public" aria-pressed="false">Public view</button>
@@ -212,6 +212,54 @@
         </svg>
         <p class="sr" aria-live="polite" id="description">Your wallet shows that you sent Alex 0.2 FORT.</p>
       </div>
+    </section>
+    <section class="wrap contracts" id="contracts" aria-labelledby="contracts-title">
+      <div class="speed-head">
+        <div>
+          <div class="eyebrow">Privacy-guarded smart contracts</div>
+          <h2 id="contracts-title">Vote, invest, and pay.<br>Private by spec.</h2>
+        </div>
+        <p>Privacy on Fortitude goes far beyond sending FORT. Any smart contract built on our privacy-guarding standards—from private voting and investing vaults to shielded tokens, NFTs, and gasless permits—hides wallet addresses, balances, and state transitions from both the contract and the validation network.</p>
+      </div>
+      <div class="contracts-grid">
+        <article class="stat-card">
+          <span class="contract-tag">FRC-34</span>
+          <h3>Payments &amp; private tokens</h3>
+          <p>Send tokens and maintain per-wallet shielded balances or private maps without exposing sender, recipient, amounts, or storage keys.</p>
+          <a class="card-link" href="/specs/FRC-34.md">Read FRC-34 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article class="stat-card">
+          <span class="contract-tag">FRC-4634</span>
+          <h3>Private investing &amp; vaults</h3>
+          <p>Invest, deposit assets, accrue yield, and claim redemptions privately without exposing depositor addresses or portfolio balances.</p>
+          <a class="card-link" href="/specs/FRC-4634.md">Read FRC-4634 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article class="stat-card">
+          <span class="contract-tag">FIP-114</span>
+          <h3>Private voting &amp; custom apps</h3>
+          <p>Build confidential voting, governance, or custom privacy-guarded contracts in Forlica with built-in shielded maps and zero wallet addresses exposed on-chain.</p>
+          <a class="card-link" href="/specs/FIP-114.md">Read FIP-114 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article class="stat-card">
+          <span class="contract-tag">FRC-734</span>
+          <h3>Private NFTs &amp; credentials</h3>
+          <p>Mint and transfer unique digital assets, memberships, or credentials with unlinkable ownership and hidden token IDs on transfer.</p>
+          <a class="card-link" href="/specs/FRC-734.md">Read FRC-734 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article class="stat-card">
+          <span class="contract-tag">FRC-3455</span>
+          <h3>Private multi-asset batches</h3>
+          <p>Move multiple token classes atomically in a single proof while keeping asset classes, owners, and quantities private.</p>
+          <a class="card-link" href="/specs/FRC-3455.md">Read FRC-3455 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article class="stat-card">
+          <span class="contract-tag">FRC-2634</span>
+          <h3>Private gasless permits</h3>
+          <p>Authorize spending off-chain with owner-bound permits whose caps, spenders, and exact deadlines stay hidden when used.</p>
+          <a class="card-link" href="/specs/FRC-2634.md">Read FRC-2634 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+      </div>
+      <a class="learn" href="/engineering/standards/">Browse all private &amp; public standards <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </section>
     <section class="wrap speed" id="speed" aria-labelledby="speed-title">
       <div class="speed-head">
@@ -284,7 +332,7 @@
               <td><strong>250+ TPS</strong> <span class="sub">horizontal provers</span></td>
               <td><strong>~4.6 KB</strong> <span class="sub">full archive</span></td>
               <td><strong>~4.6 GB / day</strong> <span class="sub">(&lt; 5 GB target)</span></td>
-              <td><strong>Private by default · Post-quantum</strong></td>
+              <td><strong>Private payments, voting &amp; apps · Post-quantum</strong></td>
             </tr>
           </tbody>
         </table>
@@ -320,8 +368,8 @@
       </svg>
       <div>
         <div class="eyebrow">Post-quantum protection</div>
-        <h2 id="future-title">Why protect a payment years from now?</h2>
-        <p>Someone could save an encrypted payment record today and try to read it years later. A powerful enough quantum computer could break some common types of encryption.</p>
+        <h2 id="future-title">Why protect your transactions years from now?</h2>
+        <p>Someone could save an encrypted payment, vote, or investment record today and try to read it years later. A powerful enough quantum computer could break some common types of encryption.</p>
         <p>Fortitude uses encryption designed to withstand attacks from future quantum computers. That’s what “post-quantum” means. The full system still needs an independent security review.</p>
         <a class="learn" href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography">Read the NIST guide <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
       </div>
@@ -364,7 +412,7 @@
         <details><summary>Is this real money?</summary><p>Fortitude is still in testing. Test FORT is free and has no cash value. You can’t exchange it for future FORT.</p></details>
         <details><summary>How much test FORT can I get?</summary><p>Each verified GitHub account can claim 0.5 test FORT every 24 hours. The limit applies across all your wallets.</p></details>
         <details><summary>Why do I need GitHub?</summary><p>The faucet uses your account to limit repeat claims. You’ll post a one-time code in a public text file called a gist. Post only the code. The faucet can link your account to your request.</p></details>
-        <details><summary>Does everything stay private?</summary><p>For a FORT payment, the public can see the fee and when the payment went through. The amount and wallet addresses stay hidden. If you use an app or send another token, the app can make more details public, including amounts.</p></details>
+        <details><summary>Does everything stay private?</summary><p>Native FORT payments hide both wallet addresses and the amount by default. Apps built on Fortitude’s privacy-guarding contract standards—including private voting and custom shielded apps (FIP-114), investing vaults (FRC-4634), shielded tokens and maps (FRC-34), NFTs (FRC-734), multi-asset batches (FRC-3455), and gasless permits (FRC-2634)—also keep wallet addresses, balances, and amounts hidden on-chain. Only opt-in public contracts such as FRC-20 expose call details or amounts.</p></details>
         <details><summary>What can I share with a friend?</summary><p>To receive FORT, share your payment address directly with the sender. It starts with <code>forts2:</code> (checksummed) or <code>forts1:</code>. Keep your private keys and recovery details to yourself.</p></details>
       </div>
     </section>
