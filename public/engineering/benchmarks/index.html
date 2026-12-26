@@ -151,7 +151,7 @@
               <td>16–32 GB</td>
               <td>2–4 TB NVMe</td>
               <td>100 Mbps–1 Gbps</td>
-              <td>Verifies leaf/L2 proofs (V9) or compact outer batch seals (~2–3 ms/batch, V10), executes <code>fort-vm</code> contract calls, updates SMT state, and signs ML-DSA-65 finality votes. No proving required.</td>
+              <td>Verifies leaf/L2 proofs (V10) or compact outer batch seals (~2–3 ms/batch, <code>v0.8.0</code> / V12), executes <code>fort-vm</code> contract calls, updates SMT state, and signs ML-DSA-65 finality votes. No proving required.</td>
             </tr>
             <tr>
               <td><strong>Archive Node</strong></td>
@@ -159,7 +159,7 @@
               <td>32–64 GB</td>
               <td>4–24 TB NVMe</td>
               <td>1 Gbps</td>
-              <td>Retains full verifiable genesis-to-tip history (~4.58 GB per 1M dense payments in V10 batched simulation), erasure-coded <code>FIP-108</code> shards, and historical receipts.</td>
+              <td>Retains full verifiable genesis-to-tip history (~4.58 GB per 1M dense payments in <code>v0.8.0</code> / V12 batched simulation), erasure-coded <code>FIP-108</code> shards, and historical receipts.</td>
             </tr>
             <tr>
               <td><strong>Aggregation / Prover Worker</strong></td>
@@ -167,7 +167,7 @@
               <td>16–64 GB<br /><small>(~0.53–0.55 GiB/shard · ~8.3–8.5 GiB @ 16 shards · ~4.5 GiB monolithic)</small></td>
               <td>100 GB NVMe</td>
               <td>1–10 Gbps</td>
-              <td>Stateless horizontal shards verifying blinded ~54 KB wallet leaves and folding recursive batch seals (V10 Proof Network). Measured on AWS <code>us-east-1</code> at <strong>200.62–230.27 core-ms/tx</strong> on x86_64 AVX-512 and <strong>441.83 core-ms/tx</strong> on Graviton4 NEON (<code>537–563 MiB</code> peak RSS per L1-16 shard; <code>4.48–4.50 GiB</code> monolithic).</td>
+              <td>Stateless horizontal shards verifying blinded ~54 KB wallet leaves and folding recursive batch seals (<code>v0.8.0</code> / V12 Proof Network). Measured on AWS <code>us-east-1</code> at <strong>200.62–230.27 core-ms/tx</strong> on x86_64 AVX-512 and <strong>441.83 core-ms/tx</strong> on Graviton4 NEON (<code>537–563 MiB</code> peak RSS per L1-16 shard; <code>4.48–4.50 GiB</code> monolithic).</td>
             </tr>
             <tr>
               <td><strong>RPC Gateway</strong></td>
@@ -276,9 +276,9 @@
               <td>Shielded private pool · Classical curves</td>
             </tr>
             <tr>
-              <td><strong>Fortitude</strong> (v0.5.4 / V10 Target)</td>
+              <td><strong>Fortitude</strong> (v0.6.0 / V12 Target)</td>
               <td><strong>250+ TPS target</strong><br /><small>(horizontal provers)</small></td>
-              <td><strong>~4.58–4.99 KB</strong><br /><small>(batched V10 archive; ~54 KB leaf in V9)</small></td>
+              <td><strong>~4.58–4.99 KB</strong><br /><small>(batched V12 archive; ~54 KB leaf in V10)</small></td>
               <td><strong>~4.58–4.99 GB / day</strong><br /><small>(&lt; 5 GB/M target)</small></td>
               <td>Validator: 4–8 cores, 16–32 GB RAM, 2–4 TB NVMe · Provers scale separately (32–64+ vCPU / AVX-512 / GPU)</td>
               <td><strong>Shielded by default · Post-quantum</strong> (120–131b classical / 110–121b Grover-adjusted + 8b outer commit PoW / 70–75b Johnson FRI + ML-DSA/ML-KEM; external audit pending)</td>
@@ -286,7 +286,7 @@
           </tbody>
         </table>
       </div>
-      <p class="faucet-sub mt-16"><strong>Measurement &amp; Planning Caveats:</strong> Fortitude hardware rows are proposed design targets, not validated production minimums. The AWS table above reports direct single-host measurements on throwaway <code>us-east-1</code> instances (<code>c7a.4xlarge</code>, <code>c7i.4xlarge</code>, <code>c8g.4xlarge</code>) running current KoalaBear FRI security parameters (<code>120–131</code>-bit classical / <code>110–121</code>-bit Grover-adjusted conjectured + <code>8</code>-bit outer commit PoW / <code>70–75</code>-bit Johnson, portable RFC 8439 <code>ChaCha12Rng</code>). Canonical artifact sizes and cross-architecture verified IDs are: <code>53,213–53,982 B</code> wallet leaves (<code>koala_leaf_verifier_id</code> <code>c24a1dc5…</code>), <code>162,940 B</code> <code>N = 1,024</code> outer BLAKE3 seal (<code>212 B</code> descriptor, <code>koala_batch1024_seal_verifier_id</code> <code>52064301…</code>, bit-identical across AMD AVX-512, Intel AVX-512, and AWS Graviton4 NEON), <code>143,073 B</code> <code>N = 2</code> compact seal (<code>210 B</code> descriptor, <code>koala_compact2_seal_verifier_id</code> <code>e0f9382a…</code>), and <code>1,922,845 B</code> L1+L2 browser prover <code>fort_zk.wasm</code> (SHA-256 <code>6f0ee89c…</code>). Live Chain <code>4314</code> Protocol V9 blocks currently verify individual leaf proofs plus <code>FIP-114</code> L2 proofs pending Protocol V10 Proof Network <code>batch_seal</code> activation. Multi-host WAN consensus, sustained end-to-end replay under load, and an independent external cryptographic/PQ audit remain required before mainnet <code>v1.0.0</code>.</p>
+      <p class="faucet-sub mt-16"><strong>Measurement &amp; Planning Caveats:</strong> Fortitude hardware rows are proposed design targets, not validated production minimums. The AWS table above reports direct single-host measurements on throwaway <code>us-east-1</code> instances (<code>c7a.4xlarge</code>, <code>c7i.4xlarge</code>, <code>c8g.4xlarge</code>) running current KoalaBear FRI security parameters (<code>120–131</code>-bit classical / <code>110–121</code>-bit Grover-adjusted conjectured + <code>8</code>-bit outer commit PoW / <code>70–75</code>-bit Johnson, portable RFC 8439 <code>ChaCha12Rng</code>). Canonical artifact sizes and cross-architecture verified IDs are: <code>53,213–53,982 B</code> wallet leaves (<code>koala_leaf_verifier_id</code> <code>c24a1dc5…</code>), <code>162,940 B</code> <code>N = 1,024</code> outer BLAKE3 seal (<code>212 B</code> descriptor, <code>koala_batch1024_seal_verifier_id</code> <code>52064301…</code>, bit-identical across AMD AVX-512, Intel AVX-512, and AWS Graviton4 NEON), <code>143,073 B</code> <code>N = 2</code> compact seal (<code>210 B</code> descriptor, <code>koala_compact2_seal_verifier_id</code> <code>e0f9382a…</code>), and <code>1,922,845 B</code> L1+L2 browser prover <code>fort_zk.wasm</code> (SHA-256 <code>6f0ee89c…</code>). Live Chain <code>4314</code> Protocol V10 blocks currently verify individual leaf proofs plus <code>FIP-114</code> L2 proofs pending <code>v0.8.0</code> / Protocol V12 Proof Network <code>batch_seal</code> activation. Multi-host WAN consensus, sustained end-to-end replay under load, and the <code>v0.9.0</code> independent external cryptographic/PQ audit &amp; remediations phase remain required before mainnet <code>v1.0.0</code>.</p>
     </div>
   </section>
 
