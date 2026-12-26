@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.6.0 Testnet — Engineering Overview</title>
-  <meta name="description" content="Work in Progress (v0.6.0 Testnet · Chain 4314 · Shielded-Only V10 Multi-Operator BFT · ML-KEM-768 P2P · FIP-114 Level 2): Fortitude (FORT) engineering documentation covering privacy architecture, interactive lab, testnet faucet, FIP/FRC standards, AWS WAN &amp; prover benchmarks, and Rust workspace crates." />
+  <title>Fortitude (FORT) v0.7.0 Testnet — Engineering Overview</title>
+  <meta name="description" content="Work in Progress (v0.7.0 Testnet · Chain 4314 · Protocol V11 · Shielded-Only Multi-Operator BFT · FIP-115 Custody · FIP-104 Supply Root · Multi-Arch Docker RPC): Fortitude (FORT) engineering documentation covering privacy architecture, independent RPC Docker deployment, testnet faucet, FIP/FRC standards, sustained-QPS &amp; AWS prover benchmarks, and Rust workspace crates." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -31,7 +31,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Work in Progress · v0.6.0 Testnet (Chain 4314 · Shielded-Only V10 Multi-Operator BFT · ML-KEM-768 P2P)</strong> — Live Chain 4314 runs Protocol V10 multi-operator BFT (4 multi-AZ validators, strict 3-of-4 quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <strong>ML-KEM-768 + ML-DSA-65 TCP mesh</strong> with <strong>FIP-113</strong> chunked snapshots, <strong>FIP-114 Level 2</strong> shielded contracts, and <strong>Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs</strong> (independent external PQ &amp; BFT audits required before mainnet). Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
+      <span><strong>Work in Progress · v0.7.0 Testnet (Chain 4314 · Protocol V11 · Multi-Operator BFT · FIP-115 Custody · FIP-104 Supply Root)</strong> — Live Chain 4314 runs Protocol V11 multi-operator BFT (4 multi-AZ validators, strict 3-of-4 quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <strong>ML-KEM-768 + ML-DSA-65 TCP mesh</strong> with <strong>FIP-115</strong> general shielded custody, <strong>FIP-104</strong> certified <code>/supply</code>, <strong>FIP-100</strong> fixed resource fees, <strong>FIP-103</strong> paymasters, <strong>FIP-113</strong> chunked snapshots, and <strong>FIP-114 Level 2</strong> shielded contracts. Official multi-arch Docker image: <code>ghcr.io/grexie/fortitude:v0.7.0</code>. Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.6.0</span>
+        <span class="wip-pill">v0.7.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a class="active" href="/engineering/">Overview</a>
@@ -76,7 +76,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.6.0 Testnet · Chain 4314 · Protocol V10 Multi-Operator BFT · ML-KEM-768 P2P · FIP-113 Snapshots · FIP-114 Level 2</span>
+        <span>v0.7.0 Testnet · Chain 4314 · Protocol V11 BFT · FIP-115 Custody · FIP-104 Certified Supply · Multi-Arch Docker RPC</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -88,17 +88,18 @@
 
       <div class="hero-actions reveal">
         <a class="btn btn-primary" href="https://honeypot.grexie.com" target="_blank" rel="noopener">Launch Honeypot Wallet</a>
+        <a class="btn btn-secondary" href="#docker-rpc">Run RPC Node (Docker)</a>
         <a class="btn btn-secondary" href="/engineering/faucet/">Get Testnet FORT &amp; FRC-20</a>
-        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.6.0)</a>
-        <a class="btn btn-secondary" href="/specs/FRC-34.md" target="_blank" rel="noopener">FRC-34 Shielded Standard</a>
+        <a class="btn btn-secondary" href="/FORTITUDE.md" target="_blank" rel="noopener">Spec (v0.7.0)</a>
+        <a class="btn btn-secondary" href="/specs/FIP-115.md" target="_blank" rel="noopener">FIP-115 Custody</a>
         <a class="btn btn-secondary" href="/specs/FIXTURES.json" target="_blank" rel="noopener">Golden Fixtures</a>
       </div>
 
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.6.0 — shielded-only KoalaBear ZK-STARK wallet, L2 prover &amp; BFT validator</span>
-          <span class="chrome-tag">v0.6.0 · chain 4314 · V10</span>
+          <span class="win-title">fort v0.7.0 — shielded-only KoalaBear ZK-STARK wallet, L2 prover &amp; multi-arch BFT/RPC node</span>
+          <span class="chrome-tag">v0.7.0 · chain 4314 · V11</span>
         </div>
         <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
 <span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
@@ -197,6 +198,71 @@
           </div>
           <span class="hub-card-cta">Open Spec Reader →</span>
         </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Official Docker Image & Independent RPC Node Quickstart -->
+  <section id="docker-rpc" class="section section-dark">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow eyebrow-gold">Official Multi-Arch Container · linux/amd64 &amp; linux/arm64</div>
+        <h2>Run an independent Fortitude RPC node.</h2>
+        <p>The official multi-arch <strong><code>ghcr.io/grexie/fortitude:v0.7.0</code></strong> (and <code>:latest</code>) container supports both <strong>Standard (pruned)</strong> and <strong>Archive (full Block-1 history)</strong> RPC modes out of the box on <code>linux/amd64</code> and <code>linux/arm64</code>. Bootstrap configs and Compose profiles live in <a href="https://github.com/grexie/fortitude/tree/main/deploy/docker" target="_blank" rel="noopener"><code>deploy/docker/</code></a> (<a href="https://github.com/grexie/fortitude/blob/main/docs/OPERATORS.md" target="_blank" rel="noopener"><code>docs/OPERATORS.md</code></a>).</p>
+      </div>
+
+      <div class="grid-3 mb-28">
+        <article class="dark-feature reveal">
+          <div class="df-badge">Public Registry</div>
+          <h3>Multi-Arch Official Image</h3>
+          <ul>
+            <li><strong>Image:</strong> <code>ghcr.io/grexie/fortitude:v0.7.0</code> (also <code>:0.7.0</code>, <code>:latest</code>)</li>
+            <li><strong>Architectures:</strong> <code>linux/amd64</code> and <code>linux/arm64</code> (~52 MB slim Debian runtime, non-root UID <code>65532</code>)</li>
+            <li><strong>Zero external CLI bloat:</strong> Pure-Rust HTTPS SigV4 + ML-KEM-768 P2P + Prometheus <code>/metrics</code> built in</li>
+          </ul>
+        </article>
+        <article class="dark-feature reveal">
+          <div class="df-badge">Mode 1 · Standard RPC</div>
+          <h3>Pruned Fast-Sync Replica</h3>
+          <ul>
+            <li><strong>Flags:</strong> <code>--role rpc --stateless --serve-history false</code></li>
+            <li><strong>Retention:</strong> Rolling 128-block ring (~2 MiB) + latest SQLite state; fast <code>FIP-113</code> <code>FORTSS01</code> chunked snapshot sync</li>
+            <li><strong>Best for:</strong> Horizontally scaled multi-tenant JSON-RPC/WS read replicas (measured <strong>27,249–42,681 QPS</strong> on 8-core M2; see <a href="/engineering/benchmarks/#rpc-qps">RPC benchmarks</a>)</li>
+          </ul>
+        </article>
+        <article class="dark-feature reveal">
+          <div class="df-badge">Mode 2 · Archive RPC</div>
+          <h3>Full Block-1 History &amp; FORTAR01</h3>
+          <ul>
+            <li><strong>Flags:</strong> <code>--role rpc --serve-history true --sync-bind 0.0.0.0:9090</code></li>
+            <li><strong>Retention:</strong> Full historical blocks, receipts, finality certificates, and note commitments from Block 1 + read-only <code>FORTAR01</code> serving</li>
+            <li><strong>Cold restore:</strong> Public Requester-Pays S3 archive <code>s3://fortitude-testnet-v0-1-2-archive/testnet-v0.6.0</code> (<code>eu-west-2</code>)</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="hero-terminal reveal" aria-label="Independent RPC Node Docker Quickstart">
+        <div class="win-chrome">
+          <div class="traffic"><span></span><span></span><span></span></div>
+          <span class="win-title">deploy/docker/docker-compose.rpc.yml — Chain 4314 (Protocol V11) Standard &amp; Archive RPC</span>
+          <span class="chrome-tag">linux/amd64 · linux/arm64</span>
+        </div>
+        <pre><span class="tok-dim"># 1. Pull the official public multi-arch image</span>
+<span class="tok-cmd">docker pull</span> <span class="tok-arg">ghcr.io/grexie/fortitude:v0.7.0</span>
+
+<span class="tok-dim"># 2. Configure Chain 4314 bootstrap (pinned 4-validator BFT roster + S3 Requester-Pays archive)</span>
+<span class="tok-cmd">cp</span> <span class="tok-arg">deploy/docker/rpc.env.example deploy/docker/rpc.env</span>
+<span class="tok-dim"># FORT_CHAIN_ID=4314 · FORT_CONSENSUS=bft · FORT_MIN_QUORUM=3</span>
+<span class="tok-dim"># FORT_TRUSTED_VALIDATORS=fort1gx2t...,fort12h3t...,fort1h3ws...,fort13s4q...</span>
+<span class="tok-dim"># FORT_ARCHIVE_S3_BUCKET=fortitude-testnet-v0-1-2-archive · FORT_ARCHIVE_S3_PREFIX=testnet-v0.6.0</span>
+
+<span class="tok-dim"># 3a. Launch Standard (pruned) RPC node on :8545 (or --profile archive for full Block-1 history + :9090 FORTAR01)</span>
+<span class="tok-cmd">docker compose</span> <span class="tok-arg">-f deploy/docker/docker-compose.rpc.yml --profile standard up -d</span>
+<span class="tok-cmd">docker compose</span> <span class="tok-arg">-f deploy/docker/docker-compose.rpc.yml --profile archive up -d</span>
+
+<span class="tok-dim"># 4. Verify live status &amp; certified FIP-104 supply</span>
+<span class="tok-cmd">curl -s</span> <span class="tok-arg">http://127.0.0.1:8545/status</span>
+<span class="tok-cmd">curl -s</span> <span class="tok-arg">http://127.0.0.1:8545/supply</span></pre>
       </div>
     </div>
   </section>
