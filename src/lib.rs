@@ -185,6 +185,26 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 "text/html; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/index.html.gz")),
             )),
+            "/engineering/privacy" | "/engineering/privacy/" | "/engineering/privacy/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/privacy/index.html.gz")),
+            )),
+            "/engineering/faucet" | "/engineering/faucet/" | "/engineering/faucet/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/faucet/index.html.gz")),
+            )),
+            "/engineering/standards" | "/engineering/standards/" | "/engineering/standards/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/standards/index.html.gz")),
+            )),
+            "/engineering/benchmarks" | "/engineering/benchmarks/" | "/engineering/benchmarks/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/benchmarks/index.html.gz")),
+            )),
+            "/engineering/architecture" | "/engineering/architecture/" | "/engineering/architecture/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/architecture/index.html.gz")),
+            )),
             "/home.css" => Some(("text/css; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.css.gz")))),
             "/home.js" => Some(("application/javascript; charset=utf-8",
@@ -256,7 +276,13 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 let cc = match path {
                     // Shared caches may ignore Vary on .md paths.
                     _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
-                    "/" | "/index.html" | "/engineering" | "/engineering/" | "/engineering/index.html"
+                    "/" | "/index.html"
+                    | "/engineering" | "/engineering/" | "/engineering/index.html"
+                    | "/engineering/privacy" | "/engineering/privacy/" | "/engineering/privacy/index.html"
+                    | "/engineering/faucet" | "/engineering/faucet/" | "/engineering/faucet/index.html"
+                    | "/engineering/standards" | "/engineering/standards/" | "/engineering/standards/index.html"
+                    | "/engineering/benchmarks" | "/engineering/benchmarks/" | "/engineering/benchmarks/index.html"
+                    | "/engineering/architecture" | "/engineering/architecture/" | "/engineering/architecture/index.html"
                     | "/home.css" | "/home.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",

@@ -17,8 +17,12 @@ async function fetchText(url) {
 }
 
 (async () => {
-  const [html, brief, cat, fip102, fip106, fip107, fixturesText, statusText] = await Promise.all([
+  const [engOverview, engFaucet, engStandards, engBenchmarks, engArch, brief, cat, fip102, fip106, fip107, fixturesText, statusText] = await Promise.all([
     fetchText(`${SITE}/engineering/`),
+    fetchText(`${SITE}/engineering/faucet/`),
+    fetchText(`${SITE}/engineering/standards/`),
+    fetchText(`${SITE}/engineering/benchmarks/`),
+    fetchText(`${SITE}/engineering/architecture/`),
     fetchText(`${SITE}/FORTITUDE.md`),
     fetchText(`${SITE}/specs/README.md`),
     fetchText(`${SITE}/specs/FIP-102.md`),
@@ -31,20 +35,21 @@ async function fetchText(url) {
   const home = await fetchText(SITE + "/");
   assert(home.includes('href="/engineering/"') && home.includes('src="/home.js"'));
   assert(home.includes("Test FORT has no cash value."));
-  assert(html.includes("Grexie’s proposed private sale") && html.includes("0.00000005 FORT per payment"));
-  const m = html.match(/src="\/(app\.([a-f0-9]+)\.js)"/);
-  assert(m, "live index.html missing content-hashed app script");
+  assert(engStandards.includes("Grexie’s proposed private sale") && engStandards.includes("0.00000005 FORT per payment"));
+  assert(engBenchmarks.includes("1,922,845 B"));
+  const m = engOverview.match(/src="\/(app\.([a-f0-9]+)\.js)"/);
+  assert(m, "live engineering/index.html missing content-hashed app script");
   const appJs = await fetchText(`${SITE}/${m[1]}`);
   const appHash = crypto.createHash("sha256").update(appJs).digest("hex");
   assert(appHash.startsWith(m[2]), `live script hash mismatch: ${appHash} vs ${m[2]}`);
   assert(appJs.includes("status.certificates_count"), "live app script must render dynamic certificates_count");
 
-  assert(html.includes(`<title>Fortitude (FORT) ${ver} Testnet —`), "live title version mismatch");
-  assert(!html.includes("full historical 2-of-3 finality certificates"), "live overbroad cert claim present");
-  assert(html.includes("ArchiveRegistry.for") && html.includes("StorageSealAir"), "live A05 updated claims missing");
+  assert(engOverview.includes(`<title>Fortitude (FORT) ${ver} Testnet —`), "live title version mismatch");
+  assert(!engArch.includes("full historical 2-of-3 finality certificates"), "live overbroad cert claim present");
+  assert(engArch.includes("ArchiveRegistry.for") && engArch.includes("StorageSealAir"), "live A05 updated claims missing");
   assert(brief.includes(`**Release:** \`${ver}\``), "live FORTITUDE.md release mismatch");
   assert(cat.includes(`## Core Protocol Standards (FIPs — Active on \`${ver}\` / Protocol V${release.protocol_version})`), "live catalog heading mismatch");
-  assert(fip102.includes(`\`${ver}\` (live)`), "live FIP-102 mismatch");
+  assert(fip102.includes(`\`${ver}\` (live on Chain \`4314\`)`), "live FIP-102 mismatch");
 
   const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
   assert.equal(fip106Hash, "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21", "live FIP-106 hash drifted!");
@@ -59,7 +64,7 @@ async function fetchText(url) {
   assert.equal(info.github_account_cooldown_seconds, 86400);
   assert.equal(info.fort_drip_amount, "500000000000000000");
   assert.equal(info.frc20_drip_amount, "10000000000000000000");
-  assert(html.includes("0.5 FORT and 10 tFRC20"));
+  assert(engFaucet.includes("0.5 FORT and 10 tFRC20"));
   const status = JSON.parse(statusText);
   assert.equal(status.chain_id, release.chain_id, "live /status chain_id mismatch");
   assert.equal(status.protocol_version, release.protocol_version, "live /status protocol_version mismatch");

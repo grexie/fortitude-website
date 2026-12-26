@@ -35,17 +35,30 @@ function controls() {
   const window = element();
   const reduce = Object.assign(element(), {matches:true});
   vm.runInNewContext(source("home.js"), {document, location, window, matchMedia: () => reduce});
-  assert.equal(location.target, "/engineering/#faucet");
+  assert.equal(location.target, "/engineering/faucet/#faucet");
   for (const hash of ["#future","#inside","#how","#questions","#faucet?address=foo","#//example.com"]) {
     location.hash = hash;
     location.target = null;
     window.hashchange();
     assert.equal(location.target, null);
   }
-  for (const [,id] of source("engineering/index.html").matchAll(/\bid="([^"]+)"/g)) {
+  for (const [id, expected] of [
+    ["top", "/engineering/#top"],
+    ["principles", "/engineering/#principles"],
+    ["privacy", "/engineering/privacy/#privacy"],
+    ["lab", "/engineering/privacy/#lab"],
+    ["crypto", "/engineering/privacy/#crypto"],
+    ["faucet", "/engineering/faucet/#faucet"],
+    ["standards", "/engineering/standards/#standards"],
+    ["pipeline", "/engineering/benchmarks/#pipeline"],
+    ["hardware", "/engineering/benchmarks/#hardware"],
+    ["hardening", "/engineering/architecture/#hardening"],
+    ["architecture", "/engineering/architecture/#architecture"],
+    ["roadmap", "/engineering/architecture/#roadmap"],
+  ]) {
     location.hash = "#" + id;
     window.hashchange();
-    assert.equal(location.target, "/engineering/#" + id);
+    assert.equal(location.target, expected);
   }
   const playing = () => document.documentElement.classList.contains("playing");
   assert(!playing());
@@ -68,6 +81,11 @@ function controls() {
   for (const route of ["/","/index.html"]) await check(route, "index.html", "text/html");
   for (const route of ["/engineering","/engineering/","/engineering/index.html"])
     await check(route, "engineering/index.html", "text/html");
+  for (const slug of ["privacy", "faucet", "standards", "benchmarks", "architecture"]) {
+    for (const route of [`/engineering/${slug}`, `/engineering/${slug}/`, `/engineering/${slug}/index.html`]) {
+      await check(route, `engineering/${slug}/index.html`, "text/html");
+    }
+  }
   await check("/home.js","home.js","application/javascript");
   await check("/home.css","home.css","text/css");
   const home = source("index.html");
@@ -75,12 +93,12 @@ function controls() {
   assert.match(home, /Test FORT has no cash value/);
   assert.match(home, /quantum computer/i);
   assert.match(home, /independent security review/);
-  assert.match(home, /href="\/engineering\/#faucet"/);
+  assert.match(home, /href="\/engineering\/faucet\/"/);
   const ids = [...home.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [,id] of home.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) assert(ids.includes(id),id);
   for (const amount of ["0.00000005", "0.0000001", "0.00000025", "0.000000000001"]) {
-    assert(source("engineering/index.html").includes(amount));
+    assert(source("engineering/standards/index.html").includes(amount));
     assert(source("specs/FIP-100.md").includes(amount));
   }
   controls();

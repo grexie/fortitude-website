@@ -8,6 +8,11 @@ use std::path::Path;
 const GZ_ASSETS: &[&str] = &[
     "index.html",
     "engineering/index.html",
+    "engineering/privacy/index.html",
+    "engineering/faucet/index.html",
+    "engineering/standards/index.html",
+    "engineering/benchmarks/index.html",
+    "engineering/architecture/index.html",
     "home.css",
     "home.js",
     "styles.css",
@@ -36,7 +41,11 @@ fn main() {
     let out_dir = env::var("OUT_DIR").unwrap();
     let gz_root = Path::new(&out_dir).join("gz");
     let raw_root = Path::new(&out_dir).join("raw");
-    fs::create_dir_all(gz_root.join("engineering")).unwrap();
+    fs::create_dir_all(gz_root.join("engineering/privacy")).unwrap();
+    fs::create_dir_all(gz_root.join("engineering/faucet")).unwrap();
+    fs::create_dir_all(gz_root.join("engineering/standards")).unwrap();
+    fs::create_dir_all(gz_root.join("engineering/benchmarks")).unwrap();
+    fs::create_dir_all(gz_root.join("engineering/architecture")).unwrap();
     fs::create_dir_all(gz_root.join("wit")).unwrap();
     fs::create_dir_all(gz_root.join("specs")).unwrap();
     fs::create_dir_all(gz_root.join("tokens")).unwrap();

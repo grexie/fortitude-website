@@ -1,4 +1,37 @@
 (() => {
+  // Forward legacy single-page /engineering/#section bookmarks to their dedicated subpage.
+  const LEGACY_ENG_ROUTES = {
+    privacy: "/engineering/privacy/#privacy",
+    lab: "/engineering/privacy/#lab",
+    "panel-unlinkable": "/engineering/privacy/#lab",
+    "panel-anon-call": "/engineering/privacy/#lab",
+    "panel-int-gate": "/engineering/privacy/#lab",
+    crypto: "/engineering/privacy/#crypto",
+    faucet: "/engineering/faucet/#faucet",
+    "faucet-net-status": "/engineering/faucet/#faucet",
+    "faucet-asset": "/engineering/faucet/#faucet",
+    "faucet-target": "/engineering/faucet/#faucet",
+    "faucet-output": "/engineering/faucet/#faucet",
+    standards: "/engineering/standards/#standards",
+    pipeline: "/engineering/benchmarks/#pipeline",
+    hardware: "/engineering/benchmarks/#hardware",
+    benchmarks: "/engineering/benchmarks/#hardware",
+    hardening: "/engineering/architecture/#hardening",
+    architecture: "/engineering/architecture/#architecture",
+    roadmap: "/engineering/architecture/#roadmap",
+  };
+  if (
+    typeof location !== "undefined" &&
+    (location.pathname === "/engineering" ||
+      location.pathname === "/engineering/" ||
+      location.pathname === "/engineering/index.html") &&
+    location.hash &&
+    Object.prototype.hasOwnProperty.call(LEGACY_ENG_ROUTES, location.hash.slice(1))
+  ) {
+    location.replace(LEGACY_ENG_ROUTES[location.hash.slice(1)]);
+    return;
+  }
+
   function randHex(bytes) {
     const arr = new Uint8Array(bytes);
     crypto.getRandomValues(arr);
@@ -58,22 +91,31 @@
 
     const a = mkTx();
     const b = mkTx();
-    document.getElementById("tx-a-onchain").textContent = JSON.stringify(a, null, 2);
-    document.getElementById("tx-b-onchain").textContent = JSON.stringify(b, null, 2);
-    document.getElementById("unlink-invariants").textContent =
+    const txA = document.getElementById("tx-a-onchain");
+    const txB = document.getElementById("tx-b-onchain");
+    const inv = document.getElementById("unlink-invariants");
+    if (!txA || !txB || !inv) return;
+    txA.textContent = JSON.stringify(a, null, 2);
+    txB.textContent = JSON.stringify(b, null, 2);
+    inv.textContent =
       "✓ Zero shared identifiers · Identical 144B ciphertext & 2-output shape · encrypted_notes_hash bound against relayer malleability · Distinct ML-KEM-768 encapsulations";
   }
-  document.getElementById("btn-sim-transfers")?.addEventListener("click", renderTransfers);
-  renderTransfers();
+  if (document.getElementById("tx-a-onchain")) {
+    document.getElementById("btn-sim-transfers")?.addEventListener("click", renderTransfers);
+    renderTransfers();
+  }
 
   // Tab 2: Anonymous Contract Call Inspector
   const staticScopedTag = "0x" + randHex(32);
   function renderAnonCall(mode) {
+    const walletEl = document.getElementById("anon-wallet-view");
+    const contractEl = document.getElementById("anon-contract-view");
+    if (!walletEl || !contractEl) return;
     const isEphemeral = mode === "ephemeral";
-    document.getElementById("btn-mode-ephemeral").classList.toggle("active-toggle", isEphemeral);
-    document.getElementById("btn-mode-scoped").classList.toggle("active-toggle", !isEphemeral);
+    document.getElementById("btn-mode-ephemeral")?.classList.toggle("active-toggle", isEphemeral);
+    document.getElementById("btn-mode-scoped")?.classList.toggle("active-toggle", !isEphemeral);
 
-    document.getElementById("anon-wallet-view").textContent = JSON.stringify(
+    walletEl.textContent = JSON.stringify(
       {
         persistent_display_id: "fort1q8x9k4v2m... (private, never sent)",
         spend_key: "<32-byte local secret, zeroized on drop>",
@@ -87,7 +129,7 @@
       2
     );
 
-    document.getElementById("anon-contract-view").textContent = JSON.stringify(
+    contractEl.textContent = JSON.stringify(
       {
         "block-height()": 10482,
         "block-timestamp()": 1766102400300,
@@ -102,9 +144,11 @@
       2
     );
   }
-  document.getElementById("btn-mode-ephemeral")?.addEventListener("click", () => renderAnonCall("ephemeral"));
-  document.getElementById("btn-mode-scoped")?.addEventListener("click", () => renderAnonCall("scoped"));
-  renderAnonCall("ephemeral");
+  if (document.getElementById("anon-wallet-view")) {
+    document.getElementById("btn-mode-ephemeral")?.addEventListener("click", () => renderAnonCall("ephemeral"));
+    document.getElementById("btn-mode-scoped")?.addEventListener("click", () => renderAnonCall("scoped"));
+    renderAnonCall("ephemeral");
+  }
 
   // Tab 3: Integer-Only Validation Gate
   const wasmSamples = {
@@ -119,7 +163,7 @@
     i64.add))`,
       detail: `solid_core::validate_chain_wasm(...) -> Ok(())
 
-✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8 binary .solid/.wasm cap)
+✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8/V9 binary .solid/.wasm cap)
 ✓ Memory bounds: 1..64 pages (4 MiB <= 16 MiB)
 ✓ Operator allow-list: strict integer-only (i32/i64), zero floats
 ✓ Proposals: threads=false, simd=false, relaxed_simd=false, gc=false
@@ -161,21 +205,27 @@
   };
 
   function renderWasmSample(key) {
+    const labelEl = document.getElementById("wasm-sample-label");
+    const codeEl = document.getElementById("wasm-sample-code");
+    const detailEl = document.getElementById("wasm-verdict-detail");
+    const badge = document.getElementById("wasm-verdict-badge");
+    if (!labelEl || !codeEl || !detailEl || !badge) return;
     const s = wasmSamples[key];
     ["good", "float", "unbounded"].forEach((k) => {
       document.getElementById(`btn-wasm-${k}`)?.classList.toggle("active-toggle", k === key);
     });
-    document.getElementById("wasm-sample-label").textContent = s.label;
-    document.getElementById("wasm-sample-code").textContent = s.code;
-    document.getElementById("wasm-verdict-detail").textContent = s.detail;
-    const badge = document.getElementById("wasm-verdict-badge");
+    labelEl.textContent = s.label;
+    codeEl.textContent = s.code;
+    detailEl.textContent = s.detail;
     badge.textContent = s.ok ? "ACCEPTED" : "REJECTED";
     badge.className = s.ok ? "badge-ok" : "badge-reject";
   }
-  document.getElementById("btn-wasm-good")?.addEventListener("click", () => renderWasmSample("good"));
-  document.getElementById("btn-wasm-float")?.addEventListener("click", () => renderWasmSample("float"));
-  document.getElementById("btn-wasm-unbounded")?.addEventListener("click", () => renderWasmSample("unbounded"));
-  renderWasmSample("good");
+  if (document.getElementById("wasm-sample-code")) {
+    document.getElementById("btn-wasm-good")?.addEventListener("click", () => renderWasmSample("good"));
+    document.getElementById("btn-wasm-float")?.addEventListener("click", () => renderWasmSample("float"));
+    document.getElementById("btn-wasm-unbounded")?.addEventListener("click", () => renderWasmSample("unbounded"));
+    renderWasmSample("good");
+  }
 
   // WIT Viewer (loads live canonical /wit/*.wit files synced from grexie/fort)
   const witFiles = {
@@ -219,19 +269,21 @@
         }
       });
   }
-  document.querySelectorAll(".wit-pill").forEach((p) => {
-    p.addEventListener("click", () => showWit(p.dataset.wit));
-  });
-  showWit("contract");
+  if (document.getElementById("wit-code")) {
+    document.querySelectorAll(".wit-pill").forEach((p) => {
+      p.addEventListener("click", () => showWit(p.dataset.wit));
+    });
+    showWit("contract");
 
-  document.getElementById("btn-copy-wit")?.addEventListener("click", async (e) => {
-    const text = document.getElementById("wit-code").textContent;
-    try {
-      await navigator.clipboard.writeText(text);
-      e.target.textContent = "Copied";
-      setTimeout(() => (e.target.textContent = "Copy"), 1500);
-    } catch {}
-  });
+    document.getElementById("btn-copy-wit")?.addEventListener("click", async (e) => {
+      const text = document.getElementById("wit-code").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        e.target.textContent = "Copied";
+        setTimeout(() => (e.target.textContent = "Copy"), 1500);
+      } catch {}
+    });
+  }
 
   // Live Testnet Faucet & Network Identity Verification (rpc.testnet.fortitude.grexie.com, Chain 4314 V8 KoalaBear Shielded-Only)
   const TESTNET_RPC = "https://rpc.testnet.fortitude.grexie.com";
@@ -318,6 +370,11 @@
   const gistField = document.getElementById("faucet-gist");
   const step = document.getElementById("faucet-verify");
   const code = document.getElementById("faucet-code");
+  const resetBtn = document.getElementById("faucet-reset");
+  const copyBtn = document.getElementById("faucet-copy");
+  if (!faucetStatusEl || !faucetOutEl || !faucetBtnEl || !assetField || !targetField || !gistField || !step || !code || !resetBtn || !copyBtn) {
+    return;
+  }
   let pending;
   function clearCode() {
     pending = undefined;
@@ -328,8 +385,8 @@
     targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts2:… / forts1:… shielded payment address" : "64-character tag32";
   }
   for (const el of [assetField, targetField]) el.addEventListener("input", clearCode);
-  document.getElementById("faucet-reset").addEventListener("click", clearCode);
-  document.getElementById("faucet-copy").addEventListener("click", async () => {
+  resetBtn.addEventListener("click", clearCode);
+  copyBtn.addEventListener("click", async () => {
     if (!pending) return;
     try {
       await navigator.clipboard.writeText(code.textContent);

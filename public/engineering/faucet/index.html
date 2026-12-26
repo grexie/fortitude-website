@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fortitude (FORT) v0.5.4 Testnet — Testnet Faucet &amp; Live Contracts</title>
+  <meta name="description" content="Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub Gist verification on Fortitude v0.5.4 Testnet (Chain 4314 · Protocol V9) and inspect live FRC-20 and FIP-114 Level 2 private FRC deployments." />
+  <meta name="theme-color" content="#07070c" />
+  <link rel="canonical" href="https://fortitude.grexie.com/engineering/faucet/" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:site_name" content="Fortitude" />
+  <meta property="og:title" content="Fortitude (FORT) v0.5.4 — Testnet Faucet &amp; Live Chain 4314 Contracts" />
+  <meta property="og:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude Testnet Chain 4314 (Protocol V9) and inspect live tFRC20 and FRC-34/734/3455/2634/4634 contracts." />
+  <meta property="og:url" content="https://fortitude.grexie.com/engineering/faucet/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Fortitude v0.5.4 — Testnet Chain 4314 faucet and live contract deployments" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.5.4 — Testnet Faucet &amp; Live Chain 4314 Contracts" />
+  <meta name="twitter:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude Testnet Chain 4314 (Protocol V9) and inspect live tFRC20 and FRC-34/734/3455/2634/4634 contracts." />
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
+  <meta name="twitter:image:alt" content="Fortitude v0.5.4 — Testnet Chain 4314 faucet and live contract deployments" />
+  <link rel="stylesheet" href="/styles.8d003ee44de8.css" />
+</head>
+<body>
+  <div class="wip-ribbon" role="status" aria-live="polite">
+    <div class="container wip-ribbon-inner">
+      <span class="wip-dot" aria-hidden="true"></span>
+      <span><strong>Work in Progress · v0.5.4 Testnet (Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 Level 2)</strong> — Disposable test balances only; testnet assets have no cash value and never migrate to mainnet Chain 4134.</span>
+    </div>
+  </div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/" aria-label="Fortitude home">
+        <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
+        <span>Fortitude</span>
+        <span class="wip-pill">v0.5.4</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/engineering/">Overview</a>
+        <a href="/engineering/privacy/">Privacy &amp; Lab</a>
+        <a class="active" href="/engineering/faucet/">Faucet</a>
+        <a href="/engineering/standards/">Standards</a>
+        <a href="/engineering/benchmarks/">Benchmarks</a>
+        <a href="/engineering/architecture/">Architecture</a>
+        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
+        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="eng-subnav" aria-label="Engineering sections">
+    <div class="eng-subnav-inner">
+      <a class="eng-tab" href="/engineering/">Overview</a>
+      <a class="eng-tab" href="/engineering/privacy/">Privacy &amp; Interactive Lab</a>
+      <a class="eng-tab active" href="/engineering/faucet/">Testnet Faucet</a>
+      <a class="eng-tab" href="/engineering/standards/">FIP &amp; FRC Standards</a>
+      <a class="eng-tab" href="/engineering/benchmarks/">Scale &amp; Hardware Benchmarks</a>
+      <a class="eng-tab" href="/engineering/architecture/">Crates, WIT &amp; Roadmap</a>
+    </div>
+  </nav>
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="page-breadcrumb">
+        <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Testnet Faucet</span>
+      </div>
+      <div class="eyebrow">Fortitude v0.5.4 Testnet (Chain 4314) · Testnet Faucet &amp; Live Deployments</div>
+      <h1>Get shielded FORT or testnet FRC-20.</h1>
+      <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V9 KoalaBear + Poseidon2 shielded-only) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code> — <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors) from <code>rpc.testnet.fortitude.grexie.com</code>, or launch the self-custodial wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
+    </div>
+  </section>
+
+  <section id="faucet" class="section section-subtle">
+    <div class="container">
+      <div class="arch-grid">
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Testnet Faucet &amp; Network Identity</h3>
+            <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
+          </div>
+          <p class="faucet-sub"><strong>Chain 4314 Protocol V9 (v0.5.4):</strong> Upgraded in-place from Protocol V8 at height <code>10</code> via 2/3 validator signaling (preserving blocks <code>1..=9</code> and genesis <code>79c5bed5…</code> on S3 prefix <code>testnet-v0.5.1</code>), activating <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits, <code>shielded mapping</code> Poseidon2 trees, and five live zero-address-exposure private FRC contracts.</p>
+          <div class="faucet-form">
+            <label class="f-label" for="faucet-asset">Testnet asset · V9 · Native FORT is shielded only</label>
+            <select id="faucet-asset" class="f-input">
+              <option value="FRC20">FRC-20 Test Token — tFRC20 (10 tFRC20 · Pseudonymous 64-char hex tag32)</option>
+              <option value="FORT_SHIELDED">Shielded Native FORT (0.5 FORT · forts2:… / forts1:…)</option>
+            </select>
+
+            <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
+            <label class="f-label" for="faucet-target">Recipient from <a href="https://honeypot.grexie.com/" rel="noopener noreferrer" target="_blank">Honeypot Wallet</a></label>
+            <input id="faucet-target" class="f-input" type="text" placeholder="64-character tag32" maxlength="1634" autocomplete="off" spellcheck="false" />
+            <p><strong>Every 24 hours, each verified GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. You’ll publish a one-time code in a public GitHub gist. Keep your address and keys private. The faucet can associate your account with this request.</p>
+            <div id="faucet-verify" hidden>
+              <strong>Verify your GitHub account</strong>
+              <p>Create a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">public Gist</a> with one file. Leave the filename blank or enter <code>fortitude.txt</code>. Paste only the code into the file, save it, then copy the Gist URL here.</p>
+              <code id="faucet-code"></code>
+              <div class="faucet-actions">
+                <button class="btn btn-secondary" type="button" id="faucet-copy">Copy code</button>
+                <button class="btn btn-secondary" type="button" id="faucet-reset">Start over</button>
+              </div>
+              <label class="f-label" for="faucet-gist">Public gist URL</label>
+              <input class="f-input" id="faucet-gist" type="url" placeholder="https://gist.github.com/username/…" maxlength="110" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="faucet-actions">
+              <button class="btn btn-primary" id="btn-faucet-drip" disabled type="button">Get verification code</button>
+            </div>
+            <pre class="faucet-output" aria-live="polite" id="faucet-output">Enter your testnet recipient to begin.</pre>
+          </div>
+        </div>
+
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3 class="icon-heading"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />Live tFRC20 Contract</h3>
+            <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
+          </div>
+          <p class="faucet-sub">The live Chain 4314 faucet contract is deployed at <code>fort1fa6hrevkgns0cdpfhy9jq8saw66wve3mhyncqlwcfler39r38rjsmv87q0</code> (<code>examples/fir1-token</code>, <code>18,960 B</code>, SHA3-256 <code>35c710215f6f55bf…</code>, ABI-identical to <code>examples/forlica/FRC20.for</code>). Supports <code>uint256</code> (18 decimals), pseudonymous <code>tag32</code> balances (visible token calldata), SVG <code>iconUrl()</code>, <strong>FRC-165</strong> ID <code>0xb03c3088</code>, and <strong>FIP-4</strong> selectors.</p>
+          <ul class="crate-list">
+            <li><code>0x07ba2a17 name() · 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
+            <li><code>0x5d1fb5f9 decimals() · 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
+            <li><code>0x1f1881f8 totalSupply() · 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>uint256</code> supply &amp; public <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
+            <li><code>0x3b1f033a transfer(tag32,uint256)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
+            <li><code>0x6572bdbb approve · 0x9078e1e9 allowance · 0xbfaf925b transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over pseudonymous 32-byte tags.</span></li>
+            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0xb03c3088</code>).</span></li>
+          </ul>
+          <div class="card-meta">
+            Forlica Compiler: <a href="/specs/FORLICA.md" target="_blank" rel="noopener" class="meta-link">forc (.for → .wasm/.solid)</a> ·
+            SDK: <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener" class="meta-link">libfortitude</a> (MIT)
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Chain 4314 Private FRC Deployments & Prover Provenance -->
+      <div class="arch-grid mt-24">
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Live FIP-114 Level 2 Contracts (Chain 4314 · V9)</h3>
+            <a class="wit-pill" href="/specs/FIXTURES.json" target="_blank" rel="noopener">FIXTURES.json</a>
+          </div>
+          <p class="faucet-sub">All five zero-address-exposure private standards are deployed live on Chain <code>4314</code> using <code>--storage slots</code> (emitting <code>fort:rcpt:v3:</code> events) with zero <code>caller-tag</code> imports.</p>
+          <ul class="crate-list">
+            <li><a href="/specs/FRC-34.md" target="_blank" rel="noopener"><code>FRC-34 · 0x8aca7b37</code></a><span><code>fort1rdysmcncms7pgru4uj7xtnl9hy4gs7h82p4va2z3kgldysmdc8zsa7ctfu</code> (Shielded-Map Fungible Token + private KV)</span></li>
+            <li><a href="/specs/FRC-734.md" target="_blank" rel="noopener"><code>FRC-734 · 0x08239655</code></a><span><code>fort13cnh02mcd66xasda64ukutr2m7r2dmvn2km4v4xzs5dj5ve9cduqnh32x0</code> (Shielded-Map NFT)</span></li>
+            <li><a href="/specs/FRC-3455.md" target="_blank" rel="noopener"><code>FRC-3455 · 0x3460c4e6</code></a><span><code>fort1gnds353ac5gc4v52yzjawge37a5dedaez9xg6f6ua0yxp3kc3hrq3pny5n</code> (Atomic Multi-Class Batch Integer Standard)</span></li>
+            <li><a href="/specs/FRC-2634.md" target="_blank" rel="noopener"><code>FRC-2634 · 0xccd20671</code></a><span><code>fort1ytdfzzy4u9m6lftsvlzf2xfmwjcpu8v995q84dz6f6xezsn0tr0qkfsger</code> (Deadline-Hiding Gasless Permit)</span></li>
+            <li><a href="/specs/FRC-4634.md" target="_blank" rel="noopener"><code>FRC-4634 · 0x9d48c77a</code></a><span><code>fort13act576hug2c3fluhc0y55jce2qszeqyuncd20dsyjmznfs6ef2ssdyefw</code> (Shielded Tokenized Vault)</span></li>
+          </ul>
+        </div>
+
+        <div class="arch-card reveal">
+          <div class="wit-header">
+            <h3>Client Prover &amp; Endpoint Provenance</h3>
+            <a class="wit-pill" href="https://github.com/grexie/fortitude/releases" target="_blank" rel="noopener">Releases</a>
+          </div>
+          <p class="faucet-sub">Every browser and CLI prover artifact is SHA-256 pinned in <code>specs/FIXTURES.json</code> and <code>libfortitude</code>.</p>
+          <ul class="crate-list">
+            <li><code>Public Testnet RPC</code><span><code>https://rpc.testnet.fortitude.grexie.com</code> (JSON-RPC 2.0, REST, WebSocket subscriptions, 40 RPS public / 500 RPS API key)</span></li>
+            <li><code>Genesis Hash (Chain 4314)</code><span><code>79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd</code></span></li>
+            <li><code>fort_zk.wasm (L1 + L2 Wasm Prover)</code><span><code>1,922,845 B</code> · SHA-256 <code>6f0ee89cf20bda1eeee5a9a0f363d67cedede4f4eeb02cf80f32fd39a9c24a51</code></span></li>
+            <li><code>KoalaBear Leaf Verifier ID</code><span><code>c24a1dc53c90171b53a7dfda5cb673c5db23f89e286c4f493924f17b5beafae9</code></span></li>
+            <li><code>FIP-114 L2 Verifier &amp; Fuel</code><span><code>SHA3-256("fort:fip114:l2:verifier:v1:" || FTL2DS01)</code> · <code>65,000 + 15,000 * weight + 500/KiB</code></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="page-pager" aria-label="Page navigation">
+    <div class="container page-pager-inner">
+      <a class="pager-link" href="/engineering/privacy/">
+        <span class="pager-label">Previous</span>
+        <span class="pager-title">← Privacy, PQ Crypto &amp; Lab</span>
+      </a>
+      <a class="pager-link next" href="/engineering/standards/">
+        <span class="pager-label">Next section</span>
+        <span class="pager-title">FIP &amp; FRC Standards Catalog →</span>
+      </a>
+    </div>
+  </nav>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/logo.png" alt="Fortitude" width="22" height="22" />
+        <span><strong>Fortitude (FORT)</strong> · v0.5.4 Testnet (Chain 4314 · Shielded-Only V9 KoalaBear · FIP-114 L2) WIP · Pure Rust · MIT / Apache-2.0</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
+        <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener">libfortitude</a>
+        <a href="/FIR1.md" target="_blank" rel="noopener">FIR1.md</a>
+        <a href="/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>
+        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.265fa1a29ab8.js"></script>
+</body>
+</html>

@@ -87,7 +87,15 @@ function assertSocialMeta(html, label) {
   for (const [accept,type] of [[browser,"text/html"], ["text/html;q=0,*/*","text/markdown"],["text/markdown, text/html;q=0.5","text/markdown"]]) {
     await check("/specs/FRC-20.md",accept,type,"HEAD");
   }
-  for (const page of ["/", "/engineering/"]) {
+  for (const page of [
+    "/",
+    "/engineering/",
+    "/engineering/privacy/",
+    "/engineering/faucet/",
+    "/engineering/standards/",
+    "/engineering/benchmarks/",
+    "/engineering/architecture/",
+  ]) {
     const res = await fetch(origin + page, {headers: {accept: "*/*", "user-agent": "Twitterbot/1.0"}});
     assert.equal(res.status, 200, page);
     assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8", page);
