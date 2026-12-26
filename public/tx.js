@@ -122,13 +122,13 @@
       }
 
       const isFinalized = txState === "finalized";
-      badge.textContent = isFinalized ? "FINALIZED · CHAIN 4314" : txState.toUpperCase();
+      badge.textContent = isFinalized ? "FINALIZED (CHAIN 4314)" : txState.toUpperCase();
       badge.className = isFinalized ? "badge-ok" : "badge-pending";
       message.textContent = `Showing live Chain 4314 Testnet record for ${hash}.`;
 
       if (receipt) {
         const ok = Boolean(receipt.success);
-        execBadge.textContent = `${ok ? "SUCCESS" : "REVERTED"} · ${receipt.status || ""}`.trim();
+        execBadge.textContent = `${ok ? "SUCCESS" : "REVERTED"}${receipt.status ? `: ${receipt.status}` : ""}`.trim();
         execBadge.className = ok ? "badge-ok" : "badge-reject";
       } else {
         execBadge.textContent = txState.toUpperCase();
@@ -161,7 +161,7 @@
       txLink.rel = "noopener noreferrer";
       txLink.className = "meta-link";
       txLink.textContent = "Raw /tx JSON";
-      const sep = document.createTextNode(" · ");
+      const sep = document.createTextNode(", ");
       const rcptLink = document.createElement("a");
       rcptLink.href = `${RPC}/receipt/${hash}`;
       rcptLink.target = "_blank";

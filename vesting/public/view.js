@@ -40,8 +40,8 @@ const rows = funds.map((fund,i) => {
     if (!session || busy || !head || pending) return;
     reviewed = {index:i,paid:head.rows[i].released,session};
     text('dialogTitle',fund.name);
-    text('detail','Available at block '+head.height+' · '+amount(head.rows[i].due,true)+' FORT. Compare the code '+session.code+' in Honeypot before approving.');
-    text('destination','Chain 4134 · release() · Zero attached FORT · Gas limit 2,000,000 · '+fund.to+' → '+fund.recipient);
+    text('detail','Available at block '+head.height+': '+amount(head.rows[i].due,true)+' FORT. Compare the code '+session.code+' in Honeypot before approving.');
+    text('destination','Chain 4134, release(), zero attached FORT, gas limit 2,000,000, '+fund.to+' -> '+fund.recipient);
     dialog.showModal();
   };
   return {button,values};
@@ -58,15 +58,15 @@ function draw() {
   slider.setAttribute('aria-valuetext',when);
   text('percent',Number((10+90*fraction).toFixed(2))+'%');
   text('display',head?'TOTAL VESTED':'SCHEDULE PREVIEW');
-  text('explain',head ? 'Block '+head.height+' · '+new Date(head.time).toUTCString() :
-    ms === 0n ? '10% available at genesis' : when+' · projected vesting');
+  text('explain',head ? 'Block '+head.height+' ('+new Date(head.time).toUTCString()+')' :
+    ms === 0n ? '10% available at genesis' : when+' (projected vesting)');
   let total = 0n;
   rows.forEach(({button,values},i)=>{
     const cap = funds[i].cap, cumulative = vested(cap,ms), live = head?.rows[i];
     total += cumulative;
     values[1].name.textContent = live?'Available':'Vested';
     [cap,live?.due ?? cumulative,live?.released].forEach((n,j)=>{
-      values[j].value.textContent = n === undefined?'—':amount(n);
+      values[j].value.textContent = n === undefined?'-':amount(n);
       values[j].value.title = n === undefined?'Awaiting verified data':amount(n,true)+' FORT';
     });
     const dustBlocked = !!live && live.due < MIN_RELEASE_DUST && (live.released + live.due) < cap;
@@ -86,20 +86,20 @@ async function checkReceipt() {
   const {hash,index,paid} = pending;
   let tx;
   try { tx = await receipt(hash); } catch {
-    announce('Submitted · '+hash+' · Receipt unconfirmed. Check again before another withdrawal.');
+    announce('Submitted ('+hash+'). Receipt unconfirmed; check again before another withdrawal.');
     return;
   }
   if (tx.failed) {
     pending = null;
-    announce('The contract call failed · '+hash);
+    announce('The contract call failed ('+hash+')');
     return;
   }
   if (!head || head.height < tx.height || head.rows[index].released < paid+tx.released) {
-    announce('Waiting for matching treasury state · '+hash);
+    announce('Waiting for matching treasury state ('+hash+')');
     return;
   }
   pending = null;
-  announce('Receipt at block '+tx.height+' · '+amount(tx.released,true)+' FORT released · '+hash);
+  announce('Receipt at block '+tx.height+': '+amount(tx.released,true)+' FORT released ('+hash+')');
 }
 async function run(action) {
   if (busy) return;
@@ -108,14 +108,14 @@ async function run(action) {
   try { await action(); }
   catch {
     head = null;
-    announce(pending?'Awaiting verification · '+pending.hash:'Could not verify the public network or wallet. Check Honeypot activity before retrying.');
+    announce(pending?'Awaiting verification ('+pending.hash+')':'Could not verify the public network or wallet. Check Honeypot activity before retrying.');
   } finally { busy = false; draw(); }
 }
 async function refresh() {
   if (!NETWORK) { slider.value=0; return; }
   head = await snapshot();
   if (pending) await checkReceipt();
-  else announce(session ? 'Honeypot connected · Compare '+session.code+' in both windows.' :
+  else announce(session ? 'Honeypot connected. Compare '+session.code+' in both windows.' :
     'Connect Honeypot to request a withdrawal. Available amounts are shown in FORT.');
 }
 byId('refresh').onclick = () => run(refresh);
@@ -154,7 +154,7 @@ byId('sign').onclick = () => {
     announce('Review the contract call in Honeypot. Compare '+session.code+' before confirming.');
     const hash = await session.release(index);
     pending = {hash,index,paid};
-    announce('Submitted · '+hash+' · Waiting for a finalized receipt.');
+    announce('Submitted ('+hash+'). Waiting for a finalized receipt.');
     await refresh();
   });
 };

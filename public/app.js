@@ -98,7 +98,7 @@
     txA.textContent = JSON.stringify(a, null, 2);
     txB.textContent = JSON.stringify(b, null, 2);
     inv.textContent =
-      "✓ Zero shared identifiers · Identical 144B ciphertext & 2-output shape · encrypted_notes_hash bound against relayer malleability · Distinct ML-KEM-768 encapsulations";
+      "✓ Zero shared identifiers; identical 144B ciphertext & 2-output shape; encrypted_notes_hash bound against relayer malleability; distinct ML-KEM-768 encapsulations";
   }
   if (document.getElementById("tx-a-onchain")) {
     document.getElementById("btn-sim-transfers")?.addEventListener("click", renderTransfers);
@@ -137,7 +137,7 @@
         "attached-value-commitment()": "0x" + randHex(32),
         "disclosed-value-le()": null,
         "gas-remaining()": 1941280,
-        "emit-shielded-output(...)": "host-sealed · FIPS 203 deterministic · balance-checked",
+        "emit-shielded-output(...)": "host-sealed, FIPS 203 deterministic, balance-checked",
         "real_user_address": "<UNAVAILABLE BY DESIGN>",
       },
       null,
@@ -351,9 +351,9 @@
         throw new Error("The writer has not confirmed the daily limits. Try again later.");
       }
       const certLabel = Number.isInteger(status.certificates_count)
-        ? ` · ${status.certificates_count} certs`
+        ? `, ${status.certificates_count} certs`
         : "";
-      faucetStatusEl.textContent = `LIVE · Chain ${status.chain_id} · V${status.protocol_version} Shielded · #${status.finalized_height}${certLabel}`;
+      faucetStatusEl.textContent = `LIVE (Chain ${status.chain_id}, V${status.protocol_version} Shielded, #${status.finalized_height}${certLabel})`;
       faucetStatusEl.className = "badge-ok";
       if (faucetBtnEl) faucetBtnEl.disabled = false;
     } catch (err) {
