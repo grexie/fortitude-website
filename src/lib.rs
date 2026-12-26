@@ -163,7 +163,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/favicon.png" => Some(("image/png", FAVICON_PNG)),
             "/favicon.ico" => Some(("image/x-icon", FAVICON_ICO)),
             "/apple-touch-icon.png" => Some(("image/png", APPLE_TOUCH_ICON_PNG)),
-            "/og-image.jpg" => Some(("image/jpeg", OG_IMAGE_JPG)),
+            "/og-image.jpg" | "/og-image-v054.jpg" => Some(("image/jpeg", OG_IMAGE_JPG)),
             _ => None,
         };
         if let Some((ct, bytes)) = raw_asset {
