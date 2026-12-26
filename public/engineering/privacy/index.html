@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.7.0 Testnet | Privacy, PQ Crypto &amp; Lab</title>
-  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.7.0 (Chain 4314, Protocol V11 BFT): KoalaBear + Poseidon2-16 FRI ZK-STARKs, ML-KEM-768 stealth notes and P2P mesh, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
+  <title>Fortitude (FORT) v0.7.1 Testnet | Privacy, PQ Crypto &amp; Lab</title>
+  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.7.1 (Chain 4314, Protocol V12 BFT): KoalaBear + Poseidon2-16 FRI ZK-STARKs, ML-KEM-768 stealth notes and P2P mesh, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/privacy/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.7.0 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
+  <meta property="og:title" content="Fortitude (FORT) v0.7.1 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
   <meta property="og:description" content="Explore Fortitude's depth-20 KoalaBear Poseidon2 shielded pool, ML-KEM-768 stealth notes &amp; P2P mesh, NIST post-quantum primitives, and interactive client-side Privacy &amp; Determinism Lab." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/privacy/" />
   <meta property="og:type" content="website" />
@@ -19,19 +19,19 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.7.0 post-quantum privacy architecture and interactive lab" />
+  <meta property="og:image:alt" content="Fortitude v0.7.1 post-quantum privacy architecture and interactive lab" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.7.0 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.7.1 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
   <meta name="twitter:description" content="Depth-20 KoalaBear Poseidon2 shielded pool, ML-KEM-768 stealth notes &amp; P2P mesh, NIST FIPS 202–205 primitives, and interactive client-side Privacy &amp; Determinism Lab." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image-v060.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.7.0 post-quantum privacy architecture and interactive lab" />
-  <link rel="stylesheet" href="/styles.8c50b5e61766.css" />
+  <meta name="twitter:image:alt" content="Fortitude v0.7.1 post-quantum privacy architecture and interactive lab" />
+  <link rel="stylesheet" href="/styles.56536a062619.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>v0.7.0 Testnet (Chain 4314, Protocol V11):</strong> Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs and NIST post-quantum primitives (independent external PQ audit required before mainnet).</span>
+      <span><strong>v0.7.1 Testnet (Chain 4314, Protocol V12):</strong> Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs and NIST post-quantum primitives (independent external PQ audit required before mainnet).</span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.7.0</span>
+        <span class="wip-pill">v0.7.1</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="/">Home</a>
@@ -88,7 +88,7 @@
           <div>
             <div class="bento-tag">Shielded Note Pool (Depth-20 Poseidon2 KoalaBear Tree)</div>
             <h3>Private balances &amp; real FRI ZK-STARK spends.</h3>
-            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests) inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Plonky3 KoalaBear FRI ZK-STARK</strong> (<code>~54 KB</code> / <code>53,213–53,982 B</code> blinded leaf proof, <code>122</code>-bit classical / <code>113</code>-bit Grover-adjusted conjectured, <code>70</code>-bit proven Johnson bound, portable RFC 8439 <code>ChaCha12Rng</code>, zero trusted setup; independent PQ soundness audit pending). Live Chain <code>4314</code> V9 blocks verify individual leaf proofs plus <code>FIP-114</code> Level 2 contract proofs (<code>FTL2PF01</code>); 4-level recursive BLAKE3 outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>130</code>-bit classical / <code>120</code>-bit Grover-adjusted + <code>8</code>-bit commit PoW / <code>75</code>-bit Johnson, verified in <code>1.87–2.81 ms</code> on AWS AVX-512 / Graviton4) are implemented/benchmarked in <code>fort-zk</code> and verified via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus activation decoupled to Protocol <strong>V10</strong>.</p>
+            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests) inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Plonky3 KoalaBear FRI ZK-STARK</strong> (<code>~54 KB</code> / <code>53,213–53,982 B</code> blinded leaf proof, <code>122</code>-bit classical / <code>113</code>-bit Grover-adjusted conjectured, <code>70</code>-bit proven Johnson bound, portable RFC 8439 <code>ChaCha12Rng</code>, zero trusted setup; independent PQ soundness audit pending). Live Chain <code>4314</code> Protocol V12 blocks verify individual leaf proofs plus <code>FIP-114</code> Level 2 contract proofs (<code>FTL2PF01</code>); 4-level recursive BLAKE3 outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>130</code>-bit classical / <code>120</code>-bit Grover-adjusted + <code>8</code>-bit commit PoW / <code>75</code>-bit Johnson, verified in <code>1.87–2.81 ms</code> on AWS AVX-512 / Graviton4) are implemented/benchmarked in <code>fort-zk</code> and verified via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus activation targeted at Protocol <strong>V13</strong>.</p>
           </div>
           <div class="pill-list">
             <span class="pill">note_root</span>
@@ -128,7 +128,7 @@
           <div>
             <div class="bento-tag">Zero Sender Correlation &amp; Witness Separation</div>
             <h3>Zero-knowledge STARK transaction binding.</h3>
-            <p>Protocol V8–V11 shielded transactions carry no static sender field, no public account nonce, and no public ML-DSA transaction witness. Every body field (including <code>encrypted_notes_hash</code>, <code>fee</code>, <code>gas_limit</code>, <code>access_list_hash</code>, <code>caller_tag</code>, and <code>genesis_hash</code>) is bound directly into the KoalaBear FRI STARK public-input transcript.</p>
+            <p>Protocol V8–V12 shielded transactions carry no static sender field, no public account nonce, and no public ML-DSA transaction witness. Every body field (including <code>encrypted_notes_hash</code>, <code>fee</code>, <code>gas_limit</code>, <code>access_list_hash</code>, <code>caller_tag</code>, and <code>genesis_hash</code>) is bound directly into the KoalaBear FRI STARK public-input transcript.</p>
           </div>
           <div class="pill-list">
             <span class="pill">Zero Malleability</span>
@@ -153,7 +153,7 @@
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
           <span class="win-title">Fortitude Inspector (Client-Side Simulation)</span>
-          <span class="chrome-tag">v0.7.0 Lab</span>
+          <span class="chrome-tag">v0.7.1 Lab</span>
         </div>
 
         <div class="wb-tabs" role="tablist">
@@ -321,7 +321,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.7.0 Testnet (Chain 4314, Protocol V11 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong>, v0.7.1 Testnet (Chain 4314, Protocol V12 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>

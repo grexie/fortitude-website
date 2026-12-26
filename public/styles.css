@@ -68,6 +68,30 @@ code {
   overflow-wrap: anywhere;
 }
 
+/* Site-theme default links (zero specificity via :where() so buttons, nav, cards, breadcrumbs stay untouched) */
+:where(a) {
+  color: var(--brand-purple-deep);
+  text-decoration: underline;
+  text-decoration-color: rgba(107, 33, 232, 0.35);
+  text-underline-offset: 0.2em;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+:where(a:hover) {
+  color: var(--brand-purple);
+  text-decoration-color: currentColor;
+}
+
+:where(.section-dark, .page-hero-dark) :where(a) {
+  color: var(--brand-purple-bright);
+  text-decoration-color: rgba(180, 122, 255, 0.45);
+}
+
+:where(.section-dark, .page-hero-dark) :where(a:hover) {
+  color: var(--brand-gold-soft);
+  text-decoration-color: currentColor;
+}
+
 /* Scroll-Reveal Motion */
 .reveal {
   opacity: 0;
