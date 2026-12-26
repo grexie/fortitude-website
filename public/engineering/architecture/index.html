@@ -3,35 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.7.5 Testnet | Crates, WIT &amp; Roadmap</title>
-  <meta name="description" content="Pure-Rust workspace crates, live WIT contract world viewer (including FIP-115 custody &amp; clone-contract), security hardening posture, and staged roadmap (v0.7.5 Protocol V12 live on Chain 4314) to Fortitude v1.0.0 Mainnet (Chain 4134)." />
+  <title>Fortitude (FORT) v0.7.6 Testnet | Crates, WIT &amp; Roadmap</title>
+  <meta name="description" content="Pure-Rust workspace crates, live WIT contract world viewer (including FIP-115 custody &amp; clone-contract), security hardening posture, and staged roadmap (v0.7.6 Protocol V12 live on Chain 4314) to Fortitude v1.0.0 Mainnet (Chain 4134)." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/architecture/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.7.5 | Workspace Crates, WIT Interfaces &amp; Roadmap" />
-  <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces (including FIP-115 custody &amp; clone-contract), v0.7.5 Protocol V12 BFT hardening posture, and staged path to Chain 4134 mainnet." />
+  <meta property="og:title" content="Fortitude (FORT) v0.7.6 | Workspace Crates, WIT Interfaces &amp; Roadmap" />
+  <meta property="og:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces (including FIP-115 custody &amp; clone-contract), v0.7.6 Protocol V12 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/architecture/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.7.5 pure-Rust workspace crates, WIT interfaces, and roadmap" />
+  <meta property="og:image:alt" content="Fortitude v0.7.6 pure-Rust workspace crates, WIT interfaces, and roadmap" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.7.5 | Workspace Crates, WIT Interfaces &amp; Roadmap" />
-  <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.7.5 Protocol V12 BFT hardening posture, and staged path to Chain 4134 mainnet." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.7.6 | Workspace Crates, WIT Interfaces &amp; Roadmap" />
+  <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.7.6 Protocol V12 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.7.5 pure-Rust workspace crates, WIT interfaces, and roadmap" />
+  <meta name="twitter:image:alt" content="Fortitude v0.7.6 pure-Rust workspace crates, WIT interfaces, and roadmap" />
   <link rel="stylesheet" href="/styles.5747b7705180.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>v0.7.5 Testnet (Chain 4314, Protocol V12):</strong> Pre-mainnet open-source pure-Rust workspace; official multi-arch image <code>ghcr.io/grexie/fortitude:v0.7.5</code>. Independent external PQ, ZK, and BFT audits remain required before Chain 4134 mainnet.</span>
+      <span><strong>v0.7.6 Testnet (Chain 4314, Protocol V12):</strong> Pre-mainnet open-source pure-Rust workspace; official multi-arch image <code>ghcr.io/grexie/fortitude:v0.7.6</code>. Independent external PQ, ZK, and BFT audits remain required before Chain 4134 mainnet.</span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.7.5</span>
+        <span class="wip-pill">v0.7.6</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="/">Home</a>
@@ -77,9 +77,9 @@
   <section id="hardening" class="section section-dark section-hardening">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">v0.7.5 Protocol V12: Creator-Only Init, Contract Cloning, FIP-115 Custody &amp; Multi-Operator BFT (Chain 4314)</div>
+        <div class="eyebrow eyebrow-gold">v0.7.6 Protocol V12: Creator-Only Init, Contract Cloning, FIP-115 Custody &amp; Multi-Operator BFT (Chain 4314)</div>
         <h2>Hardened end-to-end.<br />Protocol V12 live on Chain 4314.</h2>
-        <p>Release <strong>v0.7.5</strong> upgrades live Chain <code>4314</code> in place with zero chain reset from Protocol V11 to <strong>Protocol V12</strong> (4 multi-AZ ARM64 validators across <code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1), adding reserved creator-only <code>0x00000000</code> <code>init</code> enforcement, <code>FORTCLN1</code> / <code>clone-contract</code> / <code>init-cloned</code> contract code-copying, <code>FIP-115</code> custody/bucket RPCs, reverting attached-value preflight DoS hardening, live shielded proposer tips, reconciled V11/V12 fee RPCs, and <strong><code>FIP-115</code></strong> general shielded contract custody, <strong><code>FIP-104</code></strong> <code>BlockHeader.supply_root</code> &amp; certified <code>/supply</code>, <strong><code>FIP-100</code></strong> deterministic fixed resource fees, <strong><code>FIP-103</code></strong> shielded fee sponsorship, <strong><code>FIP-101</code></strong> KoalaBear <code>forts2:</code> genesis treasury pins, <strong><code>FIP-114</code></strong> L2 64-root ring-buffer + epoch rollover, and official multi-arch Docker RPC/validator images (<a href="/engineering/#docker-rpc"><code>ghcr.io/grexie/fortitude:v0.7.5</code></a>). Decentralised service settlement (<a href="/specs/FRC-134.md"><code>FRC-134</code></a>) is cleanly decoupled to an application-layer standard atop <code>FIP-115</code> with zero L1 consensus changes. Block-level Proof Network <code>batch_seal</code> activation remains targeted at Protocol <strong>V13</strong>.</p>
+        <p>Release <strong>v0.7.6</strong> upgrades live Chain <code>4314</code> in place with zero chain reset from Protocol V11 to <strong>Protocol V12</strong> (4 multi-AZ ARM64 validators across <code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1), adding reserved creator-only <code>0x00000000</code> <code>init</code> enforcement, <code>FORTCLN1</code> / <code>clone-contract</code> / <code>init-cloned</code> contract code-copying, <code>FIP-115</code> custody/bucket RPCs, reverting attached-value preflight DoS hardening, live shielded proposer tips, reconciled V11/V12 fee RPCs, and <strong><code>FIP-115</code></strong> general shielded contract custody, <strong><code>FIP-104</code></strong> <code>BlockHeader.supply_root</code> &amp; certified <code>/supply</code>, <strong><code>FIP-100</code></strong> deterministic fixed resource fees, <strong><code>FIP-103</code></strong> shielded fee sponsorship, <strong><code>FIP-101</code></strong> KoalaBear <code>forts2:</code> genesis treasury pins, <strong><code>FIP-114</code></strong> L2 64-root ring-buffer + epoch rollover, and official multi-arch Docker RPC/validator images (<a href="/engineering/#docker-rpc"><code>ghcr.io/grexie/fortitude:v0.7.6</code></a>). Decentralised service settlement (<a href="/specs/FRC-134.md"><code>FRC-134</code></a>) is cleanly decoupled to an application-layer standard atop <code>FIP-115</code> with zero L1 consensus changes. Block-level Proof Network <code>batch_seal</code> activation remains targeted at Protocol <strong>V13</strong>.</p>
         <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
         <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, and committee handover remain inactive.</p>
       </div>
@@ -130,7 +130,7 @@
 
       <div class="arch-grid">
         <div class="arch-card reveal">
-          <h3>Workspace Crates (v0.7.5)</h3>
+          <h3>Workspace Crates (v0.7.6)</h3>
           <ul class="crate-list">
             <li><code>crates/fort-zk</code><span>Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARK AIR, <code>Fip114L2Air</code>, 4-level recursive BLAKE3 outer seals, <code>wasm32</code> browser prover (<code>fort_zk.wasm</code>) &amp; legacy Winterfell <code>StorageSealAir</code></span></li>
             <li><code>crates/fort-crypto</code><span><code>StarkShieldedEngine</code>, typed domain-separated <code>ValidatorSigner</code>, ML-DSA-65/87, SLH-DSA, deterministic ML-KEM-768, <code>NoteScanner</code> &amp; Bech32m <code>fort1...</code> / <code>forts2:</code></span></li>
@@ -167,17 +167,17 @@
       <div class="section-head centered reveal">
         <div class="eyebrow">Roadmap (Work in Progress)</div>
         <h2>Building in the open.</h2>
-        <p>Fortitude is under active pre-mainnet engineering. Live <strong>v0.7.5 Testnet (Chain 4314, Protocol V12)</strong> runs multi-operator BFT over an encrypted <code>ML-KEM-768</code> P2P mesh with creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> contract cloning, <code>FIP-115</code> shielded contract custody, <code>FIP-104</code> certified <code>/supply</code>, <code>FIP-100</code> fixed fees, <code>FIP-103</code> paymasters, <code>FIP-113</code> chunked snapshots, KoalaBear + Poseidon2-16 shielded-only consensus, <strong><code>FIP-114</code> Level 1 &amp; Level 2</strong> programmable circuits with 64-root ring-buffer rollover, <code>FIP-1967</code> proxies, <code>slots</code> + <code>fort:rcpt:v3:</code> eventful receipts, local note Merkle paths in Honeypot, and EVM-grade explorer RPC/WS.</p>
+        <p>Fortitude is under active pre-mainnet engineering. Live <strong>v0.7.6 Testnet (Chain 4314, Protocol V12)</strong> runs multi-operator BFT over an encrypted <code>ML-KEM-768</code> P2P mesh with creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> contract cloning, <code>FIP-115</code> shielded contract custody, <code>FIP-104</code> certified <code>/supply</code>, <code>FIP-100</code> fixed fees, <code>FIP-103</code> paymasters, <code>FIP-113</code> chunked snapshots, KoalaBear + Poseidon2-16 shielded-only consensus, <strong><code>FIP-114</code> Level 1 &amp; Level 2</strong> programmable circuits with 64-root ring-buffer rollover, <code>FIP-1967</code> proxies, <code>slots</code> + <code>fort:rcpt:v3:</code> eventful receipts, local note Merkle paths in Honeypot, and EVM-grade explorer RPC/WS.</p>
       </div>
 
       <div class="roadmap-grid">
         <div class="roadmap-card active-phase reveal">
-          <div class="phase-tag phase-wip">Phase 1: v0.7.5 Live on Testnet (Chain 4314, Protocol V12)</div>
+          <div class="phase-tag phase-wip">Phase 1: v0.7.6 Live on Testnet (Chain 4314, Protocol V12)</div>
           <h3>Multi-Operator BFT, Creator-Only Init, FIP-115 Custody &amp; Multi-Arch Docker</h3>
           <ul>
             <li>Multi-operator leader-rotating BFT consensus (4 multi-AZ validators, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1, view-change recovery &amp; on-chain equivocation exclusion) upgraded in place V10 → V11 → V12 with zero chain reset</li>
             <li>Protocol V12 reserved creator-only <code>0x00000000</code> <code>init</code>, <code>FORTCLN1</code> / <code>clone-contract</code> / <code>init-cloned</code> code-copying, <strong><code>FIP-115</code></strong> shielded contract custody &amp; custody/bucket RPCs, <strong><code>FIP-104</code></strong> <code>BlockHeader.supply_root</code> &amp; certified <code>/supply</code>, <strong><code>FIP-100</code></strong> fixed resource fees, <strong><code>FIP-103</code></strong> paymasters, and <strong><code>FIP-114</code></strong> L2 64-root ring-buffer rollover</li>
-            <li>Live encrypted <code>ML-KEM-768</code> + <code>ML-DSA-65</code> TCP P2P mesh, <code>FIP-113</code> <code>FORTSS01</code> snapshots + <code>FORTAR01</code> history, public multi-arch <code>ghcr.io/grexie/fortitude:v0.7.5</code> (Standard &amp; Archive RPC), Honeypot cursor sync + <code>FRC-34</code> &amp; <!--email_off--><code>libfortitude@0.7.3</code><!--/email_off--></li>
+            <li>Live encrypted <code>ML-KEM-768</code> + <code>ML-DSA-65</code> TCP P2P mesh, <code>FIP-113</code> <code>FORTSS01</code> snapshots + <code>FORTAR01</code> history, public multi-arch <code>ghcr.io/grexie/fortitude:v0.7.6</code> (Standard &amp; Archive RPC), Honeypot cursor sync + <code>FRC-34</code> &amp; <!--email_off--><code>libfortitude@0.7.3</code><!--/email_off--></li>
           </ul>
         </div>
 
@@ -221,7 +221,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.7.5 Testnet (Chain 4314, Protocol V12 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong>, v0.7.6 Testnet (Chain 4314, Protocol V12 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
