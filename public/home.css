@@ -35,7 +35,7 @@ svg.icon { width: 1.08em; height: 1.08em; stroke: currentColor }
 nav, footer { gap: clamp(16px,2.5vw,38px); font-size: 15px; font-weight: 550; letter-spacing: -.015em }
 nav a { gap: 5px }
 nav a:hover, footer a:hover, summary:hover { color: var(--purple) }
-.pill { width: fit-content; min-height: 58px; border-radius: 40px; gap: 14px; font-size: 17px; font-weight: 620; letter-spacing: -.02em; padding: 0 26px; justify-content: center }
+.pill { width: fit-content; min-height: 58px; border-radius: 40px; gap: 14px; font-size: 17px; font-weight: 620; letter-spacing: -.02em; padding: 0 26px; justify-content: center; white-space: nowrap; flex-shrink: 0 }
 .black { min-height: 46px; background: var(--ink); color: white; font-size: 15px; padding: 0 21px; gap: 10px }
 #menu { display: none; min-height: 44px; width: 36px }
 .hero { display: grid; grid-template-columns: 50% 50%; align-items: center; padding: clamp(24px,4vw,70px) 0 clamp(48px,5vw,78px) }
@@ -108,8 +108,9 @@ summary { list-style: none; font-size: clamp(18px,1.55vw,22px); padding: 22px 0;
 summary::-webkit-details-marker { display: none }
 summary::after { content: '+'; font-size: 27px; font-weight: 400; color: var(--purple); line-height: 1 }
 details[open] summary::after { content: '−' }
-.build { border-radius: 32px; padding: 50px var(--gap); justify-content: space-between; background: #eee6ff; gap: 20px }
-.build h2 { font-size: clamp(28px,3.3vw,48px); margin: 0 }
+.build { border-radius: 32px; padding: 50px var(--gap); justify-content: space-between; background: #eee6ff; gap: 24px 32px; flex-wrap: wrap }
+.build h2 { font-size: clamp(28px,3vw,42px); margin: 0; flex: 1 1 320px }
+.build-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex-shrink: 0 }
 footer { padding-block: 54px; flex-wrap: wrap }
 footer .brand { margin-right: auto; font-size: 22px }
 .drift { animation: lift 6s ease-in-out infinite }
