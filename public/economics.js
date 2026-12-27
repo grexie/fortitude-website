@@ -21,9 +21,10 @@
   const TPS_MIN = 10;
   const TPS_MAX = 5000;
 
-  // Smooth logarithmic-feel FORT price steps ($0.05 .. $25.00)
+  // Smooth logarithmic FORT price scale ($0.05 .. $100,000)
   const PRICE_MIN = 0.05;
-  const PRICE_MAX = 25.0;
+  const PRICE_MAX = 100_000;
+  const PRICE_STEPS = 200;
 
   const ROLES = {
     validator: {
@@ -219,14 +220,15 @@
   let lastMaxX = 5;
 
   // Log mapping helpers for crisp slider feel
-  function sliderToLog(pos, minVal, maxVal) {
-    const t = pos / 100;
+  function sliderToLog(pos, minVal, maxVal, steps) {
+    const t = pos / (steps || 100);
     return minVal * Math.pow(maxVal / minVal, t);
   }
 
-  function logToSlider(val, minVal, maxVal) {
+  function logToSlider(val, minVal, maxVal, steps) {
+    const maxStep = steps || 100;
     const clamped = Math.max(minVal, Math.min(maxVal, val));
-    return Math.round((Math.log(clamped / minVal) / Math.log(maxVal / minVal)) * 100);
+    return Math.round((Math.log(clamped / minVal) / Math.log(maxVal / minVal)) * maxStep);
   }
 
   function roundNiceTps(raw) {
@@ -237,14 +239,20 @@
   }
 
   function roundNicePrice(raw) {
+    if (raw >= PRICE_MAX * 0.995) return PRICE_MAX;
     if (raw < 0.25) return Math.round(raw * 100) / 100;
     if (raw < 2) return Math.round(raw * 20) / 20;
     if (raw < 10) return Math.round(raw * 10) / 10;
-    return Math.round(raw * 4) / 4;
+    if (raw < 50) return Math.round(raw * 2) / 2;
+    if (raw < 250) return Math.round(raw);
+    if (raw < 1000) return Math.round(raw / 5) * 5;
+    if (raw < 5000) return Math.round(raw / 25) * 25;
+    if (raw < 25000) return Math.round(raw / 100) * 100;
+    return Math.round(raw / 500) * 500;
   }
 
   function getTps() {
-    return roundNiceTps(sliderToLog(Number(tpsInput.value), TPS_MIN, TPS_MAX));
+    return roundNiceTps(sliderToLog(Number(tpsInput.value), TPS_MIN, TPS_MAX, 100));
   }
 
   function getEra() {
@@ -259,7 +267,7 @@
   }
 
   function getPrice() {
-    return roundNicePrice(sliderToLog(Number(priceInput.value), PRICE_MIN, PRICE_MAX));
+    return roundNicePrice(sliderToLog(Number(priceInput.value), PRICE_MIN, PRICE_MAX, PRICE_STEPS));
   }
 
   function setInfraForRole(roleKey) {
@@ -272,7 +280,11 @@
   function fmtUsd(val, signed) {
     const abs = Math.abs(val);
     let body;
-    if (abs >= 10000) {
+    if (abs >= 1e9) {
+      body = '$' + (abs / 1e9).toFixed(2) + 'B';
+    } else if (abs >= 1e6) {
+      body = '$' + (abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2) + 'M';
+    } else if (abs >= 10000) {
       body = '$' + Math.round(abs).toLocaleString('en-US');
     } else if (abs >= 100) {
       body = '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -289,9 +301,9 @@
   }
 
   function fmtPrice(val) {
-    if (val >= 10) return '$' + val.toFixed(2);
+    if (val >= 1000) return '$' + Math.round(val).toLocaleString('en-US');
+    if (val >= 100) return '$' + Math.round(val).toLocaleString('en-US');
     if (val >= 1) return '$' + val.toFixed(2);
-    if (val >= 0.1) return '$' + val.toFixed(3);
     return '$' + val.toFixed(3);
   }
 
@@ -299,13 +311,16 @@
     const abs = Math.abs(val);
     const sign = val < 0 ? '-' : '';
     if (abs === 0) return '$0';
-    if (abs >= 1000) return sign + '$' + (abs / 1000).toFixed(abs % 1000 === 0 ? 0 : 1) + 'k';
+    if (abs >= 1e9) return sign + '$' + (abs / 1e9).toFixed(1) + 'B';
+    if (abs >= 1e6) return sign + '$' + (abs / 1e6).toFixed(abs >= 1e7 || abs % 1e6 === 0 ? 0 : 1) + 'M';
+    if (abs >= 1000) return sign + '$' + (abs / 1000).toFixed(abs >= 10000 || abs % 1000 === 0 ? 0 : 1) + 'k';
     if (abs >= 10) return sign + '$' + Math.round(abs);
     return sign + '$' + abs.toFixed(1);
   }
 
   function fmtAxisPrice(val) {
     if (val === 0) return '$0';
+    if (val >= 1000) return '$' + (val / 1000).toFixed(val >= 10000 || val % 1000 === 0 ? 0 : 1) + 'k';
     if (val >= 10) return '$' + Math.round(val);
     if (Number.isInteger(val)) return '$' + val;
     return '$' + val.toFixed(2).replace(/0$/, '');
@@ -434,7 +449,7 @@
     const rawMaxX = Math.max(
       2.5,
       selectedPrice * 1.85,
-      Number.isFinite(breakEven) ? Math.min(breakEven * 1.65, 50) : 5
+      Number.isFinite(breakEven) ? Math.min(breakEven * 1.65, PRICE_MAX) : 5
     );
     const maxX = niceCeiling(rawMaxX);
     lastMaxX = maxX;
@@ -765,7 +780,7 @@
 
   function applyChartPrice(p) {
     const clamped = Math.max(PRICE_MIN, Math.min(PRICE_MAX, p));
-    priceInput.value = String(logToSlider(clamped, PRICE_MIN, PRICE_MAX));
+    priceInput.value = String(logToSlider(clamped, PRICE_MIN, PRICE_MAX, PRICE_STEPS));
   }
 
   svg.addEventListener('pointermove', (ev) => {
@@ -809,9 +824,9 @@
   }
 
   // Initialize sensible defaults: Validator, 250 TPS, Era 0, 40 validators, $1.50 FORT
-  tpsInput.value = String(logToSlider(250, TPS_MIN, TPS_MAX));
+  tpsInput.value = String(logToSlider(250, TPS_MIN, TPS_MAX, 100));
   eraInput.value = '0';
   setInfraForRole('validator');
-  priceInput.value = String(logToSlider(1.5, PRICE_MIN, PRICE_MAX));
+  priceInput.value = String(logToSlider(1.5, PRICE_MIN, PRICE_MAX, PRICE_STEPS));
   render();
 })();
