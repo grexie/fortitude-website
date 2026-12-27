@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), parallel wave execution, and AWS EPYC/Xeon/Graviton4 prover measurements." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.8.0 RPC QPS, 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
-  <link rel="stylesheet" href="/styles.5747b7705180.css" />
+  <link rel="stylesheet" href="/styles.db07c829814f.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
@@ -97,7 +97,7 @@
         </div>
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 03</div>
-          <h3>Zero-JIT Pooled `.cwasm` Slots</h3>
+          <h3>Zero-JIT Pooled <code>.cwasm</code> Slots</h3>
           <p>Contracts execute concurrently across semaphore-bounded Wasmtime slots sharing <code>Arc</code> state snapshots, with deterministic FIPS 203 payouts and atomic revert-on-trap.</p>
           <div class="step-chip">Arc snapshot, 0ms JIT</div>
         </div>

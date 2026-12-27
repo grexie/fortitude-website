@@ -897,7 +897,7 @@ code {
   box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   min-width: 0;
   transition: transform 0.2s ease, border-color 0.2s ease;
@@ -932,6 +932,7 @@ code {
 
 .step-chip {
   align-self: flex-start;
+  margin-top: auto;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
