@@ -248,6 +248,11 @@
   white-space: nowrap;
 }
 
+.econ-cap-warn {
+  color: #b45309;
+  font-weight: 600;
+}
+
 /* Chart container */
 .econ-chart-card {
   display: flex;

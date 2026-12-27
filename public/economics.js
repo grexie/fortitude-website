@@ -8,6 +8,7 @@
   const ERA_0_TOTAL_FORT = 30_000_000;
   const ERA_DAYS = 1_460; // 4 nominal years (35,040 hourly epochs)
   const SECONDS_PER_DAY = 86_400;
+  const VALIDATOR_OPERATOR_WEIGHT_CAP = 0.10; // Protocol V13 single-operator committee voting-weight cap
 
   const ERAS = [
     { label: 'Era 0 · Years 0–4', short: 'Years 0–4' },
@@ -400,7 +401,16 @@
     const selectedPrice = getPrice();
 
     const model = role.computeModel(tps, era, nodeCount);
-    const dailyFort = model.dailyFort * ownedCount;
+    const physicalShare = ownedCount / nodeCount;
+    const isValidator = currentRole === 'validator';
+    const eligibleShare = isValidator
+      ? Math.min(physicalShare, VALIDATOR_OPERATOR_WEIGHT_CAP)
+      : physicalShare;
+    const isCapped = isValidator && physicalShare > VALIDATOR_OPERATOR_WEIGHT_CAP + 1e-9;
+
+    // Physical nodes always incur infrastructure cost; Validator rewards are capped at 10% V13 voting weight
+    const networkRoleDailyFort = model.dailyFort * nodeCount;
+    const dailyFort = networkRoleDailyFort * eligibleShare;
     const dailyCost = model.dailyCost * ownedCount;
     const breakEven = dailyFort > 0 ? dailyCost / dailyFort : Infinity;
 
@@ -408,7 +418,7 @@
     const netAtSelected = grossAtSelected - dailyCost;
 
     // Update control labels & readouts
-    rolePill.textContent = model.pillDesc;
+    rolePill.textContent = isValidator ? `${model.pillDesc} · 10% op cap` : model.pillDesc;
 
     const txPerDayM = (tps * SECONDS_PER_DAY) / 1e6;
     tpsValEl.textContent = fmtTps(tps);
@@ -421,17 +431,29 @@
     infraValEl.textContent = `${nodeCount} ${nodeCount === 1 ? role.unitSingular : role.unitPlural}`;
     infraSubEl.textContent = model.infraSub;
 
-    const sharePct = (ownedCount / nodeCount) * 100;
+    const physPct = physicalShare * 100;
+    const physStr = physPct >= 10 ? physPct.toFixed(1) : physPct.toFixed(2);
     ownedValEl.textContent = `${ownedCount} ${ownedCount === 1 ? role.unitSingular : role.unitPlural}`;
-    ownedSubEl.textContent = `${sharePct >= 10 ? sharePct.toFixed(1) : sharePct.toFixed(2)}% of network supply`;
-    ownedHintEl.textContent = `1 – ${nodeCount} nodes`;
+    ownedSubEl.classList.toggle('econ-cap-warn', isCapped);
+    if (isCapped) {
+      ownedSubEl.textContent = `${physStr}% physical · capped at 10% V13 voting weight`;
+    } else if (isValidator) {
+      ownedSubEl.textContent = `${physStr}% physical & voting weight (10% V13 cap)`;
+    } else {
+      ownedSubEl.textContent = `${physStr}% of network supply`;
+    }
+    ownedHintEl.textContent = isValidator
+      ? `1 – ${nodeCount} (10% cap)`
+      : `1 – ${nodeCount} nodes`;
 
     priceValEl.textContent = fmtPrice(selectedPrice);
     priceSubEl.textContent = `FORT/USD · click chart to adjust`;
 
     // Update summary cards
     statGrossEl.textContent = fmtUsd(grossAtSelected, false);
-    statGrossSubEl.textContent = `${fmtFort(dailyFort)} FORT/day · ${fmtUsd(grossAtSelected * 30, false)}/mo`;
+    statGrossSubEl.textContent = isCapped
+      ? `${fmtFort(dailyFort)} FORT/day (10% cap) · ${fmtUsd(grossAtSelected * 30, false)}/mo`
+      : `${fmtFort(dailyFort)} FORT/day · ${fmtUsd(grossAtSelected * 30, false)}/mo`;
 
     statCostEl.textContent = fmtUsd(dailyCost, false);
     statCostSubEl.textContent = `${ownedCount}× ${model.tierDesc} · ${fmtUsd(dailyCost * 30, false)}/mo`;
@@ -462,7 +484,9 @@
 
     const ownedNoun = ownedCount === 1 ? role.name : `${ownedCount}× ${role.name}s`;
     chartTitleEl.textContent = `${ownedNoun} · Daily Economics vs. FORT Price`;
-    chartSubEl.textContent = `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount} of ${nodeCount} ${role.unitPlural}`;
+    chartSubEl.textContent = isCapped
+      ? `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount}/${nodeCount} physical (10% rewarded weight)`
+      : `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount} of ${nodeCount} ${role.unitPlural}`;
 
     // Determine clean X-axis domain [$0 .. maxX]
     const rawMaxX = Math.max(
