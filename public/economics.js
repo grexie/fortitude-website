@@ -186,6 +186,7 @@
   const tpsInput = document.getElementById('econ-tps');
   const eraInput = document.getElementById('econ-era');
   const infraInput = document.getElementById('econ-infra');
+  const ownedInput = document.getElementById('econ-owned');
   const priceInput = document.getElementById('econ-price');
 
   const tpsValEl = document.getElementById('econ-tps-val');
@@ -194,6 +195,9 @@
   const eraSubEl = document.getElementById('econ-era-sub');
   const infraValEl = document.getElementById('econ-infra-val');
   const infraSubEl = document.getElementById('econ-infra-sub');
+  const ownedValEl = document.getElementById('econ-owned-val');
+  const ownedSubEl = document.getElementById('econ-owned-sub');
+  const ownedHintEl = document.getElementById('econ-owned-hint');
   const priceValEl = document.getElementById('econ-price-val');
   const priceSubEl = document.getElementById('econ-price-sub');
 
@@ -264,6 +268,13 @@
     const t = Number(infraInput.value) / 100;
     const raw = role.minNodes + t * (role.maxNodes - role.minNodes);
     return Math.max(role.minNodes, Math.min(role.maxNodes, Math.round(raw)));
+  }
+
+  function syncOwnedBounds(totalNodes) {
+    ownedInput.max = String(totalNodes);
+    const cur = Math.max(1, Math.min(totalNodes, Math.round(Number(ownedInput.value) || 1)));
+    ownedInput.value = String(cur);
+    return cur;
   }
 
   function getPrice() {
@@ -385,10 +396,12 @@
     const tps = getTps();
     const era = getEra();
     const nodeCount = getNodeCount();
+    const ownedCount = syncOwnedBounds(nodeCount);
     const selectedPrice = getPrice();
 
     const model = role.computeModel(tps, era, nodeCount);
-    const { dailyFort, dailyCost } = model;
+    const dailyFort = model.dailyFort * ownedCount;
+    const dailyCost = model.dailyCost * ownedCount;
     const breakEven = dailyFort > 0 ? dailyCost / dailyFort : Infinity;
 
     const grossAtSelected = dailyFort * selectedPrice;
@@ -408,6 +421,11 @@
     infraValEl.textContent = `${nodeCount} ${nodeCount === 1 ? role.unitSingular : role.unitPlural}`;
     infraSubEl.textContent = model.infraSub;
 
+    const sharePct = (ownedCount / nodeCount) * 100;
+    ownedValEl.textContent = `${ownedCount} ${ownedCount === 1 ? role.unitSingular : role.unitPlural}`;
+    ownedSubEl.textContent = `${sharePct >= 10 ? sharePct.toFixed(1) : sharePct.toFixed(2)}% of network supply`;
+    ownedHintEl.textContent = `1 – ${nodeCount} nodes`;
+
     priceValEl.textContent = fmtPrice(selectedPrice);
     priceSubEl.textContent = `FORT/USD · click chart to adjust`;
 
@@ -416,7 +434,7 @@
     statGrossSubEl.textContent = `${fmtFort(dailyFort)} FORT/day · ${fmtUsd(grossAtSelected * 30, false)}/mo`;
 
     statCostEl.textContent = fmtUsd(dailyCost, false);
-    statCostSubEl.textContent = `${model.tierDesc} · ${fmtUsd(dailyCost * 30, false)}/mo`;
+    statCostSubEl.textContent = `${ownedCount}× ${model.tierDesc} · ${fmtUsd(dailyCost * 30, false)}/mo`;
 
     statNetEl.textContent = fmtUsd(netAtSelected, true);
     statNetEl.className = 'econ-stat-val ' + (netAtSelected >= 0 ? 'econ-stat-val-pos' : 'econ-stat-val-neg');
@@ -442,8 +460,9 @@
       statBeSubEl.textContent = 'No reward allocation';
     }
 
-    chartTitleEl.textContent = `${role.name} Daily Economics vs. FORT Price`;
-    chartSubEl.textContent = `${fmtTps(tps)} · ${ERAS[era].short} · ${nodeCount} ${role.unitPlural}`;
+    const ownedNoun = ownedCount === 1 ? role.name : `${ownedCount}× ${role.name}s`;
+    chartTitleEl.textContent = `${ownedNoun} · Daily Economics vs. FORT Price`;
+    chartSubEl.textContent = `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount} of ${nodeCount} ${role.unitPlural}`;
 
     // Determine clean X-axis domain [$0 .. maxX]
     const rawMaxX = Math.max(
@@ -816,17 +835,19 @@
   roleSelect.addEventListener('change', () => {
     currentRole = roleSelect.value in ROLES ? roleSelect.value : 'validator';
     setInfraForRole(currentRole);
+    ownedInput.value = '1';
     render();
   });
 
-  for (const input of [tpsInput, eraInput, infraInput, priceInput]) {
+  for (const input of [tpsInput, eraInput, infraInput, ownedInput, priceInput]) {
     input.addEventListener('input', render);
   }
 
-  // Initialize sensible defaults: Validator, 250 TPS, Era 0, 40 validators, $1.50 FORT
+  // Initialize sensible defaults: Validator, 250 TPS, Era 0, 40 validators (1 owned), $1.50 FORT
   tpsInput.value = String(logToSlider(250, TPS_MIN, TPS_MAX, 100));
   eraInput.value = '0';
   setInfraForRole('validator');
+  ownedInput.value = '1';
   priceInput.value = String(logToSlider(1.5, PRICE_MIN, PRICE_MAX, PRICE_STEPS));
   render();
 })();
