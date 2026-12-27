@@ -250,7 +250,7 @@
       <div class="section-head reveal">
         <div class="eyebrow">Node Economics</div>
         <h2>Model operator costs and rewards.</h2>
-        <p>Explore how daily USD gross income, infrastructure cost, and net profit respond to FORT price, four-year halving era, network throughput, and active fleet size across <code>FIP-110</code> pillars.</p>
+        <p>Explore how daily USD gross income, infrastructure cost, and net profit respond to FORT price, four-year halving era, network demand, and active node supply across <code>FIP-110</code> pillars.</p>
       </div>
 
       <div class="econ-shell reveal">
@@ -282,7 +282,7 @@
           <div class="econ-controls">
             <div class="econ-control">
               <div class="econ-control-head">
-                <label class="econ-control-label" for="econ-tps">Network capacity</label>
+                <label class="econ-control-label" for="econ-tps">Demand</label>
                 <span id="econ-tps-val" class="econ-control-value">250 TPS</span>
               </div>
               <input id="econ-tps" class="econ-slider" type="range" min="0" max="100" step="1" value="52" />
@@ -306,13 +306,13 @@
 
             <div class="econ-control">
               <div class="econ-control-head">
-                <label class="econ-control-label" for="econ-infra">Network infrastructure</label>
+                <label class="econ-control-label" for="econ-infra">Supply</label>
                 <span id="econ-infra-val" class="econ-control-value">40 validators</span>
               </div>
               <input id="econ-infra" class="econ-slider" type="range" min="0" max="100" step="1" value="33" />
               <div class="econ-control-meta">
                 <span id="econ-infra-sub">40 active committee · c7g.xlarge class</span>
-                <span class="econ-control-hint">Fleet size</span>
+                <span class="econ-control-hint">Node supply</span>
               </div>
             </div>
 
