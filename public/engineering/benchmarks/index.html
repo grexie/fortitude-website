@@ -26,6 +26,7 @@
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude scale and hardware benchmarks" />
   <link rel="stylesheet" href="/styles.db07c829814f.css" />
+  <link rel="stylesheet" href="/economics.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
@@ -243,8 +244,135 @@
     </div>
   </section>
 
+  <!-- Fortitude Node Economics -->
+  <section id="economics" class="section section-economics">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow">Node Economics</div>
+        <h2>Model operator costs and rewards.</h2>
+        <p>Explore how daily USD gross income, infrastructure cost, and net profit respond to FORT price, four-year halving era, network throughput, and active fleet size across <code>FIP-110</code> pillars.</p>
+      </div>
+
+      <div class="econ-shell reveal">
+        <div class="econ-toolbar">
+          <div class="econ-role-group">
+            <label class="econ-role-label" for="econ-role">Node Type</label>
+            <div class="econ-select-wrap">
+              <select id="econ-role" class="econ-select" aria-label="Select Fortitude node type">
+                <option value="validator">Validator</option>
+                <option value="archive">Archive Node</option>
+                <option value="prover">Prover Worker</option>
+                <option value="storage">Storage Node</option>
+              </select>
+              <svg class="econ-select-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <span id="econ-role-pill" class="econ-role-pill">15% BFT Consensus · c7g.xlarge</span>
+          </div>
+
+          <div class="econ-legend" aria-label="Chart series legend">
+            <span class="econ-legend-item"><span class="econ-swatch econ-swatch-gross" aria-hidden="true"></span>Gross Income</span>
+            <span class="econ-legend-item"><span class="econ-swatch econ-swatch-net" aria-hidden="true"></span>Net Income</span>
+            <span class="econ-legend-item"><span class="econ-swatch econ-swatch-cost" aria-hidden="true"></span>Daily Cost</span>
+          </div>
+        </div>
+
+        <div class="econ-workspace">
+          <div class="econ-controls">
+            <div class="econ-control">
+              <div class="econ-control-head">
+                <label class="econ-control-label" for="econ-tps">Network capacity</label>
+                <span id="econ-tps-val" class="econ-control-value">250 TPS</span>
+              </div>
+              <input id="econ-tps" class="econ-slider" type="range" min="0" max="100" step="1" value="52" />
+              <div class="econ-control-meta">
+                <span id="econ-tps-sub">21.6M tx / day</span>
+                <span class="econ-control-hint">10 – 5k TPS</span>
+              </div>
+            </div>
+
+            <div class="econ-control">
+              <div class="econ-control-head">
+                <label class="econ-control-label" for="econ-era">Fortitude era</label>
+                <span id="econ-era-val" class="econ-control-value">Era 0 · Years 0–4</span>
+              </div>
+              <input id="econ-era" class="econ-slider" type="range" min="0" max="4" step="1" value="0" />
+              <div class="econ-control-meta">
+                <span id="econ-era-sub">20,548 FORT/day network pool</span>
+                <span class="econ-control-hint">4-yr halving</span>
+              </div>
+            </div>
+
+            <div class="econ-control">
+              <div class="econ-control-head">
+                <label class="econ-control-label" for="econ-infra">Network infrastructure</label>
+                <span id="econ-infra-val" class="econ-control-value">40 validators</span>
+              </div>
+              <input id="econ-infra" class="econ-slider" type="range" min="0" max="100" step="1" value="33" />
+              <div class="econ-control-meta">
+                <span id="econ-infra-sub">40 active committee · c7g.xlarge class</span>
+                <span class="econ-control-hint">Fleet size</span>
+              </div>
+            </div>
+
+            <div class="econ-control">
+              <div class="econ-control-head">
+                <label class="econ-control-label" for="econ-price">Price of Fortitude</label>
+                <span id="econ-price-val" class="econ-control-value">$1.50</span>
+              </div>
+              <input id="econ-price" class="econ-slider" type="range" min="0" max="100" step="1" value="55" />
+              <div class="econ-control-meta">
+                <span id="econ-price-sub">FORT/USD · click chart to adjust</span>
+                <span class="econ-control-hint">$0.05 – $25</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="econ-chart-card">
+            <div class="econ-chart-head">
+              <div id="econ-chart-title" class="econ-chart-title">Validator Daily Economics vs. FORT Price</div>
+              <div id="econ-chart-sub" class="econ-chart-sub">250 TPS · Years 0–4 · 40 validators</div>
+            </div>
+            <div class="econ-chart-wrap">
+              <svg id="econ-svg" class="econ-svg" viewBox="0 0 720 370" role="img" aria-label="Interactive chart of daily USD cost, gross income, and net income versus Fortitude price"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="econ-stats" aria-live="polite">
+          <div class="econ-stat">
+            <div class="econ-stat-label">Daily Gross Income</div>
+            <div id="econ-stat-gross" class="econ-stat-val econ-stat-val-gross">$116</div>
+            <div id="econ-stat-gross-sub" class="econ-stat-sub">77.06 FORT/day · $3,467/mo</div>
+          </div>
+          <div class="econ-stat">
+            <div class="econ-stat-label">Daily Cost</div>
+            <div id="econ-stat-cost" class="econ-stat-val econ-stat-val-cost">$8.59</div>
+            <div id="econ-stat-cost-sub" class="econ-stat-sub">c7g.xlarge + NVMe + P2P · $258/mo</div>
+          </div>
+          <div id="econ-stat-net-card" class="econ-stat econ-stat-net">
+            <div class="econ-stat-label">Daily Net Income</div>
+            <div id="econ-stat-net" class="econ-stat-val econ-stat-val-pos">+$107</div>
+            <div id="econ-stat-net-sub" class="econ-stat-sub">+$3,210/mo · 93% operating margin</div>
+          </div>
+          <div class="econ-stat">
+            <div class="econ-stat-label">Break-Even Price</div>
+            <div id="econ-stat-be" class="econ-stat-val">$0.111</div>
+            <div id="econ-stat-be-sub" class="econ-stat-sub">13× buffer at current price</div>
+          </div>
+        </div>
+
+        <div class="econ-footnote">
+          <span><strong>Protocol basis:</strong> <code>FIP-112</code> 4-year halvings from the 60M FORT rewards cap (Era 0 = 30M FORT) and <code>FIP-110</code> pillar shares (15% BFT, 35% Archive+Retrieval, 30% Storage, 20% Proof Network useful work). Infrastructure costs reflect measured <code>us-east-1</code> AWS rates below.</span>
+          <span>Illustrative engineering model — not financial advice.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- AWS Prover Hardware Benchmarks -->
-  <section id="provers" class="section">
+  <section id="provers" class="section section-subtle">
     <div class="container">
       <div class="section-head reveal">
         <div class="eyebrow">Recursive Proof Aggregation</div>
@@ -363,7 +491,7 @@
   </section>
 
   <!-- Network Comparison & Methodology -->
-  <section id="compare" class="section section-subtle">
+  <section id="compare" class="section">
     <div class="container">
       <div class="section-head reveal">
         <div class="eyebrow">Context</div>
@@ -463,5 +591,6 @@
   </footer>
 
   <script src="/app.49d146d429a9.js"></script>
+  <script src="/economics.js"></script>
 </body>
 </html>

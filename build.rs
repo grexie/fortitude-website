@@ -17,6 +17,8 @@ const GZ_ASSETS: &[&str] = &[
     "tx.js",
     "home.css",
     "home.js",
+    "economics.css",
+    "economics.js",
     "styles.css",
     "reader.css",
     "reader.js",
