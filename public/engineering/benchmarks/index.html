@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.7.6 Testnet | Scale, RPC QPS &amp; Hardware Benchmarks</title>
-  <meta name="description" content="Execution pipeline, measured sustained-QPS RPC benchmarks (up to 42,681 QPS), 3-continent 10-validator AWS WAN BFT soak, node hardware targets, and AWS AVX-512 / Graviton4 KoalaBear recursive prover benchmarks for Fortitude v0.7.6 (Chain 4314, Protocol V13)." />
+  <title>Fortitude (FORT) v0.8.0 Testnet | Scale, RPC QPS &amp; Hardware Benchmarks</title>
+  <meta name="description" content="Execution pipeline, measured sustained-QPS RPC benchmarks (up to 42,681 QPS), 3-continent 10-validator AWS WAN BFT soak, node hardware targets, and AWS AVX-512 / Graviton4 KoalaBear recursive prover benchmarks for Fortitude v0.8.0 (Chain 4314, Protocol V13)." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/benchmarks/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.7.6 | Scale, RPC QPS, 3-Continent WAN BFT &amp; AWS Benchmarks" />
+  <meta property="og:title" content="Fortitude (FORT) v0.8.0 | Scale, RPC QPS, 3-Continent WAN BFT &amp; AWS Benchmarks" />
   <meta property="og:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), 250ms–500ms parallel waves, and AWS EPYC/Xeon/Graviton4 prover measurements (1.87–2.81 ms verify)." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/benchmarks/" />
   <meta property="og:type" content="website" />
@@ -19,19 +19,19 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.7.6 RPC QPS, 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
+  <meta property="og:image:alt" content="Fortitude v0.8.0 RPC QPS, 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.7.6 | Scale, RPC QPS, 3-Continent WAN BFT &amp; AWS Benchmarks" />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.8.0 | Scale, RPC QPS, 3-Continent WAN BFT &amp; AWS Benchmarks" />
   <meta name="twitter:description" content="3-continent 10-validator BFT WAN soak (1,606 ms p50 finality, 42–52 MiB RSS), parallel wave execution, and AWS EPYC/Xeon/Graviton4 prover measurements." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.7.6 RPC QPS, 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
+  <meta name="twitter:image:alt" content="Fortitude v0.8.0 RPC QPS, 3-continent WAN BFT soak, execution pipeline, and AWS prover benchmarks" />
   <link rel="stylesheet" href="/styles.5747b7705180.css" />
 </head>
 <body>
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>v0.7.6 Testnet (Chain 4314, Protocol V13):</strong> Includes sustained-QPS RPC benchmarks, direct 3-continent 10-validator AWS WAN BFT soak measurements, and single-host recursive prover benchmarks (Protocol V13 target). Independent external security audits remain required pre-mainnet.</span>
+      <span><strong>v0.8.0 Testnet (Chain 4314, Protocol V13):</strong> Includes sustained-QPS RPC benchmarks, direct 3-continent 10-validator AWS WAN BFT soak measurements, and single-host recursive prover benchmarks (Protocol V13 target). Independent external security audits remain required pre-mainnet.</span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.7.6</span>
+        <span class="wip-pill">v0.8.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="/">Home</a>
@@ -104,7 +104,7 @@
         <div class="pipeline-step reveal">
           <div class="step-num">STAGE 04</div>
           <h3>Incremental SMT &amp; Encrypted ML-KEM-768 P2P</h3>
-          <p>Dirty keys update canonical <code>O(K log N)</code> Sparse Merkle Tries &amp; prepared SQLite statements once per block. Deployed <code>v0.7.6</code> Chain <code>4314</code> nodes run a live <strong>ML-KEM-768 + ML-DSA-65</strong> encrypted TCP P2P mesh (3-flight mutual confirmation, in-band session rekeying, dual-plane validator/follower isolation, chunked <code>FORTSS01</code> snapshots &amp; peer-served <code>FORTAR01</code> history) alongside HTTP/JSON sync and HTTPS/WSS RPC.</p>
+          <p>Dirty keys update canonical <code>O(K log N)</code> Sparse Merkle Tries &amp; prepared SQLite statements once per block. Deployed <code>v0.8.0</code> Chain <code>4314</code> nodes run a live <strong>ML-KEM-768 + ML-DSA-65</strong> encrypted TCP P2P mesh (3-flight mutual confirmation, in-band session rekeying, dual-plane validator/follower isolation, chunked <code>FORTSS01</code> snapshots &amp; peer-served <code>FORTAR01</code> history) alongside HTTP/JSON sync and HTTPS/WSS RPC.</p>
           <div class="step-chip">ML-KEM-768 P2P live, HTTP/JSON sync</div>
         </div>
       </div>
@@ -115,16 +115,16 @@
   <section id="hardware" class="section section-subtle">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow">v0.7.6 Live Testnet, 3-Continent WAN BFT Soak, Hardware Targets &amp; Proof Network (Protocol V13 Target)</div>
+        <div class="eyebrow">v0.8.0 Live Testnet, 3-Continent WAN BFT Soak, Hardware Targets &amp; Proof Network (Protocol V13 Target)</div>
         <h2>3-continent BFT soak &amp;<br />direct AWS cloud measurements.</h2>
-        <p>Live <strong>v0.7.6</strong> (<strong>Testnet Chain <code>4314</code>, Protocol V13 Multi-Operator BFT</strong>; Mainnet <strong>Chain <code>4134</code></strong> scheduled for <code>v1.0.0</code>) runs 4 multi-AZ ARM64 validators over encrypted <code>ML-KEM-768</code> P2P and was soaked across <strong>3 continents</strong> (<code>10</code> ARM64 <code>t4g.medium</code> validators + <code>1</code> zero-S3 cold-joiner across <code>eu-west-2</code> London, <code>us-east-1</code> N. Virginia, and <code>ap-southeast-1</code> Singapore; strict <code>7</code>-of-<code>10</code> quorum, <code>1000 ms</code> slots): steady-state intercontinental finality measured <strong><code>1,606 ms</code> p50 / <code>1,733 ms</code> p95 / <code>1,934 ms</code> p99</strong> with validator RSS <strong><code>42.0–52.2 MiB</code></strong> and <code>certificates_complete: true</code> from Block 1; leader <code>SIGKILL</code> view-change + durable WAL rejoin, full <code>ap-southeast-1</code> (<code>f = 3</code>) partition/heal, and zero-S3 102-block cold-join (<code>26.84 s</code>, live shielded STARK tx finalized across all 3 continents) all passed with zero equivocations. Recursive <strong>BLAKE3-256</strong> outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>1.87–2.81 ms</code> cold verify) remain implemented/benchmarked in <code>fort-zk</code> and verifiable via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus <code>batch_seal</code> activation decoupled to <strong>Protocol V13</strong>.</p>
+        <p>Live <strong>v0.8.0</strong> (<strong>Testnet Chain <code>4314</code>, Protocol V13 Multi-Operator BFT</strong>; Mainnet <strong>Chain <code>4134</code></strong> scheduled for <code>v1.0.0</code>) runs 4 multi-AZ ARM64 validators over encrypted <code>ML-KEM-768</code> P2P and was soaked across <strong>3 continents</strong> (<code>10</code> ARM64 <code>t4g.medium</code> validators + <code>1</code> zero-S3 cold-joiner across <code>eu-west-2</code> London, <code>us-east-1</code> N. Virginia, and <code>ap-southeast-1</code> Singapore; strict <code>7</code>-of-<code>10</code> quorum, <code>1000 ms</code> slots): steady-state intercontinental finality measured <strong><code>1,606 ms</code> p50 / <code>1,733 ms</code> p95 / <code>1,934 ms</code> p99</strong> with validator RSS <strong><code>42.0–52.2 MiB</code></strong> and <code>certificates_complete: true</code> from Block 1; leader <code>SIGKILL</code> view-change + durable WAL rejoin, full <code>ap-southeast-1</code> (<code>f = 3</code>) partition/heal, and zero-S3 102-block cold-join (<code>26.84 s</code>, live shielded STARK tx finalized across all 3 continents) all passed with zero equivocations. Recursive <strong>BLAKE3-256</strong> outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>1.87–2.81 ms</code> cold verify) remain implemented/benchmarked in <code>fort-zk</code> and verifiable via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus <code>batch_seal</code> activation decoupled to <strong>Protocol V13</strong>.</p>
       </div>
 
       <!-- v0.8.0 Sustained-QPS RPC Benchmarks -->
       <div id="rpc-qps" class="section-head reveal mt-48">
         <div class="eyebrow">v0.8.0 Sustained Multi-Tenant RPC Benchmarks (Protocol V11)</div>
         <h2>Single-node sustained QPS<br />under live BFT block commits.</h2>
-        <p>Measured directly against a release <strong><code>fort v0.8.0</code></strong> node (Protocol V11, <code>--consensus bft --slot-ms 300</code> finalizing live blocks concurrently throughout the test, advancing height <code>12 → 190</code> with <code>certificates_complete: true</code>) on an <strong>8-core Apple M2 (16 GiB RAM)</strong> using <code>64</code> concurrent HTTP keep-alive connections across simulated multi-tenant client IPs (<code>15 s</code> sustained per workload, <strong>2,077,223 total requests, 0 errors</strong>). For multi-tenant production RPC deployments behind load-balanced read replicas (standard pruned or archive mode via <code>ghcr.io/grexie/fortitude:v0.7.6</code>), we recommend 4+ vCPU and 4–8 GiB RAM per replica.</p>
+        <p>Measured directly against a release <strong><code>fort v0.8.0</code></strong> node (Protocol V11, <code>--consensus bft --slot-ms 300</code> finalizing live blocks concurrently throughout the test, advancing height <code>12 → 190</code> with <code>certificates_complete: true</code>) on an <strong>8-core Apple M2 (16 GiB RAM)</strong> using <code>64</code> concurrent HTTP keep-alive connections across simulated multi-tenant client IPs (<code>15 s</code> sustained per workload, <strong>2,077,223 total requests, 0 errors</strong>). For multi-tenant production RPC deployments behind load-balanced read replicas (standard pruned or archive mode via <code>ghcr.io/grexie/fortitude:v0.8.0</code>), we recommend 4+ vCPU and 4–8 GiB RAM per replica.</p>
       </div>
 
       <div class="table-wrap reveal mb-28">
@@ -342,7 +342,7 @@
               <td>Shielded private pool, Classical curves</td>
             </tr>
             <tr>
-              <td><strong>Fortitude</strong> (v0.7.6 / V13 Target)</td>
+              <td><strong>Fortitude</strong> (v0.8.0 / V13 Target)</td>
               <td><strong>250+ TPS target</strong><br /><small>(horizontal provers)</small></td>
               <td><strong>~4.58–4.99 KB</strong><br /><small>(batched V13 archive; ~54 KB leaf in V12)</small></td>
               <td><strong>~4.58–4.99 GB / day</strong><br /><small>(&lt; 5 GB/M target)</small></td>
@@ -373,7 +373,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.7.6 Testnet (Chain 4314, Protocol V13 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong>, v0.8.0 Testnet (Chain 4314, Protocol V13 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
