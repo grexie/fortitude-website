@@ -440,8 +440,8 @@
     lastMaxX = maxX;
 
     // Determine clean Y-axis domain [minY .. maxY]
-    const maxGrossY = dailyFort * maxX;
-    const rawMaxY = Math.max(dailyCost * 1.6, maxGrossY * 1.08, 10);
+    const maxNetY = dailyFort * maxX - dailyCost;
+    const rawMaxY = Math.max(dailyCost * 1.6, maxNetY * 1.12, 10);
     const maxY = niceCeiling(rawMaxY);
     const rawMinY = -Math.max(dailyCost * 1.25, maxY * 0.14);
     const minY = -niceCeiling(Math.abs(rawMinY));
@@ -574,7 +574,7 @@
       svg.appendChild(el('path', { d: profitPath, class: 'econ-area-profit' }));
     }
 
-    // Three series lines (linear functions of FORT price)
+    // Two series lines (Daily Cost & Daily Net Income vs. FORT price)
     // 1. Daily Cost (constant horizontal in USD across FORT price)
     const costY = yToPx(dailyCost);
     svg.appendChild(
@@ -587,18 +587,7 @@
       })
     );
 
-    // 2. Daily Gross Income (passes through (0, 0) to (maxX, dailyFort * maxX))
-    svg.appendChild(
-      el('line', {
-        x1: xToPx(0).toFixed(1),
-        y1: yToPx(0).toFixed(1),
-        x2: xToPx(maxX).toFixed(1),
-        y2: yToPx(dailyFort * maxX).toFixed(1),
-        class: 'econ-line-gross',
-      })
-    );
-
-    // 3. Daily Net Income (passes through (0, -dailyCost) to (maxX, dailyFort * maxX - dailyCost))
+    // 2. Daily Net Income (passes through (0, -dailyCost) to (maxX, dailyFort * maxX - dailyCost))
     svg.appendChild(
       el('line', {
         x1: xToPx(0).toFixed(1),
@@ -695,21 +684,13 @@
       )
     );
 
-    // Points on all three curves
+    // Points on Cost and Net Income curves
     svg.appendChild(
       el('circle', {
         cx: activeX.toFixed(1),
         cy: yToPx(dailyCost).toFixed(1),
         r: 5,
         class: 'econ-dot econ-dot-cost',
-      })
-    );
-    svg.appendChild(
-      el('circle', {
-        cx: activeX.toFixed(1),
-        cy: yToPx(activeGross).toFixed(1),
-        r: 5.5,
-        class: 'econ-dot econ-dot-gross',
       })
     );
     svg.appendChild(
@@ -724,10 +705,10 @@
     // In-SVG glassmorphic tooltip on hover (zero inline CSS, crisp on every screen)
     if (hoverPrice !== null) {
       const tipW = 192;
-      const tipH = 88;
+      const tipH = 70;
       const onRight = activeX + 14 + tipW <= PAD_L + PLOT_W;
       const tipX = onRight ? activeX + 14 : Math.max(PAD_L + 6, activeX - 14 - tipW);
-      const midY = yToPx(activeGross);
+      const midY = yToPx(activeNet);
       const tipY = Math.max(PAD_T + 8, Math.min(PAD_T + PLOT_H - tipH - 8, midY - tipH / 2));
 
       const tipG = el('g');
@@ -751,15 +732,8 @@
       tipG.appendChild(
         el(
           'text',
-          { x: (tipX + 12).toFixed(1), y: (tipY + 40).toFixed(1), class: 'econ-tooltip-row econ-tooltip-gross' },
-          `Gross: ${fmtUsd(activeGross, false)} / day`
-        )
-      );
-      tipG.appendChild(
-        el(
-          'text',
-          { x: (tipX + 12).toFixed(1), y: (tipY + 58).toFixed(1), class: 'econ-tooltip-row econ-tooltip-cost' },
-          `Cost:  ${fmtUsd(dailyCost, false)} / day`
+          { x: (tipX + 12).toFixed(1), y: (tipY + 40).toFixed(1), class: 'econ-tooltip-row econ-tooltip-cost' },
+          `Cost: ${fmtUsd(dailyCost, false)} / day`
         )
       );
       tipG.appendChild(
@@ -767,12 +741,12 @@
           'text',
           {
             x: (tipX + 12).toFixed(1),
-            y: (tipY + 76).toFixed(1),
+            y: (tipY + 58).toFixed(1),
             class:
               'econ-tooltip-row ' +
               (activeNet >= 0 ? 'econ-tooltip-pos' : 'econ-tooltip-neg'),
           },
-          `Net:   ${fmtUsd(activeNet, true)} / day`
+          `Net:  ${fmtUsd(activeNet, true)} / day`
         )
       );
       svg.appendChild(tipG);
