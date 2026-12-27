@@ -316,24 +316,28 @@ fn extract_description(body: &str, fallback: &str) -> String {
 fn render_mathml(raw_latex: &str, display: bool) -> String {
     // Normalize common LaTeX numeric/text escapes (`{,}`, `\,`, `\_`) so `latex2mathml` renders
     // crisp native MathML across all FIP/FRC specifications with zero client-side JavaScript.
+    // `latex2mathml` treats `_` as a subscript operator even inside `\text{...}`, so protect
+    // escaped underscores `\_` across parsing and restore literal `_` in the emitted MathML.
+    const UNDERSCORE_SENTINEL: &str = "ZZFORTUNDERSCOREZZ";
     let normalized = raw_latex
         .replace("{,}", ",")
         .replace("\\,", " ")
-        .replace("\\_", "_");
+        .replace("\\_", UNDERSCORE_SENTINEL);
     let style = if display {
         latex2mathml::DisplayStyle::Block
     } else {
         latex2mathml::DisplayStyle::Inline
     };
     match latex2mathml::latex_to_mathml(&normalized, style) {
-        Ok(mml) => {
+        Ok(mml) if !mml.contains("[PARSE ERROR") => {
+            let restored = mml.replace(UNDERSCORE_SENTINEL, "_");
             if display {
-                format!("<span class=\"math-display\">{mml}</span>")
+                format!("<span class=\"math-display\">{restored}</span>")
             } else {
-                format!("<span class=\"math-inline\">{mml}</span>")
+                format!("<span class=\"math-inline\">{restored}</span>")
             }
         }
-        Err(_) => format!("<code>{}</code>", escape(raw_latex)),
+        _ => format!("<code>{}</code>", escape(raw_latex)),
     }
 }
 
