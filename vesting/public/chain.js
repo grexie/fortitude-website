@@ -57,7 +57,7 @@ function asHex(arr, size) {
 const amount = value => BigInt('0x'+hex(unhex(value,16).reverse()));
 const key = name => hex(new TextEncoder().encode('fip101:v1:'+name));
 const rpc = async (path, body) => {
-  const response = await fetch('https://rpc.fortitude.grexie.com/'+path, {
+  const response = await fetch('https://rpc.mainnet.fortitude.grexie.com/'+path, {
     credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(8000),
     ...(body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
   });

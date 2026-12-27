@@ -8,7 +8,7 @@ const webRoot = path.join(__dirname, "..");
 const release = JSON.parse(fs.readFileSync(path.join(webRoot, "release.json"), "utf8"));
 const ver = `v${release.version}`;
 const SITE = "https://fortitude.grexie.com";
-const RPC = "https://rpc.testnet.fortitude.grexie.com";
+const RPC = "https://rpc.testnet-maranaia.fortitude.grexie.com";
 
 async function fetchText(url) {
   const r = await fetch(url, { headers: { "cache-control": "no-cache" } });

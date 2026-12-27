@@ -224,7 +224,7 @@ fn send_response(
     // Security headers (`[S-04]`)
     let _ = headers.set(
         &"content-security-policy".to_string(),
-        &[b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://honeypot.grexie.com https://rpc.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+        &[b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
     );
     let _ = headers.set(
         &"x-content-type-options".to_string(),

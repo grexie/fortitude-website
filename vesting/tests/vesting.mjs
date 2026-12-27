@@ -168,7 +168,7 @@ test('Honeypot encrypted relay, wrong network rejection, explicit calls and disc
         if (body.type==='wc_session_request') {
           assert.equal(body.method,'fort_signTransaction');
           assert.equal(body.chainId,'fortitude:4134');
-          assert.deepEqual(body.params,[{to:funds[requests].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash:pin.genesisHash,rpc_url:'https://rpc.fortitude.grexie.com'}]);
+          assert.deepEqual(body.params,[{to:funds[requests].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash:pin.genesisHash,rpc_url:'https://rpc.mainnet.fortitude.grexie.com'}]);
           requests++;
           reply=pack(session,row.topic,{type:'wc_session_response',id:body.id,result:'cd'.repeat(32)});
         } else assert.equal(body.type,'wc_session_delete');

@@ -1,7 +1,7 @@
 // Honeypot's WalletConnect v2 relay profile. All pairing state is ephemeral.
 import {NETWORK, funds, hex, unhex, digest, requireValid} from './chain.js';
 const wallet = 'https://honeypot.grexie.com';
-const rpcUrl = 'https://rpc.fortitude.grexie.com';
+const rpcUrl = 'https://rpc.mainnet.fortitude.grexie.com';
 const chain = 'fortitude:4134';
 const method = 'fort_signTransaction';
 const utf8 = new TextEncoder();

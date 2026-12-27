@@ -1,6 +1,6 @@
 [package]
 name = "fortitude-website"
-version = "0.6.0"
+version = "0.8.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/grexie/fortitude-website"
@@ -14,6 +14,7 @@ miniz_oxide = { version = "0.9", default-features = false, features = ["with-all
 
 [build-dependencies]
 flate2 = "1"
+latex2mathml = "0.2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [profile.release]

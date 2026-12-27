@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const RPC = "https://rpc.testnet.fortitude.grexie.com";
+  const RPC = "https://rpc.testnet-maranaia.fortitude.grexie.com";
   const form = document.getElementById("tx-form");
   const input = document.getElementById("tx-input");
   const badge = document.getElementById("tx-status-badge");

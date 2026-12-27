@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) v0.7.6 Testnet | Privacy, PQ Crypto &amp; Lab</title>
-  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.7.6 (Chain 4314, Protocol V12 BFT): KoalaBear + Poseidon2-16 FRI ZK-STARKs, ML-KEM-768 stealth notes and P2P mesh, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
+  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.7.6 (Chain 4314, Protocol V13 BFT): KoalaBear + Poseidon2-16 FRI ZK-STARKs, ML-KEM-768 stealth notes and P2P mesh, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
   <meta name="theme-color" content="#07070c" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/privacy/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -31,7 +31,7 @@
   <div class="wip-ribbon" role="status" aria-live="polite">
     <div class="container wip-ribbon-inner">
       <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>v0.7.6 Testnet (Chain 4314, Protocol V12):</strong> Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs and NIST post-quantum primitives (independent external PQ audit required before mainnet).</span>
+      <span><strong>v0.7.6 Testnet (Chain 4314, Protocol V13):</strong> Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARKs and NIST post-quantum primitives (independent external PQ audit required before mainnet).</span>
     </div>
   </div>
 
@@ -88,7 +88,7 @@
           <div>
             <div class="bento-tag">Shielded Note Pool (Depth-20 Poseidon2 KoalaBear Tree)</div>
             <h3>Private balances &amp; real FRI ZK-STARK spends.</h3>
-            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests) inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Plonky3 KoalaBear FRI ZK-STARK</strong> (<code>~54 KB</code> / <code>53,213–53,982 B</code> blinded leaf proof, <code>122</code>-bit classical / <code>113</code>-bit Grover-adjusted conjectured, <code>70</code>-bit proven Johnson bound, portable RFC 8439 <code>ChaCha12Rng</code>, zero trusted setup; independent PQ soundness audit pending). Live Chain <code>4314</code> Protocol V12 blocks verify individual leaf proofs plus <code>FIP-114</code> Level 2 contract proofs (<code>FTL2PF01</code>); 4-level recursive BLAKE3 outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>130</code>-bit classical / <code>120</code>-bit Grover-adjusted + <code>8</code>-bit commit PoW / <code>75</code>-bit Johnson, verified in <code>1.87–2.81 ms</code> on AWS AVX-512 / Graviton4) are implemented/benchmarked in <code>fort-zk</code> and verified via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus activation targeted at Protocol <strong>V13</strong>.</p>
+            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests) inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Plonky3 KoalaBear FRI ZK-STARK</strong> (<code>~54 KB</code> / <code>53,213–53,982 B</code> blinded leaf proof, <code>122</code>-bit classical / <code>113</code>-bit Grover-adjusted conjectured, <code>70</code>-bit proven Johnson bound, portable RFC 8439 <code>ChaCha12Rng</code>, zero trusted setup; independent PQ soundness audit pending). Live Chain <code>4314</code> Protocol V13 blocks verify individual leaf proofs plus <code>FIP-114</code> Level 2 contract proofs (<code>FTL2PF01</code>); 4-level recursive BLAKE3 outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>130</code>-bit classical / <code>120</code>-bit Grover-adjusted + <code>8</code>-bit commit PoW / <code>75</code>-bit Johnson, verified in <code>1.87–2.81 ms</code> on AWS AVX-512 / Graviton4) are implemented/benchmarked in <code>fort-zk</code> and verified via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus activation targeted at Protocol <strong>V13</strong>.</p>
           </div>
           <div class="pill-list">
             <span class="pill">note_root</span>
@@ -321,7 +321,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.7.6 Testnet (Chain 4314, Protocol V12 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
+        <span><strong>Fortitude (FORT)</strong>, v0.7.6 Testnet (Chain 4314, Protocol V13 BFT, FIP-115 Custody, FIP-114 L2), Pure Rust, MIT / Apache-2.0</span>
       </div>
       <div class="footer-links">
         <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>

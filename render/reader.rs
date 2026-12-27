@@ -48,8 +48,10 @@ impl Document<'_> {
     }
 
     fn markdown(&mut self, input: &str) -> String {
-        let options =
-            Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+        let options = Options::ENABLE_TABLES
+            | Options::ENABLE_STRIKETHROUGH
+            | Options::ENABLE_TASKLISTS
+            | Options::ENABLE_MATH;
         let mut events = Vec::new();
         let mut linked = false;
         let mut heading = None;
@@ -95,6 +97,14 @@ impl Document<'_> {
             }
             let safe = match event {
                 Event::Html(text) | Event::InlineHtml(text) => Event::Text(text),
+                Event::InlineMath(latex) => {
+                    let rendered = render_mathml(&latex, false);
+                    Event::InlineHtml(rendered.into())
+                }
+                Event::DisplayMath(latex) => {
+                    let rendered = render_mathml(&latex, true);
+                    Event::InlineHtml(rendered.into())
+                }
                 Event::Start(Tag::Link {
                     link_type,
                     dest_url,
@@ -301,6 +311,30 @@ fn extract_description(body: &str, fallback: &str) -> String {
 
     let chosen = abstract_para.or(first_good_para).unwrap_or_else(|| fallback.to_string());
     truncate_summary(&chosen, 195)
+}
+
+fn render_mathml(raw_latex: &str, display: bool) -> String {
+    // Normalize common LaTeX numeric/text escapes (`{,}`, `\,`, `\_`) so `latex2mathml` renders
+    // crisp native MathML across all FIP/FRC specifications with zero client-side JavaScript.
+    let normalized = raw_latex
+        .replace("{,}", ",")
+        .replace("\\,", " ")
+        .replace("\\_", "_");
+    let style = if display {
+        latex2mathml::DisplayStyle::Block
+    } else {
+        latex2mathml::DisplayStyle::Inline
+    };
+    match latex2mathml::latex_to_mathml(&normalized, style) {
+        Ok(mml) => {
+            if display {
+                format!("<span class=\"math-display\">{mml}</span>")
+            } else {
+                format!("<span class=\"math-inline\">{mml}</span>")
+            }
+        }
+        Err(_) => format!("<code>{}</code>", escape(raw_latex)),
+    }
 }
 
 fn truncate_summary(s: &str, max_chars: usize) -> String {

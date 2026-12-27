@@ -42,13 +42,20 @@ dependencies = [
 
 [[package]]
 name = "fortitude-website"
-version = "0.6.0"
+version = "0.8.0"
 dependencies = [
  "flate2",
+ "latex2mathml",
  "miniz_oxide",
  "pulldown-cmark",
  "wasi",
 ]
+
+[[package]]
+name = "latex2mathml"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "678cf5bdb3ba63a264e6e0c9eee36538ca1d2da0afa4dd801c1f96309e710765"
 
 [[package]]
 name = "memchr"
