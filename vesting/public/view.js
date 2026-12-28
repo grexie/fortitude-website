@@ -9,6 +9,7 @@ import {
   totalVestedAt,
   isReleasable,
   snapshot,
+  advanceIdleHead,
   receipt,
   subscribeHead,
 } from './chain.js';
@@ -277,6 +278,16 @@ function attachStream() {
       debounceTimer = setTimeout(() => {
         debounceTimer = null;
         if (activeNetKey !== scopeKey) return;
+        const activeNet = currentNet();
+        // On empty heartbeat blocks with unchanged stateRoot and no pending tx receipt,
+        // advance using 1 verified GET /block-header/<h> call instead of re-reading all 5 contracts.
+        if (head && !pending && ev.txCount === 0 && ev.stateRoot === head.stateRoot && activeNet.pin) {
+          void run(async () => {
+            const next = await advanceIdleHead(head, ev, activeNet.pin, undefined, activeNet.funds);
+            if (activeNetKey === scopeKey) head = next;
+          }, { preserveHead: true });
+          return;
+        }
         void run(() => refresh({ preserveHead: true }), { preserveHead: true });
       }, 250);
     },

@@ -155,6 +155,8 @@ export const MARANAIA_NETWORK = Object.freeze({
   wsUrl: 'wss://rpc.testnet-maranaia.fortitude.grexie.com/ws',
   daoContract: MARANAIA_DAO_CONTRACT,
   daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+  // On-demand / tx-driven BFT testnets may remain idle for >5m between blocks; still reject future skew.
+  maxBlockAgeMs: null,
 });
 
 export const NETWORKS = Object.freeze({
@@ -227,12 +229,21 @@ const key = name => hex(new TextEncoder().encode('fip101:v1:' + name));
 export function createRpc(origin = 'https://rpc.mainnet.fortitude.grexie.com') {
   const base = origin.replace(/\/+$/, '');
   return async (path, body) => {
-    const response = await fetch(base + '/' + path, {
-      credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
-      ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
-    });
-    if (!response.ok) throw new Error('Public RPC unavailable.');
-    return response.json();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await fetch(base + '/' + path, {
+        credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+        ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+      });
+      if (response.ok) return response.json();
+      if (attempt === 0 && (response.status === 429 || response.status === 502 || response.status === 503)) {
+        const retryAfter = Number(response.headers.get('retry-after'));
+        const delay = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : 600;
+        await new Promise(r => setTimeout(r, delay));
+        continue;
+      }
+      throw new Error('Public RPC unavailable.');
+    }
+    throw new Error('Public RPC unavailable.');
   };
 }
 const defaultRpc = createRpc('https://rpc.mainnet.fortitude.grexie.com');
@@ -259,7 +270,8 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
   requireValid(block.chain_id === expectedChain && block.height === head.height &&
     asHex(block.state_root, 32) === head.state_root && Number.isSafeInteger(time) &&
     time >= pin.genesisMs);
-  if (Math.abs(Date.now() - time) > 300000) {
+  const maxAge = pin.maxBlockAgeMs === undefined ? 300000 : pin.maxBlockAgeMs;
+  if (time - Date.now() > 300000 || (maxAge !== null && Date.now() - time > maxAge)) {
     throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
   }
   const elapsed = BigInt(time - pin.genesisMs);
@@ -300,6 +312,38 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
   status(end, pin);
   same(end);
   return { height: head.height, stateRoot: head.state_root, time, elapsed, rows };
+}
+
+/**
+ * Lightweight verified header advance for empty WebSocket heartbeat blocks whose `stateRoot`
+ * matches the already-verified snapshot (`txCount === 0` and unchanged `stateRoot`):
+ * fetches only `GET /block-header/<height>` (1 permit) and recomputes exact vested `due`
+ * from the verified `released` counters without re-issuing 20+ contract reads.
+ */
+export async function advanceIdleHead(prevHead, ev, pin = NETWORK, read, roster = funds) {
+  requireValid(prevHead && ev && pin && prevHead.stateRoot === ev.stateRoot && ev.txCount === 0);
+  const expectedChain = pin.chainId ?? 4134;
+  const targetHeight = Math.max(ev.height, ev.finalizedHeight);
+  requireValid(Number.isSafeInteger(targetHeight) && targetHeight > prevHead.height);
+  const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
+  const block = await fetcher('block-header/' + targetHeight);
+  const time = block.timestamp_ms;
+  requireValid(block.chain_id === expectedChain && block.height === targetHeight &&
+    asHex(block.state_root, 32) === prevHead.stateRoot && Number.isSafeInteger(time) &&
+    time >= pin.genesisMs);
+  const maxAge = pin.maxBlockAgeMs === undefined ? 300000 : pin.maxBlockAgeMs;
+  if (time - Date.now() > 300000 || (maxAge !== null && Date.now() - time > maxAge)) {
+    throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
+  }
+  const elapsed = BigInt(time - pin.genesisMs);
+  const rows = prevHead.rows.map((row, i) => {
+    const fund = roster[i];
+    const term = fund.term ?? ((fund.role ?? i) === 0 ? TERM_10Y : TERM_20Y);
+    const total = vested(fund.cap, elapsed, term);
+    requireValid(total >= row.released);
+    return { due: total - row.released, released: row.released };
+  });
+  return { height: targetHeight, stateRoot: prevHead.stateRoot, time, elapsed, rows };
 }
 
 export async function receipt(hash, pin = NETWORK, read) {

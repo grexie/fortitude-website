@@ -17,6 +17,7 @@ import {
   isReleasable,
   isCanonicalKoalaSpendPk,
   snapshot,
+  advanceIdleHead,
   receipt,
   vested,
   totalVestedAt,
@@ -153,10 +154,26 @@ test('verify all five contracts (1225B Grexie shielded + 42B DAO feeds) at one f
   const data = await snapshot(pin, read, funds);
   assert.equal(data.rows.length, 5);
 
-  // Also verify live Maranaia 4314 pin + roster shape
+  // Also verify live Maranaia 4314 pin + roster shape & 1-call WebSocket idle heartbeat advance
   const mPin = { ...MARANAIA_NETWORK, genesisMs: Date.now() - 60_000 };
   const mData = await snapshot(mPin, makeRead(mPin, maranaiaFunds, 60_000n), maranaiaFunds);
   assert.equal(mData.rows.length, 5);
+  let headerCalls = 0;
+  const advanced = await advanceIdleHead(
+    mData,
+    { height: mData.height + 1, finalizedHeight: mData.height + 1, stateRoot: mData.stateRoot, txCount: 0 },
+    mPin,
+    (p) => {
+      headerCalls++;
+      assert.equal(p, 'block-header/' + (mData.height + 1));
+      return { chain_id: 4314, height: mData.height + 1, state_root: Array(32).fill(171), timestamp_ms: mPin.genesisMs + 120_000 };
+    },
+    maranaiaFunds
+  );
+  assert.equal(headerCalls, 1);
+  assert.equal(advanced.height, mData.height + 1);
+  assert.ok(advanced.rows[0].due > mData.rows[0].due);
+  assert.equal(advanced.rows[0].released, mData.rows[0].released);
 
   // Tamper checks (fail-closed)
   for (const [path, change] of [
