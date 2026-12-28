@@ -159,6 +159,10 @@ main,
 }
 
 .net-chevron {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0;
   color: var(--muted);
   flex-shrink: 0;
   transition: transform 0.15s ease;
@@ -232,6 +236,15 @@ main,
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
+}
+
+.header-actions > button {
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
 }
 
 button {
@@ -467,7 +480,7 @@ output {
   color: var(--ink);
 }
 
-svg {
+.curve svg {
   display: block;
   width: 100%;
   height: auto;
