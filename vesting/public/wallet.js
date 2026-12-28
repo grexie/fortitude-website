@@ -1,8 +1,7 @@
 // Honeypot's WalletConnect v2 relay profile. All pairing state is ephemeral.
 import {NETWORK, funds, hex, unhex, digest, requireValid} from './chain.js';
 const wallet = 'https://honeypot.grexie.com';
-const rpcUrl = 'https://rpc.mainnet.fortitude.grexie.com';
-const chain = 'fortitude:4134';
+const defaultRpcUrl = 'https://rpc.mainnet.fortitude.grexie.com';
 const method = 'fort_signTransaction';
 const utf8 = new TextEncoder();
 const random = n => crypto.getRandomValues(new Uint8Array(n));
@@ -150,16 +149,21 @@ async function channel(bytes) {
     seenMessageIds: new Set(),
   };
 }
-export async function pair(launch, pin = NETWORK) {
-  // Bind the wallet call to the same reviewed genesis used for RPC reads.
+export async function pair(launch, pin = NETWORK, roster = funds) {
+  // Bind the wallet call to the exact reviewed genesis and chain ID used for RPC reads.
   const genesis_hash = pin?.genesisHash;
   unhex(genesis_hash,32);
+  const chainId = pin?.chainId ?? 4134;
+  requireValid(chainId === 4134 || chainId === 4314);
+  const chain = 'fortitude:' + chainId;
+  const rpcUrl = (pin?.rpcOrigin || defaultRpcUrl).replace(/\/+$/, '');
+  const accountRe = new RegExp('^fortitude:' + chainId + ':fort1[a-z0-9]{58}$');
   const raw = random(32), pairing = await channel(raw);
   const exchange = await crypto.subtle.generateKey('X25519',false,['deriveBits']);
   const proposerPublicKey = hex(new Uint8Array(await crypto.subtle.exportKey('raw',exchange.publicKey)));
   const proposalId = id();
   await publish(pairing,{type:'wc_session_propose',id:proposalId,proposerPublicKey,
-    proposer:{name:'Fortitude Vesting',description:'FIP-101 treasury releases',url:location.origin,icon:location.origin+'/logo.png'},
+    proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 treasury releases',url:location.origin,icon:location.origin+'/logo.png'},
     requiredChains:[chain],methods:[method]});
   const uri = 'wc:'+pairing.topic+'@2?relay-protocol=irn&symKey='+hex(raw)+'&relay-data=honeypot';
   launch(wallet+'/#wc='+encodeURIComponent(uri));
@@ -168,7 +172,7 @@ export async function pair(launch, pin = NETWORK) {
   if (reply.type === 'wc_session_reject') throw new Error('Connection declined.');
   requireValid(reply.walletMeta?.url === wallet && Array.isArray(reply.chains) &&
     reply.chains.length === 1 && reply.chains[0] === chain && Array.isArray(reply.accounts) &&
-    reply.accounts.some(a => /^fortitude:4134:fort1[a-z0-9]{58}$/.test(a)));
+    reply.accounts.some(a => accountRe.test(a)));
   const peer = await crypto.subtle.importKey('raw',unhex(reply.responderPublicKey,32),'X25519',false,[]);
   const shared = await crypto.subtle.deriveBits({name:'X25519',public:peer},exchange.privateKey,256);
   const base = await crypto.subtle.importKey('raw',shared,'HKDF',false,['deriveBits']);
@@ -178,15 +182,16 @@ export async function pair(launch, pin = NETWORK) {
   const expires = Date.now()+900000;
   let active = true;
   return {
+    chainId,
     code:check.slice(0,4)+'-'+check.slice(4),
     disconnect() {
       active = false;
       return publish(session,{type:'wc_session_delete',reason:'Disconnected'}).catch(()=>{});
     },
     async release(index) {
-      requireValid(active && Date.now()<expires && Number.isInteger(index) && index>=0 && index<funds.length);
+      requireValid(active && Date.now()<expires && Number.isInteger(index) && index>=0 && index<roster.length);
       const requestId = id();
-      const params = [{to:funds[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:4134,genesis_hash,rpc_url:rpcUrl}];
+      const params = [{to:roster[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:chainId,genesis_hash,rpc_url:rpcUrl}];
       await publish(session,{type:'wc_session_request',id:requestId,chainId:chain,method,params});
       const reply = await receive(session,b=>b.type==='wc_session_response' && b.id===requestId);
       if (reply.error) throw new Error('Honeypot declined or could not complete the call.');

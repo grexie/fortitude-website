@@ -1,33 +1,193 @@
-// Set only after the signed production genesis and component have been reviewed.
-// Expected {genesisHash, genesisMs, codeHash}. No runtime network overrides.
+// Mainnet Chain 4134 remains null until signed production genesis and bytecode review.
+// Expected {chainId, genesisHash, genesisMs, codeHash, rpcOrigin, wsUrl, daoContract, daoAddressHex}.
 export const NETWORK = null;
 export const UNIT = 10n ** 18n;
-export const TERM = 315360000000n;
+// Multi-horizon FIP-101 / FIP-116 vesting terms (nominal 365-day years in ms):
+// - Role 0 (Grexie Development Treasury): 10 years (sole 10-year exception)
+// - Roles 1..=4 (Fortitude Grants DAO pools): 20 years
+export const TERM_10Y = 315360000000n;
+export const TERM_20Y = 630720000000n;
+export const TERM = TERM_20Y;
+export const TOTAL_SUPPLY = 100000000n * UNIT;
+export const NETWORK_REWARDS_CAP = 60000000n * UNIT;
+export const DAO_TOTAL_CAP = 30000000n * UNIT;
+export const GREXIE_CAP = 10000000n * UNIT;
+export const TOTAL_VESTING_CAP = 40000000n * UNIT;
 // Minimum non-final release floor (FIP-101: 10^12 base units = 0.000001 FORT).
 export const MIN_RELEASE_DUST = 1_000_000_000_000n;
 // KoalaBear field prime p = 2^31 - 2^24 + 1 (every canonical spend_pk u32 LE lane must be < p).
 export const KOALABEAR_PRIME = 0x7f000001;
-// Canonical KoalaBear forts2: treasury recipients pinned from specs/FIP-101-treasuries.json
-// (each recipientHash is SHA-256 of the 1,216-byte spend_pk || viewing_ek payload).
+
+// Role 0 canonical KoalaBear forts2: recipient pinned from specs/FIP-101-treasuries.json
+// (recipientHash is SHA-256 of the 1,216-byte spend_pk || viewing_ek payload).
+const GREXIE_RECIPIENT = 'forts2:fhRzV7Obo1…qtBr96UAfU';
+const GREXIE_RECIPIENT_HASH = 'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e';
+
+export const MAINNET_DAO_CONTRACT = 'fort1sngsy2vfvywy290mjtsdcps6nmatn96hjk8rasw3lj8gfw75vngsxdwlcg';
+export const MAINNET_DAO_ADDRESS_HEX = '84d1022989611c4515fb92e0dc061a9efab99757958e3ec1d1fc8e84bbd464d1';
+
+export const MARANAIA_DAO_CONTRACT = 'fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h';
+export const MARANAIA_DAO_ADDRESS_HEX = '250e3f457ef3c158637245363d1c2f43730a0365333679b8d63e1a9e7bba7572';
+
+// Deterministic FIP-101 / FIP-116 Mainnet (Chain 4134) 5-contract roster:
+// Role 0: Grexie Development Treasury (10M, 10y, direct shielded forts2: payout)
+// Roles 1..=4: Fortitude Grants DAO ring-fenced pools (30M total, 20y, atomic DAO fundPool feed)
 export const funds = Object.freeze([
-  Object.freeze({name:'Grexie Development', cap:10000000n * UNIT,
-    to:'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
-    recipient:'forts2:fhRzV7Obo1…qtBr96UAfU', recipientHash:'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e'}),
-  Object.freeze({name:'Ecosystem Development', cap:15000000n * UNIT,
-    to:'fort137tlhw0lxxzszpd5m9ct4waxd5xg542k89h45elq2wjdtacdnfds2a7te6',
-    recipient:'forts2:BcCzKPVsP3…X6uB9Tdx1I', recipientHash:'d83979834332efb8a01495db9f063be0032b75377b291c6175af8e7b8e90fee3'}),
-  Object.freeze({name:'Community Adoption', cap:10000000n * UNIT,
-    to:'fort1gtm5mafsy52xtyfvcny5rvp0k89xkcrcae6qdn79vksdvktgwy8q8gzusd',
-    recipient:'forts2:dEUuRgXUIz…0DJnW4RKH8', recipientHash:'34f11051ba6ec5a214ffbb6e53b5a1b3db937a1c41c23382fedd35cb1427f664'}),
-  Object.freeze({name:'Security & Research', cap:5000000n * UNIT,
-    to:'fort1ld4qq80kaw3swpajwh3rm3evs0pgkqt4gpnaa62zep88sq6htalqtrqvtc',
-    recipient:'forts2:4n_IJyR6QH…7wbS_mapMU', recipientHash:'5d8e488dd50eca46048a2aca3229f14e728c764abb9cc55db528c4c60cd39335'}),
+  Object.freeze({
+    role: 0,
+    key: 'grexie_treasury',
+    name: 'Grexie Development Treasury',
+    group: 'Grexie · 10-Year Exception',
+    horizonYears: 10,
+    term: TERM_10Y,
+    cap: 10000000n * UNIT,
+    kind: 'shielded',
+    to: 'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
+    recipient: GREXIE_RECIPIENT,
+    recipientHash: GREXIE_RECIPIENT_HASH,
+    note: 'Direct shielded payout to Grexie fixed treasury wallet (1M genesis, 900k/yr).',
+  }),
+  Object.freeze({
+    role: 1,
+    key: 'ecosystem_grants',
+    name: 'Ecosystem Development',
+    group: 'Grants DAO Pool 1 · 20-Year',
+    horizonYears: 20,
+    term: TERM_20Y,
+    cap: 15000000n * UNIT,
+    kind: 'dao',
+    poolId: 1,
+    daoContract: MAINNET_DAO_CONTRACT,
+    daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
+    to: 'fort137tlhw0lxxzszpd5m9ct4waxd5xg542k89h45elq2wjdtacdnfds2a7te6',
+    recipient: 'FortitudeGrantsDAO · Pool 1',
+    note: 'Core tooling, SDKs, Forlica/ZK libraries, wallets, and open-source infrastructure (1.5M genesis, 675k/yr).',
+  }),
+  Object.freeze({
+    role: 2,
+    key: 'community_adoption',
+    name: 'Community Adoption',
+    group: 'Grants DAO Pool 2 · 20-Year',
+    horizonYears: 20,
+    term: TERM_20Y,
+    cap: 5000000n * UNIT,
+    kind: 'dao',
+    poolId: 2,
+    daoContract: MAINNET_DAO_CONTRACT,
+    daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
+    to: 'fort1gtm5mafsy52xtyfvcny5rvp0k89xkcrcae6qdn79vksdvktgwy8q8gzusd',
+    recipient: 'FortitudeGrantsDAO · Pool 2',
+    note: 'Developer education, documentation, regional communities, and adoption grants (500k genesis, 225k/yr).',
+  }),
+  Object.freeze({
+    role: 3,
+    key: 'security_research',
+    name: 'Security, Audits & Research',
+    group: 'Grants DAO Pool 3 · 20-Year',
+    horizonYears: 20,
+    term: TERM_20Y,
+    cap: 5000000n * UNIT,
+    kind: 'dao',
+    poolId: 3,
+    daoContract: MAINNET_DAO_CONTRACT,
+    daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
+    to: 'fort1ld4qq80kaw3swpajwh3rm3evs0pgkqt4gpnaa62zep88sq6htalqtrqvtc',
+    recipient: 'FortitudeGrantsDAO · Pool 3',
+    note: 'Independent PQ/STARK audits, formal verification, research, and bug bounties (500k genesis, 225k/yr).',
+  }),
+  Object.freeze({
+    role: 4,
+    key: 'sponsored_transactions',
+    name: 'Sponsored Transaction Pool',
+    group: 'Grants DAO Pool 4 · 20-Year · FIP-103',
+    horizonYears: 20,
+    term: TERM_20Y,
+    cap: 5000000n * UNIT,
+    kind: 'dao',
+    poolId: 4,
+    nonExtractable: true,
+    daoContract: MAINNET_DAO_CONTRACT,
+    daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
+    to: 'fort15yesn88vdnf46tszddvdr3f0naxp8c9dshag03ndt60j2x397jyqltuxp6',
+    recipient: 'FortitudeGrantsDAO · Pool 4 (Non-Extractable)',
+    note: 'DAO-approved smart contract fee sponsorship registry allocated strictly from already-vested funds (500k genesis, 225k/yr).',
+  }),
 ]);
 
-export function vested(cap, ms) {
+// Live Maranaia Testnet (Chain 4314) deterministic FIP-101 / FIP-116 5-contract roster.
+export const maranaiaFunds = Object.freeze([
+  Object.freeze({
+    ...funds[0],
+    to: 'fort16hq2jdgx8yuxwe73ru0wsan0p3k2g6vfmv025rpp8cafdrpvddjqq2m5vx',
+  }),
+  Object.freeze({
+    ...funds[1],
+    daoContract: MARANAIA_DAO_CONTRACT,
+    daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+    to: 'fort139vp02lu2tqs500pp4z4u370rkf009u8ep07nnez785r0hjzpzwqjuggce',
+  }),
+  Object.freeze({
+    ...funds[2],
+    daoContract: MARANAIA_DAO_CONTRACT,
+    daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+    to: 'fort1f6k6u80mzafr5fkpyvx4faav0vq6nvmhkuq93cygswhw4wg9wt5sm7l6cl',
+  }),
+  Object.freeze({
+    ...funds[3],
+    daoContract: MARANAIA_DAO_CONTRACT,
+    daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+    to: 'fort1z9y57ydhdjf4gh3gpk4eac0uq0a2rh7r9dmhhzjxr02r6gjwk8gqngqw78',
+  }),
+  Object.freeze({
+    ...funds[4],
+    daoContract: MARANAIA_DAO_CONTRACT,
+    daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+    to: 'fort194f9z8dhxhse8qywg355cxfztdcnxqqr5lu9dpdl9nudffn4t9ns7zhdg8',
+  }),
+]);
+
+export const MARANAIA_NETWORK = Object.freeze({
+  chainId: 4314,
+  genesisHash: '79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd',
+  genesisMs: 1798484400000,
+  codeHash: '40a8361f54a3f957cd867f107d673a60d5ecc3d503614ec09db6533853d1d946',
+  rpcOrigin: 'https://rpc.testnet-maranaia.fortitude.grexie.com',
+  wsUrl: 'wss://rpc.testnet-maranaia.fortitude.grexie.com/ws',
+  daoContract: MARANAIA_DAO_CONTRACT,
+  daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+});
+
+export const NETWORKS = Object.freeze({
+  maranaia: Object.freeze({
+    id: 'maranaia',
+    chainId: 4314,
+    label: 'Maranaia Testnet',
+    kicker: 'Maranaia Testnet (Chain 4314 · Live)',
+    pin: MARANAIA_NETWORK,
+    funds: maranaiaFunds,
+    daoContract: MARANAIA_DAO_CONTRACT,
+    explorerOrigin: 'https://fortscan.grexie.com',
+  }),
+  mainnet: Object.freeze({
+    id: 'mainnet',
+    chainId: 4134,
+    label: 'Mainnet Preview',
+    kicker: 'Mainnet Schedule (Chain 4134 · Pre-Genesis)',
+    pin: NETWORK,
+    funds,
+    daoContract: MAINNET_DAO_CONTRACT,
+    explorerOrigin: 'https://fortscan.grexie.com',
+  }),
+});
+
+export function vested(cap, ms, term = TERM_10Y) {
   if (ms < 0n) return 0n;
   const initial = cap / 10n;
-  return initial + (cap - initial) * (ms > TERM ? TERM : ms) / TERM;
+  const clamped = ms > term ? term : ms;
+  return initial + (cap - initial) * clamped / term;
+}
+export function totalVestedAt(ms, roster = funds) {
+  return roster.reduce((sum, f) => sum + vested(f.cap, ms, f.term), 0n);
 }
 export function isReleasable(due, released, cap) {
   return due > 0n && (due >= MIN_RELEASE_DUST || (released + due) >= cap);
@@ -48,81 +208,212 @@ export function requireValid(ok) {
 export function unhex(value, length) {
   requireValid(typeof value === 'string');
   const clean = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
-  requireValid(clean.length === length*2 && /^[a-f0-9]+$/i.test(clean));
-  return Uint8Array.from(clean.toLowerCase().match(/../g), s => parseInt(s,16));
+  requireValid(clean.length === length * 2 && /^[a-f0-9]+$/i.test(clean));
+  return Uint8Array.from(clean.toLowerCase().match(/../g), s => parseInt(s, 16));
 }
 function asHex(val, size) {
   if (typeof val === 'string') {
     const clean = val.startsWith('0x') || val.startsWith('0X') ? val.slice(2) : val;
-    requireValid(clean.length === size*2 && /^[a-f0-9]+$/i.test(clean));
+    requireValid(clean.length === size * 2 && /^[a-f0-9]+$/i.test(clean));
     return clean.toLowerCase();
   }
   requireValid(Array.isArray(val) && val.length === size &&
     val.every(b => Number.isInteger(b) && b >= 0 && b < 256));
   return hex(val);
 }
-const amount = value => BigInt('0x'+hex(unhex(value,16).reverse()));
-const key = name => hex(new TextEncoder().encode('fip101:v1:'+name));
-const rpc = async (path, body) => {
-  const response = await fetch('https://rpc.mainnet.fortitude.grexie.com/'+path, {
-    credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(8000),
-    ...(body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
-  });
-  if (!response.ok) throw new Error('Public RPC unavailable.');
-  return response.json();
-};
+const amount = value => BigInt('0x' + hex(unhex(value, 16).reverse()));
+const key = name => hex(new TextEncoder().encode('fip101:v1:' + name));
+
+export function createRpc(origin = 'https://rpc.mainnet.fortitude.grexie.com') {
+  const base = origin.replace(/\/+$/, '');
+  return async (path, body) => {
+    const response = await fetch(base + '/' + path, {
+      credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+      ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+    });
+    if (!response.ok) throw new Error('Public RPC unavailable.');
+    return response.json();
+  };
+}
+const defaultRpc = createRpc('https://rpc.mainnet.fortitude.grexie.com');
+
 function status(s, pin) {
-  requireValid(s.chain_id === 4134 && s.shielded_only === true &&
+  const expectedChain = pin.chainId ?? 4134;
+  requireValid(s.chain_id === expectedChain && s.shielded_only === true &&
     s.genesis_hash === pin.genesisHash && Number.isSafeInteger(s.height) &&
     s.height > 0 && s.finalized_height === s.height);
-  unhex(s.state_root,32);
+  unhex(s.state_root, 32);
 }
-export async function snapshot(pin = NETWORK, read = rpc, roster = funds) {
+
+export async function snapshot(pin = NETWORK, read, roster = funds) {
   requireValid(pin && Number.isSafeInteger(pin.genesisMs) && pin.genesisMs > 0);
-  unhex(pin.genesisHash,32);
-  unhex(pin.codeHash,32);
-  const head = await read('status');
-  status(head,pin);
+  unhex(pin.genesisHash, 32);
+  unhex(pin.codeHash, 32);
+  const expectedChain = pin.chainId ?? 4134;
+  const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
+  const head = await fetcher('status');
+  status(head, pin);
   const same = s => requireValid(s.height === head.height && s.state_root === head.state_root);
-  const block = await read('block-header/'+head.height);
+  const block = await fetcher('block-header/' + head.height);
   const time = block.timestamp_ms;
-  requireValid(block.chain_id === 4134 && block.height === head.height &&
-    asHex(block.state_root,32) === head.state_root && Number.isSafeInteger(time) &&
+  requireValid(block.chain_id === expectedChain && block.height === head.height &&
+    asHex(block.state_root, 32) === head.state_root && Number.isSafeInteger(time) &&
     time >= pin.genesisMs);
-  if (Math.abs(Date.now()-time) > 300000) {
+  if (Math.abs(Date.now() - time) > 300000) {
     throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
   }
-  const elapsed = BigInt(time-pin.genesisMs);
+  const elapsed = BigInt(time - pin.genesisMs);
   const rows = await Promise.all(roster.map(async (fund, i) => {
     const to = fund.to;
+    const role = fund.role ?? i;
+    const term = fund.term ?? (role === 0 ? TERM_10Y : TERM_20Y);
     const [acct, conf, paid, call] = await Promise.all([
-      read('account/'+to), read('storage/'+to+'/'+key('config')),
-      read('storage/'+to+'/'+key('released')), read('call',{to,data_hex:'30792662'})
+      fetcher('account/' + to),
+      fetcher('storage/' + to + '/' + key('config')),
+      fetcher('storage/' + to + '/' + key('released')),
+      fetcher('call', { to, data_hex: '30792662' })
     ]);
-    [conf,paid,call].forEach(same);
-    const cfg = unhex(conf.value_hex,1225);
-    requireValid(asHex(acct.code_hash,32) === pin.codeHash && cfg[0] === i &&
-      new DataView(cfg.buffer).getBigUint64(1,true) === BigInt(pin.genesisMs) &&
-      isCanonicalKoalaSpendPk(cfg.subarray(9, 41)) &&
-      await digest(cfg.slice(9)) === fund.recipientHash);
+    [conf, paid, call].forEach(same);
+    requireValid(asHex(acct.code_hash, 32) === pin.codeHash);
+    if (fund.kind === 'dao') {
+      // DAO pool feed config: role(1) || genesis_ms(8 LE) || dao_contract(32) || pool_id(1)
+      const cfg = unhex(conf.value_hex, 42);
+      const expectedDaoHex = (fund.daoAddressHex || pin.daoAddressHex || '').toLowerCase();
+      unhex(expectedDaoHex, 32);
+      requireValid(cfg[0] === role &&
+        new DataView(cfg.buffer).getBigUint64(1, true) === BigInt(pin.genesisMs) &&
+        hex(cfg.subarray(9, 41)) === expectedDaoHex &&
+        cfg[41] === fund.poolId);
+    } else {
+      // Direct shielded payout config: role(1) || genesis_ms(8 LE) || spend_pk(32) || viewing_ek(1184)
+      const cfg = unhex(conf.value_hex, 1225);
+      requireValid(cfg[0] === role &&
+        new DataView(cfg.buffer).getBigUint64(1, true) === BigInt(pin.genesisMs) &&
+        isCanonicalKoalaSpendPk(cfg.subarray(9, 41)) &&
+        await digest(cfg.slice(9)) === fund.recipientHash);
+    }
     const due = amount(call.output_hex), released = amount(paid.value_hex);
-    requireValid(due + released === vested(fund.cap,elapsed));
-    return {due,released};
+    requireValid(due + released === vested(fund.cap, elapsed, term));
+    return { due, released };
   }));
-  const end = await read('status');
-  status(end,pin);
+  const end = await fetcher('status');
+  status(end, pin);
   same(end);
-  return {height:head.height, time, elapsed, rows};
+  return { height: head.height, stateRoot: head.state_root, time, elapsed, rows };
 }
-export async function receipt(hash, pin = NETWORK, read = rpc) {
-  unhex(hash,32);
+
+export async function receipt(hash, pin = NETWORK, read) {
+  unhex(hash, 32);
   requireValid(pin);
-  const tx = await read('receipt/'+hash);
-  const s = await read('status');
-  status(s,pin);
-  requireValid(asHex(tx.tx_hash,32) === hash && Number.isSafeInteger(tx.block_height) &&
+  const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
+  const tx = await fetcher('receipt/' + hash);
+  const s = await fetcher('status');
+  status(s, pin);
+  requireValid(asHex(tx.tx_hash, 32) === hash && Number.isSafeInteger(tx.block_height) &&
     tx.block_height > 0 && tx.block_height <= s.finalized_height);
-  if (tx.success === false) return {failed:true};
+  if (tx.success === false) return { failed: true };
   requireValid(tx.success === true);
-  return {released:amount(asHex(tx.output,16)), height:tx.block_height};
+  return { released: amount(asHex(tx.output, 16)), height: tx.block_height };
+}
+
+/**
+ * Subscribe to real-time Fortitude WebSocket BlockEvent notifications (`wss://<rpc>/ws`).
+ * Uses jittered exponential backoff and visibility/online recovery; zero REST polling loops.
+ */
+export function subscribeHead(pin, { onHead, onStatus } = {}) {
+  if (!pin?.wsUrl || typeof WebSocket === 'undefined') {
+    onStatus?.('offline');
+    return () => {};
+  }
+  const expectedChain = pin.chainId ?? 4134;
+  let closed = false;
+  let ws = null;
+  let reconnectTimer = null;
+  let backoffMs = 1000;
+  let lastHeight = 0;
+  let lastStateRoot = '';
+
+  const setStatus = s => { if (!closed) onStatus?.(s); };
+  const clearReconnect = () => {
+    if (reconnectTimer !== null) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  };
+  const scheduleReconnect = () => {
+    if (closed) return;
+    clearReconnect();
+    setStatus('reconnecting');
+    const delay = Math.round(backoffMs * (0.8 + Math.random() * 0.4));
+    backoffMs = Math.min(backoffMs * 2, 30000);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      if (!closed && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) {
+        connect();
+      }
+    }, delay);
+  };
+  const connect = () => {
+    if (closed) return;
+    clearReconnect();
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    setStatus(lastHeight > 0 ? 'reconnecting' : 'connecting');
+    let socket;
+    try { socket = new WebSocket(pin.wsUrl); } catch { scheduleReconnect(); return; }
+    ws = socket;
+    socket.onopen = () => {
+      if (closed || ws !== socket) { socket.close(); return; }
+      backoffMs = 1000;
+      setStatus('live');
+    };
+    socket.onmessage = msg => {
+      if (closed || ws !== socket || typeof msg.data !== 'string') return;
+      let ev;
+      try { ev = JSON.parse(msg.data); } catch { return; }
+      if (!ev || ev.chain_id !== expectedChain ||
+        !Number.isSafeInteger(ev.height) || ev.height <= 0 ||
+        !Number.isSafeInteger(ev.finalized_height) ||
+        typeof ev.state_root !== 'string') return;
+      backoffMs = 1000;
+      setStatus('live');
+      const h = Math.max(ev.height, ev.finalized_height);
+      if (h > lastHeight || (h === lastHeight && ev.state_root !== lastStateRoot)) {
+        lastHeight = h;
+        lastStateRoot = ev.state_root;
+        onHead?.({
+          event: typeof ev.event === 'string' ? ev.event : 'head',
+          chainId: ev.chain_id,
+          height: ev.height,
+          finalizedHeight: ev.finalized_height,
+          stateRoot: ev.state_root,
+          txCount: typeof ev.tx_count === 'number' && Number.isFinite(ev.tx_count) ? ev.tx_count : 0,
+        });
+      }
+    };
+    socket.onerror = () => {};
+    socket.onclose = () => {
+      if (ws === socket) ws = null;
+      if (!closed) scheduleReconnect();
+    };
+  };
+  const onResume = () => {
+    if (closed || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+    if (!ws || ws.readyState === WebSocket.CLOSED) {
+      backoffMs = 1000;
+      connect();
+    }
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onResume);
+  if (typeof window !== 'undefined') window.addEventListener('online', onResume);
+  connect();
+  return () => {
+    closed = true;
+    clearReconnect();
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onResume);
+    if (typeof window !== 'undefined') window.removeEventListener('online', onResume);
+    if (ws) {
+      try { ws.onclose = null; ws.onerror = null; ws.onmessage = null; ws.close(); } catch {}
+      ws = null;
+    }
+  };
 }

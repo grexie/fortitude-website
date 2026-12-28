@@ -1,126 +1,320 @@
-import {NETWORK, UNIT, TERM, MIN_RELEASE_DUST, funds, vested, isReleasable, snapshot, receipt} from './chain.js';
+import {
+  NETWORKS,
+  UNIT,
+  TERM_10Y,
+  TERM_20Y,
+  TOTAL_VESTING_CAP,
+  MIN_RELEASE_DUST,
+  vested,
+  totalVestedAt,
+  isReleasable,
+  snapshot,
+  receipt,
+  subscribeHead,
+} from './chain.js';
 import {pair} from './wallet.js';
 
 const byId = id => document.getElementById(id);
-const text = (id,str) => { byId(id).textContent = str; };
-const announce = str => text('notice',str);
+const text = (id, str) => { byId(id).textContent = str; };
+const announce = str => text('notice', str);
 const slider = byId('at'), dialog = byId('confirm');
-let head, session, reviewed, pending, busy = false;
-const amount = (n,full=false) => {
-  const fraction = (n%UNIT).toString().padStart(18,'0').slice(0,full?18:2).replace(/0+$/,'');
-  if (!full && n>0n && n<UNIT/100n) return '<0.01';
-  return (n/UNIT).toLocaleString('en-US')+(fraction?'.'+fraction:'');
+
+let activeNetKey = 'maranaia';
+let head = null;
+let session = null;
+let reviewed = null;
+let pending = null;
+let busy = false;
+let wsStatus = 'connecting';
+let unsubscribeWs = null;
+let refreshQueued = false;
+let rows = [];
+
+const currentNet = () => NETWORKS[activeNetKey];
+
+const amount = (n, full = false) => {
+  const fraction = (n % UNIT).toString().padStart(18, '0').slice(0, full ? 18 : 2).replace(/0+$/, '');
+  if (!full && n > 0n && n < UNIT / 100n) return '<0.01';
+  return (n / UNIT).toLocaleString('en-US') + (fraction ? '.' + fraction : '');
 };
-function element(tag, parent, str) {
+
+function element(tag, parent, str, cls) {
   const item = document.createElement(tag);
+  if (cls) item.className = cls;
   if (str !== undefined) item.textContent = str;
   parent.append(item);
   return item;
 }
-const rows = funds.map((fund,i) => {
-  const row = element('article',byId('rows'));
-  const title = element('div',row);
-  element('strong',title,fund.name);
-  const more = element('details',title);
-  element('summary',more,'Contract details');
-  element('p',more,NETWORK?'Vesting contract':'Proposed contract');
-  element('code',more,fund.to);
-  element('p',more,'Fixed treasury wallet');
-  element('code',more,fund.recipient);
-  const link = element('a',element('p',more),'Full recipient manifest ↗');
-  link.href = 'https://fortitude.grexie.com/specs/FIP-101-treasuries.json';
-  const values = ['Allocation','Vested','Released'].map(label => {
-    const cell = element('div',row);
-    const name = element('span',cell,label);
-    return {name,value:element('strong',cell)};
-  });
-  const button = element('button',row,'Withdraw');
-  button.setAttribute('aria-label','Withdraw to '+fund.name);
-  button.onclick = () => {
-    if (!session || busy || !head || pending) return;
-    reviewed = {index:i,paid:head.rows[i].released,session};
-    text('dialogTitle',fund.name);
-    text('detail','Available at block '+head.height+': '+amount(head.rows[i].due,true)+' FORT. Compare the code '+session.code+' in Honeypot before approving.');
-    text('destination','Chain 4134, release(), zero attached FORT, gas limit 2,000,000, '+fund.to+' -> '+fund.recipient);
-    dialog.showModal();
-  };
-  return {button,values};
-});
-function draw() {
-  const ms = head ? head.elapsed : BigInt(slider.value)*TERM/1000n;
-  const fraction = Number(ms>TERM ? TERM : ms)/Number(TERM);
-  const x = fraction*480, y = 116-108*fraction;
-  byId('marker').setAttribute('cx',x);
-  byId('marker').setAttribute('cy',y);
-  byId('guide').setAttribute('d','M'+x+' '+y+'V128');
-  if (head) slider.value = Math.round(fraction*1000);
-  const when = ms === 0n ? 'At genesis' : 'Year '+(10*fraction).toFixed(2).replace(/\.?0+$/,'');
-  slider.setAttribute('aria-valuetext',when);
-  text('percent',Number((10+90*fraction).toFixed(2))+'%');
-  text('display',head?'TOTAL VESTED':'SCHEDULE PREVIEW');
-  text('explain',head ? 'Block '+head.height+' ('+new Date(head.time).toUTCString()+')' :
-    ms === 0n ? '10% available at genesis' : when+' (projected vesting)');
-  let total = 0n;
-  rows.forEach(({button,values},i)=>{
-    const cap = funds[i].cap, cumulative = vested(cap,ms), live = head?.rows[i];
-    total += cumulative;
-    values[1].name.textContent = live?'Available':'Vested';
-    [cap,live?.due ?? cumulative,live?.released].forEach((n,j)=>{
-      values[j].value.textContent = n === undefined?'-':amount(n);
-      values[j].value.title = n === undefined?'Awaiting verified data':amount(n,true)+' FORT';
+
+function buildRows() {
+  const container = byId('rows');
+  container.replaceChildren();
+  const net = currentNet();
+  const liveMode = !!net.pin;
+  rows = net.funds.map((fund, i) => {
+    const row = element('article', container);
+    const title = element('div', row);
+    const headRow = element('div', title, undefined, 'row-title');
+    element('strong', headRow, fund.name);
+    element('span', headRow, fund.horizonYears + 'y', 'horizon-badge ' + (fund.kind === 'dao' ? 'dao' : 'grexie'));
+    element('div', title, fund.group, 'row-sub');
+
+    const more = element('details', title);
+    element('summary', more, 'Contract details');
+    element('p', more, fund.note);
+    element('p', more, liveMode ? 'Immutable vesting contract' : 'Deterministic vesting contract');
+    const addrLine = element('p', more);
+    element('code', addrLine, fund.to);
+    if (liveMode) {
+      const expLink = element('a', element('p', more), 'View on Fortscan ↗');
+      expLink.href = net.explorerOrigin + '/address/' + fund.to;
+      expLink.target = '_blank';
+      expLink.rel = 'noopener noreferrer';
+    }
+    element('p', more, fund.kind === 'dao' ? 'Fixed Grants DAO destination' : 'Fixed shielded treasury wallet');
+    element('code', more, fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient);
+    const specLink = element('a', element('p', more),
+      fund.kind === 'dao' ? 'Fortitude Grants Portal (FIP-116) ↗' : 'Full recipient manifest (FIP-101) ↗');
+    specLink.href = fund.kind === 'dao'
+      ? 'https://grants.fortitude.grexie.com/'
+      : 'https://fortitude.grexie.com/specs/FIP-101-treasuries.json';
+
+    const values = ['Allocation', 'Vested', 'Released'].map(label => {
+      const cell = element('div', row);
+      const name = element('span', cell, label);
+      return { name, value: element('strong', cell) };
     });
-    const dustBlocked = !!live && live.due < MIN_RELEASE_DUST && (live.released + live.due) < cap;
-    button.disabled = busy || !live?.due || dustBlocked || !session || !!pending;
+
+    const button = element('button', row, fund.kind === 'dao' ? 'Release to DAO' : 'Withdraw');
+    button.setAttribute('aria-label', (fund.kind === 'dao' ? 'Release to DAO for ' : 'Withdraw to ') + fund.name);
+    button.onclick = () => {
+      const activePin = currentNet().pin;
+      if (!activePin || !session || busy || !head || pending) return;
+      reviewed = { index: i, paid: head.rows[i].released, session, netKey: activeNetKey };
+      text('dialogTitle', fund.name);
+      text('detail', 'Available at block ' + head.height + ': ' + amount(head.rows[i].due, true) +
+        ' FORT. Compare the code ' + session.code + ' in Honeypot before approving.');
+      text('destination', 'Chain ' + activePin.chainId + ', release(), zero attached FORT, gas limit 2,000,000, ' +
+        fund.to + ' -> ' + (fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient));
+      dialog.showModal();
+    };
+    return { button, values };
   });
-  text('total',amount(total));
-  text('locked',amount(40000000n*UNIT-total));
-  text('connect',session?'Disconnect':'Connect Honeypot');
-  byId('connect').disabled = busy || (!head && !session);
-  text('refresh',NETWORK ? (pending?'Check receipt':'Refresh') : 'Reset preview');
-  byId('refresh').disabled = busy;
-  slider.disabled = !!NETWORK;
-  byId('network').classList.toggle('live',!!head);
-  if (NETWORK) text('network',head?'Finalized block '+head.height:'No verified data');
 }
+
+// Piecewise-linear 20-year combined vesting coordinate mapping:
+// SVG box: x in [0, 480] for t in [0, 20y]; y in [8, 128] for vested in [40M, 0]
+function pointForElapsed(ms, roster) {
+  const clamped = ms < 0n ? 0n : (ms > TERM_20Y ? TERM_20Y : ms);
+  const xFrac = Number(clamped) / Number(TERM_20Y);
+  const v = totalVestedAt(clamped, roster);
+  const yFrac = Number(v) / Number(TOTAL_VESTING_CAP);
+  return { x: xFrac * 480, y: 128 - 120 * yFrac, xFrac, yFrac, total: v };
+}
+
+function draw() {
+  const net = currentNet();
+  const pin = net.pin;
+  const ms = head ? head.elapsed : BigInt(slider.value) * TERM_20Y / 1000n;
+  const pt = pointForElapsed(ms, net.funds);
+
+  byId('marker').setAttribute('cx', pt.x.toFixed(2));
+  byId('marker').setAttribute('cy', pt.y.toFixed(2));
+  byId('guide').setAttribute('d', 'M' + pt.x.toFixed(2) + ' ' + pt.y.toFixed(2) + 'V128');
+  if (head) slider.value = Math.round(pt.xFrac * 1000);
+
+  const yearsNum = 20 * pt.xFrac;
+  const when = ms === 0n ? 'At genesis' : 'Year ' + yearsNum.toFixed(2).replace(/\.?0+$/, '');
+  slider.setAttribute('aria-valuetext', when);
+
+  const pct = Number((pt.yFrac * 100).toFixed(2));
+  text('percent', pct + '%');
+  text('kicker', net.kicker);
+  text('display', head ? 'TOTAL VESTED' : 'SCHEDULE PREVIEW');
+  text('explain', head
+    ? 'Block ' + head.height.toLocaleString('en-US') + ' (' + new Date(head.time).toUTCString() + ')'
+    : (ms === 0n
+      ? '10% available at genesis (1M Grexie + 3M Grants DAO)'
+      : when + ' · Grexie ' + amount(vested(net.funds[0].cap, ms, TERM_10Y)) + ' / DAO ' +
+        amount(pt.total - vested(net.funds[0].cap, ms, TERM_10Y)) + ' FORT'));
+
+  let total = 0n;
+  let totalReleased = 0n;
+  rows.forEach(({ button, values }, i) => {
+    const fund = net.funds[i];
+    const cumulative = vested(fund.cap, ms, fund.term);
+    const live = head?.rows[i];
+    total += cumulative;
+    if (live) totalReleased += live.released;
+    values[1].name.textContent = live ? 'Releasable' : 'Vested';
+    [fund.cap, live?.due ?? cumulative, live?.released].forEach((n, j) => {
+      values[j].value.textContent = n === undefined ? '—' : amount(n);
+      values[j].value.title = n === undefined ? 'Awaiting verified live state' : amount(n, true) + ' FORT';
+    });
+    const dustBlocked = !!live && live.due < MIN_RELEASE_DUST && (live.released + live.due) < fund.cap;
+    button.disabled = busy || !pin || !live?.due || dustBlocked || !session || !!pending;
+  });
+
+  text('total', amount(total));
+  text('locked', amount(TOTAL_VESTING_CAP - total));
+  text('releasedTotal', head ? amount(totalReleased) : '—');
+  text('connect', session ? 'Disconnect' : 'Connect Honeypot');
+  byId('connect').disabled = busy || (!head && !session) || !pin;
+  text('refresh', pin ? (pending ? 'Check receipt' : 'Refresh') : 'Reset preview');
+  byId('refresh').disabled = busy;
+  slider.disabled = !!pin;
+
+  const badge = byId('network');
+  badge.classList.toggle('live', !!head && wsStatus === 'live');
+  badge.classList.toggle('reconnecting', !!pin && (!head || wsStatus !== 'live'));
+  if (!pin) {
+    text('network', 'Awaiting Mainnet 4134 genesis');
+  } else if (head) {
+    const streamLabel = wsStatus === 'live' ? 'Live WS' : wsStatus === 'reconnecting' ? 'Reconnecting WS' : 'Syncing';
+    text('network', streamLabel + ' · Block ' + head.height.toLocaleString('en-US'));
+  } else {
+    text('network', 'Hydrating Chain ' + pin.chainId + '…');
+  }
+
+  for (const btn of document.querySelectorAll('[data-net]')) {
+    const selected = btn.getAttribute('data-net') === activeNetKey;
+    btn.classList.toggle('active', selected);
+    btn.setAttribute('aria-pressed', String(selected));
+  }
+}
+
 async function checkReceipt() {
-  const {hash,index,paid} = pending;
+  const { hash, index, paid } = pending;
+  const pin = currentNet().pin;
   let tx;
-  try { tx = await receipt(hash); } catch {
-    announce('Submitted ('+hash+'). Receipt unconfirmed; check again before another withdrawal.');
+  try { tx = await receipt(hash, pin); } catch {
+    announce('Submitted (' + hash + '). Receipt unconfirmed; waiting for the next finalized block.');
     return;
   }
   if (tx.failed) {
     pending = null;
-    announce('The contract call failed ('+hash+')');
+    announce('The contract call failed (' + hash + ').');
     return;
   }
-  if (!head || head.height < tx.height || head.rows[index].released < paid+tx.released) {
-    announce('Waiting for matching treasury state ('+hash+')');
+  if (!head || head.height < tx.height || head.rows[index].released < paid + tx.released) {
+    announce('Waiting for matching treasury state (' + hash + ')…');
     return;
   }
   pending = null;
-  announce('Receipt at block '+tx.height+': '+amount(tx.released,true)+' FORT released ('+hash+')');
+  announce('Finalized at block ' + tx.height + ': ' + amount(tx.released, true) + ' FORT released (' + hash + ').');
 }
-async function run(action) {
-  if (busy) return;
+
+async function run(action, { preserveHead = false } = {}) {
+  if (busy) {
+    refreshQueued = true;
+    return;
+  }
   busy = true;
   draw();
-  try { await action(); }
-  catch {
-    head = null;
-    announce(pending?'Awaiting verification ('+pending.hash+')':'Could not verify the public network or wallet. Check Honeypot activity before retrying.');
-  } finally { busy = false; draw(); }
+  try {
+    await action();
+  } catch {
+    if (!preserveHead) head = null;
+    announce(pending
+      ? 'Awaiting verification (' + pending.hash + ').'
+      : (preserveHead && head
+        ? 'Reconnecting to Chain ' + currentNet().chainId + ' (showing last verified block ' + head.height + ').'
+        : 'Could not verify the public network or wallet. Check Honeypot activity before retrying.'));
+  } finally {
+    busy = false;
+    draw();
+    if (refreshQueued) {
+      refreshQueued = false;
+      void run(() => refresh({ preserveHead: true }), { preserveHead: true });
+    }
+  }
 }
-async function refresh() {
-  if (!NETWORK) { slider.value=0; return; }
-  head = await snapshot();
-  if (pending) await checkReceipt();
-  else announce(session ? 'Honeypot connected. Compare '+session.code+' in both windows.' :
-    'Connect Honeypot to request a withdrawal. Available amounts are shown in FORT.');
+
+async function refresh({ preserveHead = false } = {}) {
+  const net = currentNet();
+  if (!net.pin) {
+    slider.value = 0;
+    announce('Interactive preview of the FIP-100 / FIP-101 / FIP-116 Mainnet (Chain 4134) vesting schedule: 10M Grexie (10-year) + 30M Fortitude Grants DAO across 4 ring-fenced pools (20-year). Switch to Maranaia Testnet (4314) for live on-chain balances.');
+    return;
+  }
+  const expectedKey = activeNetKey;
+  const nextHead = await snapshot(net.pin, undefined, net.funds);
+  if (activeNetKey !== expectedKey) return;
+  head = nextHead;
+  if (pending) {
+    await checkReceipt();
+  } else {
+    announce(session
+      ? 'Honeypot connected on Chain ' + net.pin.chainId + '. Compare ' + session.code + ' in both windows.'
+      : 'Verified all 5 immutable vesting contracts on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates. Connect Honeypot to release vested FORT.');
+  }
 }
-byId('refresh').onclick = () => run(refresh);
+
+function attachStream() {
+  if (unsubscribeWs) {
+    unsubscribeWs();
+    unsubscribeWs = null;
+  }
+  const net = currentNet();
+  if (!net.pin) {
+    wsStatus = 'offline';
+    draw();
+    return;
+  }
+  const scopeKey = activeNetKey;
+  let debounceTimer = null;
+  const stop = subscribeHead(net.pin, {
+    onStatus: s => {
+      if (activeNetKey !== scopeKey) return;
+      wsStatus = s;
+      draw();
+    },
+    onHead: ev => {
+      if (activeNetKey !== scopeKey) return;
+      const nextHeight = Math.max(ev.height, ev.finalizedHeight);
+      if (head && nextHeight <= head.height && ev.stateRoot === head.stateRoot) return;
+      if (debounceTimer !== null) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        if (activeNetKey !== scopeKey) return;
+        void run(() => refresh({ preserveHead: true }), { preserveHead: true });
+      }, 250);
+    },
+  });
+  unsubscribeWs = () => {
+    if (debounceTimer !== null) clearTimeout(debounceTimer);
+    stop();
+  };
+}
+
+async function selectNetwork(key) {
+  if (!NETWORKS[key] || key === activeNetKey) return;
+  if (session) {
+    const old = session;
+    session = null;
+    await old.disconnect();
+  }
+  activeNetKey = key;
+  head = null;
+  pending = null;
+  reviewed = null;
+  wsStatus = currentNet().pin ? 'connecting' : 'offline';
+  buildRows();
+  draw();
+  attachStream();
+  await run(() => refresh({ preserveHead: false }));
+}
+
+for (const btn of document.querySelectorAll('[data-net]')) {
+  btn.onclick = () => { void selectNetwork(btn.getAttribute('data-net')); };
+}
+
+byId('refresh').onclick = () => run(() => refresh({ preserveHead: false }));
 slider.oninput = draw;
-byId('connect').onclick = () => run(async()=>{
+
+byId('connect').onclick = () => run(async () => {
+  const net = currentNet();
+  if (!net.pin) return;
   if (session) {
     const old = session;
     session = null;
@@ -128,38 +322,40 @@ byId('connect').onclick = () => run(async()=>{
     await old.disconnect();
     return;
   }
-  const tab = window.open('about:blank','_blank');
+  const tab = window.open('about:blank', '_blank');
   if (!tab) { announce('Allow pop-ups to open Honeypot.'); return; }
   tab.opener = null;
   announce('Approve the connection in Honeypot, then return here.');
   let opened = false;
   try {
-    session = await pair(url=>{ tab.location.replace(url); opened=true; });
-    await refresh();
+    session = await pair(url => { tab.location.replace(url); opened = true; }, net.pin, net.funds);
+    await refresh({ preserveHead: true });
   } finally { if (!opened) tab.close(); }
-});
+}, { preserveHead: true });
+
 byId('cancel').onclick = () => dialog.close();
 byId('sign').onclick = () => {
-  if (!dialog.open || !reviewed || reviewed.session!==session) return;
-  const {index,paid} = reviewed;
+  if (!dialog.open || !reviewed || reviewed.session !== session || reviewed.netKey !== activeNetKey) return;
+  const { index, paid } = reviewed;
+  const net = currentNet();
   dialog.close();
   reviewed = null;
-  run(async()=>{
-    head = await snapshot();
+  run(async () => {
+    head = await snapshot(net.pin, undefined, net.funds);
     const row = head.rows[index];
-    if (row.released!==paid || !isReleasable(row.due, row.released, funds[index].cap)) {
+    if (row.released !== paid || !isReleasable(row.due, row.released, net.funds[index].cap)) {
       announce('Treasury balance changed or is below the minimum release dust floor. Review the latest amounts.');
       return;
     }
-    announce('Review the contract call in Honeypot. Compare '+session.code+' before confirming.');
+    announce('Review the contract call in Honeypot. Compare ' + session.code + ' before confirming.');
     const hash = await session.release(index);
-    pending = {hash,index,paid};
-    announce('Submitted ('+hash+'). Waiting for a finalized receipt.');
-    await refresh();
-  });
+    pending = { hash, index, paid };
+    announce('Submitted (' + hash + '). Waiting for finalized receipt over WebSocket.');
+    await refresh({ preserveHead: true });
+  }, { preserveHead: true });
 };
+
+buildRows();
 draw();
-if (NETWORK) {
-  run(refresh);
-  setInterval(()=>{ if (!document.hidden && !dialog.open && (pending || !head || Date.now()-head.time>30000)) run(refresh); },15000);
-}
+attachStream();
+void run(() => refresh({ preserveHead: false }));

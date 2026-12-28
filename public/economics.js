@@ -11,11 +11,11 @@
   const VALIDATOR_OPERATOR_WEIGHT_CAP = 0.10; // Protocol V13 single-operator committee voting-weight cap
 
   const ERAS = [
-    { label: 'Era 0 · Years 0–4', short: 'Years 0–4' },
-    { label: 'Era 1 · Years 4–8', short: 'Years 4–8' },
-    { label: 'Era 2 · Years 8–12', short: 'Years 8–12' },
-    { label: 'Era 3 · Years 12–16', short: 'Years 12–16' },
-    { label: 'Era 4 · Years 16–20', short: 'Years 16–20' },
+    { label: 'Era 0, Years 0–4', short: 'Years 0–4' },
+    { label: 'Era 1, Years 4–8', short: 'Years 4–8' },
+    { label: 'Era 2, Years 8–12', short: 'Years 8–12' },
+    { label: 'Era 3, Years 12–16', short: 'Years 12–16' },
+    { label: 'Era 4, Years 16–20', short: 'Years 16–20' },
   ];
 
   // Smooth logarithmic-feel TPS steps (10 TPS .. 5,000 TPS)
@@ -71,8 +71,8 @@
           dailyFort,
           dailyCost,
           tierDesc: `${tier} + NVMe + P2P`,
-          infraSub: `${nodeCount} active committee · ${tier} class`,
-          pillDesc: `15% BFT Consensus · ${tier}`,
+          infraSub: `${nodeCount} active committee, ${tier} class`,
+          pillDesc: `15% BFT Consensus, ${tier}`,
         };
       },
     },
@@ -105,9 +105,9 @@
         return {
           dailyFort,
           dailyCost,
-          tierDesc: `${tier} · ${rollingTb.toFixed(1)} TB NVMe/S3`,
-          infraSub: `${nodeCount} archive nodes · ${rollingTb.toFixed(1)} TB footprint`,
-          pillDesc: `35% Archive + Retrieval · ${tier}`,
+          tierDesc: `${tier}, ${rollingTb.toFixed(1)} TB NVMe/S3`,
+          infraSub: `${nodeCount} archive nodes, ${rollingTb.toFixed(1)} TB footprint`,
+          pillDesc: `35% Archive + Retrieval, ${tier}`,
         };
       },
     },
@@ -144,9 +144,9 @@
         return {
           dailyFort,
           dailyCost,
-          tierDesc: `c7a.4xlarge Spot · ${utilPct}% load`,
-          infraSub: `${nodeCount} workers · ${utilPct}% of 66.9 TPS/node`,
-          pillDesc: `20% Proof Network · c7a.4xlarge Spot`,
+          tierDesc: `c7a.4xlarge Spot, ${utilPct}% load`,
+          infraSub: `${nodeCount} workers, ${utilPct}% of 66.9 TPS/node`,
+          pillDesc: `20% Proof Network, c7a.4xlarge Spot`,
         };
       },
     },
@@ -173,9 +173,9 @@
         return {
           dailyFort,
           dailyCost,
-          tierDesc: 'c7g.large · 16 TB PoRep/PoSt',
-          infraSub: `${nodeCount} storage nodes · 16 TB sealed sectors`,
-          pillDesc: '30% Storage Capacity · 16 TB PoSt',
+          tierDesc: 'c7g.large, 16 TB PoRep/PoSt',
+          infraSub: `${nodeCount} storage nodes, 16 TB sealed sectors`,
+          pillDesc: '30% Storage Capacity, 16 TB PoSt',
         };
       },
     },
@@ -418,7 +418,7 @@
     const netAtSelected = grossAtSelected - dailyCost;
 
     // Update control labels & readouts
-    rolePill.textContent = isValidator ? `${model.pillDesc} · 10% op cap` : model.pillDesc;
+    rolePill.textContent = isValidator ? `${model.pillDesc}, 10% op cap` : model.pillDesc;
 
     const txPerDayM = (tps * SECONDS_PER_DAY) / 1e6;
     tpsValEl.textContent = fmtTps(tps);
@@ -436,7 +436,7 @@
     ownedValEl.textContent = `${ownedCount} ${ownedCount === 1 ? role.unitSingular : role.unitPlural}`;
     ownedSubEl.classList.toggle('econ-cap-warn', isCapped);
     if (isCapped) {
-      ownedSubEl.textContent = `${physStr}% physical · capped at 10% V13 voting weight`;
+      ownedSubEl.textContent = `${physStr}% physical, capped at 10% V13 voting weight`;
     } else if (isValidator) {
       ownedSubEl.textContent = `${physStr}% physical & voting weight (10% V13 cap)`;
     } else {
@@ -447,25 +447,25 @@
       : `1 – ${nodeCount} nodes`;
 
     priceValEl.textContent = fmtPrice(selectedPrice);
-    priceSubEl.textContent = `FORT/USD · click chart to adjust`;
+    priceSubEl.textContent = `FORT/USD, click chart to adjust`;
 
     // Update summary cards
     statGrossEl.textContent = fmtUsd(grossAtSelected, false);
     statGrossSubEl.textContent = isCapped
-      ? `${fmtFort(dailyFort)} FORT/day (10% cap) · ${fmtUsd(grossAtSelected * 30, false)}/mo`
-      : `${fmtFort(dailyFort)} FORT/day · ${fmtUsd(grossAtSelected * 30, false)}/mo`;
+      ? `${fmtFort(dailyFort)} FORT/day (10% cap), ${fmtUsd(grossAtSelected * 30, false)}/mo`
+      : `${fmtFort(dailyFort)} FORT/day, ${fmtUsd(grossAtSelected * 30, false)}/mo`;
 
     statCostEl.textContent = fmtUsd(dailyCost, false);
-    statCostSubEl.textContent = `${ownedCount}× ${model.tierDesc} · ${fmtUsd(dailyCost * 30, false)}/mo`;
+    statCostSubEl.textContent = `${ownedCount}× ${model.tierDesc}, ${fmtUsd(dailyCost * 30, false)}/mo`;
 
     statNetEl.textContent = fmtUsd(netAtSelected, true);
     statNetEl.className = 'econ-stat-val ' + (netAtSelected >= 0 ? 'econ-stat-val-pos' : 'econ-stat-val-neg');
     statNetCardEl.classList.toggle('is-negative', netAtSelected < 0);
     if (netAtSelected >= 0) {
       const margin = grossAtSelected > 0 ? (netAtSelected / grossAtSelected) * 100 : 0;
-      statNetSubEl.textContent = `${fmtUsd(netAtSelected * 30, true)}/mo · ${margin.toFixed(0)}% operating margin`;
+      statNetSubEl.textContent = `${fmtUsd(netAtSelected * 30, true)}/mo, ${margin.toFixed(0)}% operating margin`;
     } else {
-      statNetSubEl.textContent = `${fmtUsd(netAtSelected * 30, true)}/mo · below break-even`;
+      statNetSubEl.textContent = `${fmtUsd(netAtSelected * 30, true)}/mo, below break-even`;
     }
 
     if (Number.isFinite(breakEven)) {
@@ -478,15 +478,15 @@
         statBeSubEl.textContent = `${needed.toFixed(1)}× above selected price`;
       }
     } else {
-      statBeEl.textContent = '—';
+      statBeEl.textContent = '-';
       statBeSubEl.textContent = 'No reward allocation';
     }
 
     const ownedNoun = ownedCount === 1 ? role.name : `${ownedCount}× ${role.name}s`;
-    chartTitleEl.textContent = `${ownedNoun} · Daily Economics vs. FORT Price`;
+    chartTitleEl.textContent = `${ownedNoun}, Daily Economics vs. FORT Price`;
     chartSubEl.textContent = isCapped
-      ? `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount}/${nodeCount} physical (10% rewarded weight)`
-      : `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount} of ${nodeCount} ${role.unitPlural}`;
+      ? `${fmtTps(tps)}, ${ERAS[era].short}, ${ownedCount}/${nodeCount} physical (10% rewarded weight)`
+      : `${fmtTps(tps)}, ${ERAS[era].short}, ${ownedCount} of ${nodeCount} ${role.unitPlural}`;
 
     // Determine clean X-axis domain [$0 .. maxX] — frozen during chart drag (`[M1]`) so
     // dragging never triggers a runaway X-axis feedback loop!

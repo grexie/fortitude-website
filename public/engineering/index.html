@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) v0.8.3 | Engineering Overview</title>
   <meta name="description" content="Fortitude (FORT) v0.8.3 (Chain 4314, Protocol V13) engineering documentation covering privacy architecture, multi-arch Docker RPC deployment, testnet faucet, FIP/FRC standards, sustained-QPS and AWS prover benchmarks, and Rust workspace crates." />
-  <meta name="theme-color" content="#07070c" />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
@@ -25,28 +25,22 @@
   <meta name="twitter:description" content="Fortitude v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314, Protocol V13–V14): 4-validator multi-AZ BFT over ML-KEM-768 P2P, FIP-115 shielded custody, creator-only 0x00000000 init &amp; contract cloning, FIP-104 certified supply, multi-arch Docker RPC, and KoalaBear + Poseidon2 FRI ZK-STARK privacy." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.8.3 post-quantum shielded-only Layer 1 engineering portal" />
-  <link rel="stylesheet" href="/styles.b1010b8aab3c.css" />
+  <link rel="stylesheet" href="/styles.136164093dbd.css" />
 </head>
 <body>
-  <div class="wip-ribbon" role="status" aria-live="polite">
-    <div class="container wip-ribbon-inner">
-      <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314, Protocol V13):</strong> Live multi-operator BFT across 4 multi-AZ validators (strict 3-of-4 quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <strong>ML-KEM-768 + ML-DSA-65 TCP mesh</strong>, with <strong>FIP-115</strong> shielded custody, creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> contract cloning, <strong>FIP-104</strong> certified <code>/supply</code>, <strong>FIP-100</strong> fixed fees, <strong>FIP-103</strong> paymasters, and <strong>FIP-114 Level 2</strong> shielded contracts. Official multi-arch Docker image: <code>ghcr.io/grexie/fortitude:v0.8.3</code>. Follow <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">github.com/grexie/fortitude</a>.</span>
-    </div>
-  </div>
-
-  <header class="nav">
+<header class="nav">
     <div class="nav-inner">
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.8.3</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="/">Home</a>
         <a class="active" href="/engineering/">Engineering</a>
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a class="nav-cta" href="https://honeypot.grexie.com">Honeypot Wallet</a>
       </nav>
     </div>
   </header>
@@ -320,15 +314,16 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314 V13, Protocol V14 Benchmarks), Pure Rust, MIT / Apache-2.0</span>
+        <img src="/logo.png" alt="Fortitude" width="24" height="24" />
+        <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314)</span>
       </div>
       <div class="footer-links">
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener">libfortitude</a>
-        <a href="/FIR1.md" target="_blank" rel="noopener">FIR1.md</a>
-        <a href="/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>
-        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a href="https://honeypot.grexie.com">Honeypot Wallet</a>
+        <a href="https://github.com/grexie/fortitude">GitHub</a>
       </div>
     </div>
   </footer>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) v0.8.3 | Crates, WIT &amp; Roadmap</title>
   <meta name="description" content="Pure-Rust workspace crates, live WIT contract world viewer (including FIP-115 custody &amp; clone-contract), security hardening posture, and staged roadmap (v0.8.3 pre-v0.9 freeze, Protocol V13 live on Chain 4314 / V14 benchmarks) to Fortitude v1.0.0 Mainnet (Chain 4134)." />
-  <meta name="theme-color" content="#07070c" />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/architecture/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
@@ -25,28 +25,22 @@
   <meta name="twitter:description" content="Explore Fortitude's modular pure-Rust crates, live WIT contract interfaces, v0.8.3 Protocol V13–V14 BFT hardening posture, and staged path to Chain 4134 mainnet." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.8.3 pure-Rust workspace crates, WIT interfaces, and roadmap" />
-  <link rel="stylesheet" href="/styles.b1010b8aab3c.css" />
+  <link rel="stylesheet" href="/styles.136164093dbd.css" />
 </head>
 <body>
-  <div class="wip-ribbon" role="status" aria-live="polite">
-    <div class="container wip-ribbon-inner">
-      <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314, Protocol V13):</strong> Pre-mainnet open-source pure-Rust workspace; official multi-arch image <code>ghcr.io/grexie/fortitude:v0.8.3</code>. Independent external PQ, ZK, and BFT audits remain required before Chain 4134 mainnet.</span>
-    </div>
-  </div>
-
-  <header class="nav">
+<header class="nav">
     <div class="nav-inner">
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.8.3</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="/">Home</a>
         <a class="active" href="/engineering/">Engineering</a>
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a class="nav-cta" href="https://honeypot.grexie.com">Honeypot Wallet</a>
       </nav>
     </div>
   </header>
@@ -79,7 +73,7 @@
       <div class="section-head reveal">
         <div class="eyebrow eyebrow-gold">v0.8.3 Pre-v0.9 Freeze (Protocol V13–V14): Creator-Only Init, Contract Cloning, FIP-115 Custody &amp; Multi-Operator BFT (Chain 4314)</div>
         <h2>Hardened end-to-end.<br />Protocol V13 live on Chain 4314.</h2>
-        <p>Live public <strong>Maranaia Testnet (<code>Chain 4314</code>)</strong> now runs <strong>Fortitude v0.8.3 (Protocol V14)</strong> from Block 1 across 4 multi-AZ ARM64 validators in <code>eu-west-2a/b/c</code> (strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1) plus <strong>2 hot full-history RPC nodes</strong> behind the ALB — delivering Chained HotStuff BFT, elastic Tier-64 Proof Network <code>batch_seal</code> consensus, disk-backed paged nullifier SMT, zero-clone SQLite epoch rollover, sharded registries with automatic <code>PROVER_EPOCH_BLOCKS = 1,800</code> drain, binary <code>FORTSS02</code>/<code>FORTAR02</code>/<code>FIP108B2</code> framing, arbitrary-height historical archive state queries, explicit Mode B top-level deposit checks (<code>PUB_N = 92</code>), creator-only <code>0x00000000</code> <code>init</code>, <code>FORTCLN1</code> cloning, <code>FIP-115</code> shielded custody, <code>FIP-104</code> certified <code>0x</code>-hex <code>/supply</code>, <code>FIP-100</code> fixed resource fees, <code>FIP-103</code> paymasters, <code>FIP-114</code> Levels 1–3, and official multi-arch Docker images (<a href="/engineering/#docker-rpc"><code>ghcr.io/grexie/fortitude:v0.8.3</code></a>). Decentralised service settlement (<a href="/specs/FRC-134.md"><code>FRC-134</code></a>) and alias registration (<a href="/specs/FRC-135.md"><code>FRC-135</code></a>) live cleanly at the application layer with zero L1 consensus changes.</p>
+        <p>Live public <strong>Maranaia Testnet (<code>Chain 4314</code>)</strong> now runs <strong>Fortitude v0.8.3 (Protocol V14)</strong> from Block 1 across 4 multi-AZ ARM64 validators in <code>eu-west-2a/b/c</code> (strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1) plus <strong>2 hot full-history RPC nodes</strong> behind the ALB: delivering Chained HotStuff BFT, elastic Tier-64 Proof Network <code>batch_seal</code> consensus, disk-backed paged nullifier SMT, zero-clone SQLite epoch rollover, sharded registries with automatic <code>PROVER_EPOCH_BLOCKS = 1,800</code> drain, binary <code>FORTSS02</code>/<code>FORTAR02</code>/<code>FIP108B2</code> framing, arbitrary-height historical archive state queries, explicit Mode B top-level deposit checks (<code>PUB_N = 92</code>), creator-only <code>0x00000000</code> <code>init</code>, <code>FORTCLN1</code> cloning, <code>FIP-115</code> shielded custody, <code>FIP-104</code> certified <code>0x</code>-hex <code>/supply</code>, <code>FIP-100</code> fixed resource fees, <code>FIP-103</code> paymasters, <code>FIP-114</code> Levels 1–3, and official multi-arch Docker images (<a href="/engineering/#docker-rpc"><code>ghcr.io/grexie/fortitude:v0.8.3</code></a>). Decentralised service settlement (<a href="/specs/FRC-134.md"><code>FRC-134</code></a>) and alias registration (<a href="/specs/FRC-135.md"><code>FRC-135</code></a>) live cleanly at the application layer with zero L1 consensus changes.</p>
         <p><strong>Local archive tests.</strong> A new peer replayed <code>ArchiveRegistry.for</code> registration. Rust and TypeScript verified a certified range. A signed repair receipt records a file write. Raw archive pruning remains disabled.</p>
         <p><strong>Storage experiments.</strong> The four-sample <code>StorageSealAir</code> fixture runs in observation mode. Full 32 GiB replication, independent verification, field reliability and sustained multi-host performance remain unconfirmed. A local simulation tested a 12-seat committee handover from 16 candidate keys. Storage voting, credits, penalties, rewards, and committee handover remain inactive.</p>
       </div>
@@ -182,7 +176,7 @@
         </div>
 
         <div class="roadmap-card reveal">
-          <div class="phase-tag phase-next">Phase 2: v0.8.3 Pre-v0.9 Feature Freeze (Complete — Protocol V14)</div>
+          <div class="phase-tag phase-next">Phase 2: v0.8.3 Pre-v0.9 Feature Freeze (Complete: Protocol V14)</div>
           <h3>Proof Network, Distributed Archive, PoS &amp; FRC-134</h3>
           <ul>
             <li><strong><code>v0.8.3</code> (Protocol V14) Proof Network, Chained HotStuff, Storage Hardening &amp; L3:</strong> Block-level elastic Tier-64 Proof Network <code>batch_seal</code> consensus &amp; stateless prover workers (proven at 1,113.3 TPS global in Chaos VII and 19,787.4 TPS burst in Planetary V), disk-backed paged nullifier SMT &amp; zero-clone SQLite epoch rollover, sharded registries with automatic <code>PROVER_EPOCH_BLOCKS = 1,800</code> drain, <code>FIP-108</code>/<code>113</code> binary <code>FORTAR02</code>/<code>FIP108B2</code> P2P archive &amp; <code>PoR</code>, unified KoalaBear <code>32 GiB</code> <code>PoRep</code>/<code>PoSt</code> (<code>FIP-105</code>–<code>107</code>), PQ randomness beacon, <code>FIP-102</code>/<code>109</code>–<code>112</code> permissionless 100-seat storage-weighted BFT &amp; 5-pillar emissions, and <code>FIP-114</code> Level 3 private composability</li>
@@ -220,15 +214,16 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314 V13, Protocol V14 Benchmarks), Pure Rust, MIT / Apache-2.0</span>
+        <img src="/logo.png" alt="Fortitude" width="24" height="24" />
+        <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314)</span>
       </div>
       <div class="footer-links">
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener">libfortitude</a>
-        <a href="/FIR1.md" target="_blank" rel="noopener">FIR1.md</a>
-        <a href="/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>
-        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a href="https://honeypot.grexie.com">Honeypot Wallet</a>
+        <a href="https://github.com/grexie/fortitude">GitHub</a>
       </div>
     </div>
   </footer>

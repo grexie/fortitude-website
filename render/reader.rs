@@ -297,7 +297,6 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         title = escape(&title.replace('`', "")),
         title_html = title_html,
         description = escape(&description),
-        version = version,
         path = path,
         canonical_path = canonical_path,
         label = label,

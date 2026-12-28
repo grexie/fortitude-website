@@ -1,64 +1,185 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Treasury vesting | Fortitude</title>
-<meta name="description" content="Public FIP-101 treasury vesting schedule and shielded withdrawal portal for Fortitude (FORT).">
-<meta name="theme-color" content="#07070c">
-<meta property="og:site_name" content="Fortitude">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://vesting.fortitude.grexie.com/">
-<meta property="og:title" content="Treasury vesting | Fortitude">
-<meta property="og:description" content="Public FIP-101 treasury vesting schedule and shielded withdrawal portal for Fortitude (FORT).">
-<meta property="og:image" content="https://vesting.fortitude.grexie.com/og-image.jpg">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Fortitude FIP-101 Treasury Vesting Portal">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Treasury vesting | Fortitude">
-<meta name="twitter:description" content="Public FIP-101 treasury vesting schedule and shielded withdrawal portal for Fortitude (FORT).">
-<meta name="twitter:image" content="https://vesting.fortitude.grexie.com/og-image.jpg">
-<meta name="twitter:image:alt" content="Fortitude FIP-101 Treasury Vesting Portal">
-<link rel="canonical" href="https://vesting.fortitude.grexie.com/">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/style.css"><script type="module" src="/view.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Treasury Vesting | Fortitude</title>
+  <meta name="description" content="Public FIP-100 / FIP-101 / FIP-116 multi-horizon treasury vesting portal for Fortitude (FORT): 10M Grexie (10-year) and 30M Fortitude Grants DAO across 4 ring-fenced pools (20-year).">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:site_name" content="Fortitude">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vesting.fortitude.grexie.com/">
+  <meta property="og:title" content="Treasury Vesting | Fortitude">
+  <meta property="og:description" content="Public FIP-100 / FIP-101 / FIP-116 multi-horizon treasury vesting portal: 10M Grexie (10-year) + 30M Grants DAO across 4 ring-fenced pools (20-year).">
+  <meta property="og:image" content="https://vesting.fortitude.grexie.com/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fortitude Multi-Horizon Treasury Vesting Portal">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Treasury Vesting | Fortitude">
+  <meta name="twitter:description" content="Public FIP-100 / FIP-101 / FIP-116 multi-horizon treasury vesting portal: 10M Grexie (10-year) + 30M Grants DAO across 4 ring-fenced pools (20-year).">
+  <meta name="twitter:image" content="https://vesting.fortitude.grexie.com/og-image.jpg">
+  <meta name="twitter:image:alt" content="Fortitude Multi-Horizon Treasury Vesting Portal">
+  <link rel="canonical" href="https://vesting.fortitude.grexie.com/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/view.js"></script>
 </head>
 <body>
-<header><nav><a class="brand" href="https://fortitude.grexie.com/"><img src="/logo.png" width="34" height="34" alt="">Fortitude</a>
-<a class="spec" href="https://fortitude.grexie.com/specs/FIP-101.md">FIP-101 ↗</a>
-<button id="connect" disabled>Connect Honeypot</button></nav></header>
-<main>
-<section class="intro"><div><div class="eyebrow">FORTITUDE PUBLIC &nbsp; / &nbsp; 4134</div>
-<h1>Treasury vesting</h1></div><div id="network" role="status">Awaiting production genesis</div></section>
-<section class="chart" aria-label="Vesting schedule">
-<div class="summary">
-<div class="eyebrow" id="display">SCHEDULE PREVIEW</div>
-<h2><span id="total">4,000,000</span> <small>FORT</small></h2>
-<p id="explain">10% available at genesis</p>
-<dl><div><dt>Time-locked</dt><dd id="locked">36,000,000</dd></div>
-<div><dt>Allocation</dt><dd>40,000,000</dd></div></dl>
-</div>
-<div class="curve">
-<div class="curve-label"><strong>Vested share</strong><output id="percent" for="at">10%</output></div>
-<svg viewBox="0 0 480 138" preserveAspectRatio="none" role="img" aria-label="Linear vesting from 10 percent at genesis to 100 percent after ten years">
-<defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#c196ff" stop-opacity=".64"/><stop offset="1" stop-color="#995afa" stop-opacity=".02"/></linearGradient></defs>
-<path d="M0 8H480 M0 48H480 M0 88H480 M0 128H480 M120 8V128 M240 8V128 M360 8V128" stroke="#fff" stroke-opacity=".12" fill="none"/>
-<path d="M0 116L480 8V128H0Z" fill="url(#fill)"/><path d="M0 116L480 8" stroke="#dbbbff" stroke-width="2.5"/>
-<path id="guide" d="M0 116V128" stroke="#fff" stroke-dasharray="3 3"/><circle id="marker" cx="0" cy="116" r="6" fill="#fff" stroke="#ba8afd" stroke-width="3"/>
-</svg>
-<input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview time since genesis">
-<div class="ticks"><span>Genesis</span><span id="when">Year 5</span><span>Year 10</span></div>
-</div></section>
-<div id="notice" role="status">Preview of the FIP-101 mainnet vesting schedule. All four pinned KoalaBear forts2: treasury recipients are verified in FIP-101-treasuries.json; live balances and withdrawals will appear after mainnet Chain 4134 genesis contracts are deployed.</div>
-<section><div class="heading"><h2>Treasuries</h2><button id="refresh" class="plain">Reset preview</button></div>
-<div id="rows"></div></section>
-<p class="fine">Ten percent is available at genesis. The remaining 90% vests continuously over ten years of block time. Withdrawals can only go to the fixed shielded treasury wallet. Grexie controls grants and sponsorship.</p>
-<noscript>Enable JavaScript to explore the schedule or connect Honeypot.</noscript>
-<dialog id="confirm"><div class="eyebrow">SHIELDED CONTRACT CALL</div><h2 id="dialogTitle">Review withdrawal</h2><p id="detail"></p>
-<p id="destination"></p><p>Anyone may trigger this call. The connected wallet pays the network fee. All available funds go to the fixed treasury at execution.</p>
-<div class="actions"><button class="plain" id="cancel">Cancel</button><button id="sign">Review in Honeypot</button></div></dialog>
-</main>
-</body></html>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://fortitude.grexie.com/">
+        <img src="/logo.png" width="28" height="28" alt="">
+        <span>Fortitude</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="https://fortitude.grexie.com/engineering/">Engineering</a>
+        <a href="https://fortitude.grexie.com/specs/FIP-101.md">FIP-101</a>
+        <a href="https://fortscan.grexie.com/">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com/">Grants</a>
+        <a class="active" href="/">Vesting</a>
+      </nav>
+      <div class="header-actions">
+        <div class="net-switch" role="group" aria-label="Network">
+          <button type="button" class="net-btn active" data-net="maranaia" aria-pressed="true">Maranaia 4314</button>
+          <button type="button" class="net-btn" data-net="mainnet" aria-pressed="false">Mainnet 4134</button>
+        </div>
+        <button id="connect" disabled>Connect Honeypot</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <div class="kicker" id="kicker">Maranaia Testnet (Chain 4314 · Live)</div>
+        <h1>Treasury vesting</h1>
+      </div>
+      <div id="network" role="status">Hydrating Chain 4314…</div>
+    </section>
+
+    <section class="policy-strip" aria-label="100M FORT Monetary Policy">
+      <div>
+        <span>Network Rewards (60%)</span>
+        <strong>60,000,000 <small>FORT</small></strong>
+        <p>Permissionless validator &amp; storage emission</p>
+      </div>
+      <div>
+        <span>Fortitude Grants DAO (30%)</span>
+        <strong>30,000,000 <small>FORT</small></strong>
+        <p>4 ring-fenced pools · 20-year linear (3M genesis, 1.35M/yr)</p>
+      </div>
+      <div>
+        <span>Grexie Treasury (10%)</span>
+        <strong>10,000,000 <small>FORT</small></strong>
+        <p>Sole 10-year exception (1M genesis, 900k/yr)</p>
+      </div>
+    </section>
+
+    <section class="chart" aria-label="Vesting schedule">
+      <div class="summary">
+        <div class="kicker" id="display">Schedule preview</div>
+        <h2><span id="total">4,000,000</span> <small>FORT</small></h2>
+        <p id="explain">10% available at genesis (1M Grexie + 3M Grants DAO)</p>
+        <dl>
+          <div>
+            <dt>Time-locked</dt>
+            <dd id="locked">36,000,000</dd>
+          </div>
+          <div>
+            <dt>Released on-chain</dt>
+            <dd id="releasedTotal">—</dd>
+          </div>
+          <div>
+            <dt>Total vesting</dt>
+            <dd>40,000,000</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="curve">
+        <div class="curve-label">
+          <strong>Combined vested share (40M)</strong>
+          <output id="percent" for="at">10%</output>
+        </div>
+        <!-- Piecewise-linear 20y trajectory:
+             Y0:  4.00M -> (0, 116)
+             Y5: 15.25M -> (120, 82.25)
+             Y10: 26.50M -> (240, 48.5)  [Grexie 10y completes at 10M; DAO at 16.5M]
+             Y20: 40.00M -> (480, 8)     [DAO 20y completes at 30M] -->
+        <svg viewBox="0 0 480 138" preserveAspectRatio="none" role="img" aria-label="Piecewise-linear vesting from 4 million FORT at genesis to 26.5 million at year ten and 40 million at year twenty">
+          <defs>
+            <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+              <stop stop-color="#4e2a9e" stop-opacity=".14"/>
+              <stop offset="1" stop-color="#4e2a9e" stop-opacity=".01"/>
+            </linearGradient>
+          </defs>
+          <path d="M0 8H480 M0 48H480 M0 88H480 M0 128H480 M120 8V128 M240 8V128 M360 8V128" stroke="#e5e5e0" fill="none"/>
+          <!-- Grants DAO 20y (3M -> 30M: y=119 -> y=38) -->
+          <path d="M0 119L480 38" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="4 3" fill="none" opacity="0.65"/>
+          <!-- Grexie 10y (1M -> 10M at Y10, flat to Y20: y=125 -> y=98) -->
+          <path d="M0 125L240 98L480 98" stroke="#71717a" stroke-width="1.3" stroke-dasharray="3 3" fill="none" opacity="0.75"/>
+          <!-- Combined 40M piecewise fill & line -->
+          <path d="M0 116L240 48.5L480 8V128H0Z" fill="url(#fill)"/>
+          <path d="M0 116L240 48.5L480 8" stroke="#4e2a9e" stroke-width="2.2" fill="none"/>
+          <path id="guide" d="M0 116V128" stroke="#111113" stroke-dasharray="3 3"/>
+          <circle id="marker" cx="0" cy="116" r="5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
+        </svg>
+        <input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview time since genesis over 20 years">
+        <div class="ticks"><span>Genesis</span><span>Year 5</span><span>Year 10</span><span>Year 15</span><span>Year 20</span></div>
+        <div class="legend">
+          <span><i class="swatch combined"></i>Combined (40M)</span>
+          <span><i class="swatch dao"></i>Grants DAO (30M · 20y)</span>
+          <span><i class="swatch grexie"></i>Grexie (10M · 10y)</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="notice" role="status">Connecting to Maranaia Testnet (Chain 4314) via initial REST hydration and live WebSocket updates…</div>
+
+    <section class="treasuries">
+      <div class="heading">
+        <h2>Immutable Vesting Contracts (5 Pools)</h2>
+        <button id="refresh" class="plain">Refresh</button>
+      </div>
+      <div id="rows"></div>
+    </section>
+
+    <p class="fine">Ten percent of each pool is available at genesis (1M Grexie + 3M Fortitude Grants DAO). The remaining 90% vests continuously over consensus block time: 10 years for Grexie Development Treasury (Role 0, direct shielded payout) and 20 years for the four ring-fenced Grants DAO pools (Roles 1–4, forwarded atomically to <code>FortitudeGrantsDAO::fundPool</code>). Pool 4 (Sponsored Transactions) is non-extractable and restricted to DAO-approved FIP-103 fee sponsorship grants. Permissionless network rewards (60M FORT) are emitted separately through consensus.</p>
+
+    <noscript>Enable JavaScript to inspect live on-chain vesting state or connect Honeypot.</noscript>
+
+    <dialog id="confirm">
+      <div class="kicker">Shielded contract call</div>
+      <h2 id="dialogTitle">Review release</h2>
+      <p id="detail"></p>
+      <p id="destination"></p>
+      <p>Anyone may trigger this permissionless release. The connected wallet pays only the network fee; 100% of vested funds route exclusively to the immutable on-chain destination.</p>
+      <div class="actions">
+        <button class="plain" id="cancel">Cancel</button>
+        <button id="sign">Review in Honeypot</button>
+      </div>
+    </dialog>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="/logo.png" width="22" height="22" alt="">
+        <span><strong>Fortitude</strong> Treasury Vesting (FIP-100 · FIP-101 · FIP-116)</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://fortitude.grexie.com/">Fortitude</a>
+        <a href="https://fortitude.grexie.com/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com/">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com/">Grants</a>
+        <a href="https://honeypot.grexie.com/">Honeypot Wallet</a>
+        <a href="https://github.com/grexie/fortitude">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

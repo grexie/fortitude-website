@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) | Scale &amp; Hardware Benchmarks</title>
   <meta name="description" content="How Fortitude handles post-quantum transactions at scale: 4-stage execution pipeline, 3-continent BFT finality, single-node RPC throughput, AWS prover measurements, and node hardware specs." />
-  <meta name="theme-color" content="#07070c" />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/benchmarks/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
@@ -25,29 +25,23 @@
   <meta name="twitter:description" content="Measured 3-continent BFT finality (1.6s p50), 42.7k single-node RPC QPS, and 1.87 ms batch proof verification." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude scale and hardware benchmarks" />
-  <link rel="stylesheet" href="/styles.b1010b8aab3c.css" />
+  <link rel="stylesheet" href="/styles.136164093dbd.css" />
   <link rel="stylesheet" href="/economics.css" />
 </head>
 <body>
-  <div class="wip-ribbon" role="status" aria-live="polite">
-    <div class="container wip-ribbon-inner">
-      <span class="wip-dot" aria-hidden="true"></span>
-      <span><strong>Maranaia Testnet (Chain 4314, Protocol V13):</strong> All figures below are direct measurements on testnet hardware. Independent security audits are required before mainnet.</span>
-    </div>
-  </div>
-
-  <header class="nav">
+<header class="nav">
     <div class="nav-inner">
       <a class="brand" href="/" aria-label="Fortitude home">
         <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
         <span>Fortitude</span>
-        <span class="wip-pill">v0.8.3</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="/">Home</a>
         <a class="active" href="/engineering/">Engineering</a>
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a class="nav-cta" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a class="nav-cta" href="https://honeypot.grexie.com">Honeypot Wallet</a>
       </nav>
     </div>
   </header>
@@ -135,7 +129,7 @@
   <section id="planetary-campaigns" class="section">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow">Protocol V14 · Pre-v0.9.0 Feature Freeze</div>
+        <div class="eyebrow">Protocol V14, Pre-v0.9.0 Feature Freeze</div>
         <h2>Planetary V Tier-64 burst &amp; planetary-scale roadmap.</h2>
         <p>Measured on <code>ghcr.io/grexie/fortitude:v0.8.3</code> with Chained HotStuff 1-RTT pipelining, disk-backed paged nullifier SMT persistence, binary <code>postcard</code> archive framing, and 100% real KoalaBear + Poseidon2 recursive STARKs (<code>WAL + synchronous=FULL</code>).</p>
       </div>
@@ -144,7 +138,7 @@
         <table class="table-clean">
           <thead>
             <tr>
-              <th>Campaign Metric (Planetary V · <code>us-east-2</code> Tier-64)</th>
+              <th>Campaign Metric (Planetary V, <code>us-east-2</code> Tier-64)</th>
               <th>Measured Result</th>
               <th>Notes</th>
             </tr>
@@ -162,12 +156,12 @@
             </tr>
             <tr>
               <td><strong>64,512-tx block validate / commit</strong></td>
-              <td><strong>2.00–2.37 s validate</strong> · <strong>4.34–4.80 s commit</strong></td>
+              <td><strong>2.00–2.37 s validate</strong>, <strong>4.34–4.80 s commit</strong></td>
               <td>27.2k–32.3k TPS execution rate; full paged SMT flush + <code>WAL synchronous=FULL</code></td>
             </tr>
             <tr>
               <td><strong>Peak accepted ingress / burst window TPS</strong></td>
-              <td><strong>64,256 TPS ingress</strong> · <strong>19,787 TPS burst</strong></td>
+              <td><strong>64,256 TPS ingress</strong>, <strong>19,787 TPS burst</strong></td>
               <td>Peak <code>≥ 5 s</code> window: <strong>3,937.4 TPS</strong> (98,304 tx / 24.97 s); peak complete tier: <strong>1,914.5 TPS</strong></td>
             </tr>
             <tr>
@@ -191,7 +185,7 @@
 
       <div id="chaos-vii" class="section-head reveal mt-48">
         <div class="eyebrow">Global 5-Continent BFT Saturation</div>
-        <h2>Chaos VII — 1,113 TPS finalised across 11 AWS regions.</h2>
+        <h2>Chaos VII: 1,113 TPS finalised across 11 AWS regions.</h2>
         <p>10 ARM64 validators (<code>c7g.xlarge</code>) across London, Frankfurt, Stockholm, Virginia, Oregon, Montreal, São Paulo, Mumbai, Singapore, and Tokyo with strict 7-of-10 quorum, live validator kill, <code>7/7</code> adversarial V14 probes (including true Plonky3 FRI proof corruption), and zero-genesis <code>FORTSS02</code> cold-joiner parity.</p>
       </div>
 
@@ -199,7 +193,7 @@
         <table class="table-clean">
           <thead>
             <tr>
-              <th>Campaign Metric (Chaos VII · 11 Global Regions)</th>
+              <th>Campaign Metric (Chaos VII, 11 Global Regions)</th>
               <th>Measured Result</th>
               <th>Notes</th>
             </tr>
@@ -217,12 +211,12 @@
             </tr>
             <tr>
               <td><strong>Global finalization lag (<code>65,536</code> ramp txs)</strong></td>
-              <td><strong>5.26 s p50</strong> · <strong>10.27 s p95</strong></td>
+              <td><strong>5.26 s p50</strong>, <strong>10.27 s p95</strong></td>
               <td>66% lower median lag than Chaos V (<code>15.52 s</code>) via Chained HotStuff</td>
             </tr>
             <tr>
               <td><strong>Finalised transactions &amp; consensus safety</strong></td>
-              <td><strong>67,584 / 67,584 (100%)</strong> · <strong>0 forks</strong></td>
+              <td><strong>67,584 / 67,584 (100%)</strong>, <strong>0 forks</strong></td>
               <td>7-of-10 finality certs across 9 surviving validators after live validator kill</td>
             </tr>
             <tr>
@@ -237,7 +231,7 @@
             </tr>
             <tr>
               <td><strong>Aggregate rewards &amp; AWS spend</strong></td>
-              <td><strong>0.0016896 FORT</strong> · <strong>$2.76 AWS spend</strong></td>
+              <td><strong>0.0016896 FORT</strong>, <strong>$2.76 AWS spend</strong></td>
               <td><code>0.00101376</code> validator tips + <code>0.00067584</code> prover escrow; <code>37.21 GB</code> P2P egress</td>
             </tr>
           </tbody>
@@ -255,19 +249,19 @@
 
       <div class="horizon-grid reveal">
         <div class="horizon-card">
-          <h3 class="horizon-title">Tier 1 — Payment Network Scale <span class="horizon-badge">50,000 TPS</span></h3>
+          <h3 class="horizon-title">Tier 1: Payment Network Scale <span class="horizon-badge">50,000 TPS</span></h3>
           <p class="horizon-desc">Major global card networks: VisaNet official fact sheets report <strong>65,000+ transaction messages/sec</strong> peak capacity (newer Visa disclosures cite <strong>83,000+ msg/sec</strong>, vs. ~8,500–11,300 TPS average annual volume; 24,000 TPS was Visa’s older 2010-era figure). Achievable on a single V14 Tier-64 shard by replacing SQLite commit (<code>~2.9 s</code>) with an NVMe LSM/log store (<code>&lt; 400 ms</code>), async receipt indexing, and QUIC DA streaming.</p>
         </div>
         <div class="horizon-card">
-          <h3 class="horizon-title">Tier 2 — Global Retail Scale <span class="horizon-badge">250,000 TPS</span></h3>
+          <h3 class="horizon-title">Tier 2: Global Retail Scale <span class="horizon-badge">250,000 TPS</span></h3>
           <p class="horizon-desc"><strong>6 transactions/day for 3.6 billion economically active people</strong> (<code>3.6B × 6 / 86,400 s = 250,000 TPS</code>). Target architecture: 8–16 parallel post-<code>v1.0</code> state shards with cross-shard shielded note routing, generalized <code>FIP-108</code> erasure-coded Data Availability sampling, and horizontal recursive proving pools.</p>
         </div>
         <div class="horizon-card">
-          <h3 class="horizon-title">Tier 3 — Planetary Economic Infrastructure <span class="horizon-badge">1,000,000 TPS</span></h3>
-          <p class="horizon-desc">Global human commerce <strong>plus</strong> automated economic activity — continuous micropayments for AI inference, API metering, storage, and compute infrastructure (<code>FRC-134</code> held-ticket settlement). Target architecture: 32–64 execution shards anchored by a recursive-STARK settlement beacon and channel netting.</p>
+          <h3 class="horizon-title">Tier 3: Planetary Economic Infrastructure <span class="horizon-badge">1,000,000 TPS</span></h3>
+          <p class="horizon-desc">Global human commerce <strong>plus</strong> automated economic activity: continuous micropayments for AI inference, API metering, storage, and compute infrastructure (<code>FRC-134</code> held-ticket settlement). Target architecture: 32–64 execution shards anchored by a recursive-STARK settlement beacon and channel netting.</p>
         </div>
         <div class="horizon-card">
-          <h3 class="horizon-title">Tier 4 — 10–20 Year Autonomous Economy <span class="horizon-badge">10,000,000 TPS</span></h3>
+          <h3 class="horizon-title">Tier 4: 10–20 Year Autonomous Economy <span class="horizon-badge">10,000,000 TPS</span></h3>
           <p class="horizon-desc">Autonomous AI agents, robotics, and distributed compute/storage resources conducting continuous global machine-to-machine settlement. Target architecture: elastic hyper-sharded mesh with dynamic shard splitting/merging, GPU/ASIC KoalaBear recursive folding, and regional finality domains folded into constant-size global STARK roots.</p>
         </div>
       </div>
@@ -411,7 +405,7 @@
                 <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </div>
-            <span id="econ-role-pill" class="econ-role-pill">15% BFT Consensus · c7g.xlarge</span>
+            <span id="econ-role-pill" class="econ-role-pill">15% BFT Consensus, c7g.xlarge</span>
           </div>
 
           <div class="econ-legend" aria-label="Chart series legend">
@@ -437,7 +431,7 @@
             <div class="econ-control">
               <div class="econ-control-head">
                 <label class="econ-control-label" for="econ-era">Fortitude era</label>
-                <span id="econ-era-val" class="econ-control-value">Era 0 · Years 0–4</span>
+                <span id="econ-era-val" class="econ-control-value">Era 0, Years 0–4</span>
               </div>
               <input id="econ-era" class="econ-slider" type="range" min="0" max="4" step="1" value="0" />
               <div class="econ-control-meta">
@@ -453,7 +447,7 @@
               </div>
               <input id="econ-infra" class="econ-slider" type="range" min="0" max="100" step="1" value="33" />
               <div class="econ-control-meta">
-                <span id="econ-infra-sub">40 active committee · c7g.xlarge class</span>
+                <span id="econ-infra-sub">40 active committee, c7g.xlarge class</span>
                 <span class="econ-control-hint">Network supply</span>
               </div>
             </div>
@@ -477,7 +471,7 @@
               </div>
               <input id="econ-price" class="econ-slider" type="range" min="0" max="200" step="1" value="47" />
               <div class="econ-control-meta">
-                <span id="econ-price-sub">FORT/USD · click chart to adjust</span>
+                <span id="econ-price-sub">FORT/USD, click chart to adjust</span>
                 <span class="econ-control-hint">$0.05 – $100k (log)</span>
               </div>
             </div>
@@ -486,7 +480,7 @@
           <div class="econ-chart-card">
             <div class="econ-chart-head">
               <div id="econ-chart-title" class="econ-chart-title">Validator Daily Economics vs. FORT Price</div>
-              <div id="econ-chart-sub" class="econ-chart-sub">250 TPS · Years 0–4 · 40 validators</div>
+              <div id="econ-chart-sub" class="econ-chart-sub">250 TPS, Years 0–4, 40 validators</div>
             </div>
             <div class="econ-chart-wrap">
               <svg id="econ-svg" class="econ-svg" viewBox="0 0 720 370" role="img" aria-label="Interactive chart of daily USD cost, gross income, and net income versus Fortitude price"></svg>
@@ -498,17 +492,17 @@
           <div class="econ-stat">
             <div class="econ-stat-label">Daily Gross Income</div>
             <div id="econ-stat-gross" class="econ-stat-val econ-stat-val-gross">$116</div>
-            <div id="econ-stat-gross-sub" class="econ-stat-sub">77.06 FORT/day · $3,467/mo</div>
+            <div id="econ-stat-gross-sub" class="econ-stat-sub">77.06 FORT/day, $3,467/mo</div>
           </div>
           <div class="econ-stat">
             <div class="econ-stat-label">Daily Cost</div>
             <div id="econ-stat-cost" class="econ-stat-val econ-stat-val-cost">$8.59</div>
-            <div id="econ-stat-cost-sub" class="econ-stat-sub">c7g.xlarge + NVMe + P2P · $258/mo</div>
+            <div id="econ-stat-cost-sub" class="econ-stat-sub">c7g.xlarge + NVMe + P2P, $258/mo</div>
           </div>
           <div id="econ-stat-net-card" class="econ-stat econ-stat-net">
             <div class="econ-stat-label">Daily Net Income</div>
             <div id="econ-stat-net" class="econ-stat-val econ-stat-val-pos">+$107</div>
-            <div id="econ-stat-net-sub" class="econ-stat-sub">+$3,210/mo · 93% operating margin</div>
+            <div id="econ-stat-net-sub" class="econ-stat-sub">+$3,210/mo, 93% operating margin</div>
           </div>
           <div class="econ-stat">
             <div class="econ-stat-label">Break-Even Price</div>
@@ -519,7 +513,7 @@
 
         <div class="econ-footnote">
           <span><strong>Protocol basis:</strong> <code>FIP-112</code> 4-year halvings from the 60M FORT rewards cap (Era 0 = 30M FORT), <code>FIP-110</code> pillar shares (15% BFT, 35% Archive+Retrieval, 30% Storage, 20% Proof Network useful work), and the Protocol <code>V13</code> <strong>10% single-operator validator voting-weight cap</strong> (physical nodes above 10% incur cost without extra consensus weight). Infrastructure costs reflect measured <code>us-east-1</code> AWS rates below.</span>
-          <span>Illustrative engineering model — not financial advice.</span>
+          <span>Illustrative engineering model: not financial advice.</span>
         </div>
       </div>
     </div>
@@ -731,15 +725,16 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="/logo.png" alt="Fortitude" width="22" height="22" />
-        <span><strong>Fortitude (FORT)</strong>, v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314 V13, Protocol V14 Benchmarks), Pure Rust, MIT / Apache-2.0</span>
+        <img src="/logo.png" alt="Fortitude" width="24" height="24" />
+        <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314)</span>
       </div>
       <div class="footer-links">
-        <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">Honeypot Wallet</a>
-        <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener">libfortitude</a>
-        <a href="/FIR1.md" target="_blank" rel="noopener">FIR1.md</a>
-        <a href="/FORTITUDE.md" target="_blank" rel="noopener">FORTITUDE.md</a>
-        <a href="https://github.com/grexie/fortitude" target="_blank" rel="noopener">GitHub</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a href="https://honeypot.grexie.com">Honeypot Wallet</a>
+        <a href="https://github.com/grexie/fortitude">GitHub</a>
       </div>
     </div>
   </footer>
