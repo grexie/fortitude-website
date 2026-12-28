@@ -74,13 +74,13 @@ console.log(`Chain ${status.chain_id} @ height ${status.height} (Protocol V${sta
 
 // Verify the latest BFT finality certificate offline using ML-DSA-65 quorum signatures
 const cert = await client.getFinalityCertificate();
-const result = verifyFinalityCertificate(
+const verified = verifyFinalityCertificate(
   cert,
   status.chain_id,
-  status.trusted_validators,
+  status.trusted_validators ?? [],
   status.quorum_threshold,
 );
-console.log("Finality certificate verified:", result.valid);
+console.log("Finality certificate verified:", verified);
 ```
 
 ## 5. Standard Error Codes
