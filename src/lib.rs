@@ -306,7 +306,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     | "/engineering/benchmarks" | "/engineering/benchmarks/" | "/engineering/benchmarks/index.html"
                     | "/engineering/architecture" | "/engineering/architecture/" | "/engineering/architecture/index.html"
                     | "/tx" | "/tx/" | "/tx/index.html" | "/tx.js"
-                    | "/home.css" | "/home.js" | "/economics.css" | "/economics.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
+                    | "/home.css" | "/home.js" | "/economics.css" | "/economics.js" | "/reader.css" | "/reader.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
                     p if is_tx_hash_route(p) => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
