@@ -276,9 +276,9 @@
           <p>Native transfers skip contract execution entirely, and FIP-100 deterministic fixed resource fees are live on Chain 4314 at 0.00000005 FORT per transfer and 0.0000001 FORT per simple contract call (0.05 FORT per million transfers).</p>
         </article>
         <article class="stat-card">
-          <div class="stat-num">250+ TPS</div>
+          <div class="stat-num">1,000+ TPS</div>
           <h3>Horizontally scalable</h3>
-          <p>Targets modern Layer-2 throughput and beyond by scaling independent proving workers with fee demand, rather than forcing every validator to buy data-centre hardware.</p>
+          <p>Measured at 1,113 finalised TPS (2,097 peak) across 5 continents on 4-vCPU ARM64 validators—with elastic Tier-64 burst headroom to 19.8k TPS—by scaling independent proving workers with demand rather than forcing validators onto data-centre hardware.</p>
         </article>
         <article class="stat-card">
           <div class="stat-num">1.87–2.81 ms</div>
@@ -293,7 +293,7 @@
       </div>
       <div class="cmp-wrap">
         <table class="cmp-table">
-          <caption>How Fortitude compares with major networks (typical ranges &amp; v0.7 / Proof Network targets)</caption>
+          <caption>How Fortitude compares with major networks (typical ranges &amp; measured v0.8.3 / V14 Proof Network benchmarks)</caption>
           <thead>
             <tr>
               <th scope="col">Network</th>
@@ -333,17 +333,17 @@
               <td>Private shielded transfers (Classical)</td>
             </tr>
             <tr class="is-fort">
-              <td><strong>Fortitude</strong> <span class="sub">v0.7 / Proof Network target</span></td>
-              <td><strong>250+ TPS</strong> <span class="sub">horizontal provers</span></td>
-              <td><strong>~4.6 KB</strong> <span class="sub">full archive</span></td>
-              <td><strong>~4.6 GB / day</strong> <span class="sub">(&lt; 5 GB target)</span></td>
+              <td><strong>Fortitude</strong> <span class="sub">v0.8.3 / Protocol V14</span></td>
+              <td><strong>1,113 TPS global</strong> <span class="sub">19.8k burst · horizontal provers</span></td>
+              <td><strong>~2.9–4.6 KB</strong> <span class="sub">batched binary archive</span></td>
+              <td><strong>~3.0–4.6 GB / day</strong> <span class="sub">(&lt; 5 GB / 1M tx)</span></td>
               <td><strong>Private payments, voting &amp; apps (Post-quantum)</strong></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="speed-note">Bitcoin, Ethereum, Base and Zcash figures are indicative public ranges for typical base-layer or observed workloads. Fortitude’s v0.8.0 live testnet runs 4-validator multi-AZ Protocol V13 BFT (with FIP-115 shielded contract custody, creator-only 0x00000000 init &amp; FORTCLN1 contract cloning, FIP-104 certified supply root, FIP-100 fixed fees, and FIP-103 paymasters) over a post-quantum encrypted peer-to-peer mesh (verified across a 10-validator 3-continent AWS WAN soak at 1,606 ms p50 finality and 42–52 MiB validator memory), while 1.87–2.81 ms batch verification and ~4.6–5.0 KB/payment batched archive figures come from direct single-host AWS cloud benchmarks (AMD EPYC Genoa, Intel Sapphire Rapids, and AWS Graviton4) targeting the Proof Network batch-sealing phase (Protocol V13 target; live Chain 4314 Protocol V13 blocks verify individual ~54 KB private payment proofs alongside FIP-114 Level 2 shielded contract proofs for FRC-34, FRC-734, FRC-3455, FRC-2634, and FRC-4634). Independent external cryptographic, consensus, and contract security audits remain required before mainnet.</p>
-      <a class="learn" href="/engineering/benchmarks/#hardware">Compare node hardware &amp; engineering benchmarks <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <p class="speed-note">Bitcoin, Ethereum, Base and Zcash figures are indicative public ranges for typical base-layer or observed workloads. Fortitude’s v0.8.3 Protocol V14 pre-v0.9 feature-freeze benchmarks measured 1,113.3 complete-tier finalised TPS (2,097.3 peak block-window TPS, 5.26 s median lag, 0 forks) across 10 ARM64 validators in 11 global AWS regions (Chaos VII) and 19,787.4 TPS peak burst with a 64,512-transaction single block on 4 NVMe validators in us-east-2 (Planetary V), using 100% real KoalaBear + Poseidon2 recursive STARKs. Live Chain 4314 runs 4-validator multi-AZ BFT with FIP-115 shielded contract custody, creator-only 0x00000000 init &amp; FORTCLN1 cloning, FIP-104 certified supply, FIP-100 fixed fees, FIP-103 paymasters, and FIP-114 Level 2 shielded contracts (verifying individual ~54 KB leaves ahead of Proof Network batch activation). Independent external cryptographic, consensus, and contract security audits remain required before mainnet.</p>
+      <a class="learn" href="/engineering/benchmarks/">Explore Planetary V, Chaos VII &amp; hardware benchmarks <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
     </section>
     <section class="wrap future" id="future" aria-labelledby="future-title">
       <svg viewBox="0 0 456 324" role="img" aria-label="A payment made today can leave an encrypted record for years. A lock travels along the timeline.">
