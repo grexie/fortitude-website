@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="Measured 3-continent BFT finality (1.6s p50), 42.7k single-node RPC QPS, and 1.87 ms batch proof verification." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude scale and hardware benchmarks" />
-  <link rel="stylesheet" href="/styles.db07c829814f.css" />
+  <link rel="stylesheet" href="/styles.e0bb2598a7b2.css" />
   <link rel="stylesheet" href="/economics.css" />
 </head>
 <body>
@@ -255,23 +255,19 @@
 
       <div class="horizon-grid reveal">
         <div class="horizon-card">
-          <div class="horizon-tps">50,000 TPS</div>
-          <h3 class="horizon-title">Tier 1 — Payment Network Scale</h3>
+          <h3 class="horizon-title">Tier 1 — Payment Network Scale <span class="horizon-badge">50,000 TPS</span></h3>
           <p class="horizon-desc">Major global card networks: VisaNet official fact sheets report <strong>65,000+ transaction messages/sec</strong> peak capacity (newer Visa disclosures cite <strong>83,000+ msg/sec</strong>, vs. ~8,500–11,300 TPS average annual volume; 24,000 TPS was Visa’s older 2010-era figure). Achievable on a single V14 Tier-64 shard by replacing SQLite commit (<code>~2.9 s</code>) with an NVMe LSM/log store (<code>&lt; 400 ms</code>), async receipt indexing, and QUIC DA streaming.</p>
         </div>
         <div class="horizon-card">
-          <div class="horizon-tps">250,000 TPS</div>
-          <h3 class="horizon-title">Tier 2 — Global Retail Scale</h3>
+          <h3 class="horizon-title">Tier 2 — Global Retail Scale <span class="horizon-badge">250,000 TPS</span></h3>
           <p class="horizon-desc"><strong>6 transactions/day for 3.6 billion economically active people</strong> (<code>3.6B × 6 / 86,400 s = 250,000 TPS</code>). Target architecture: 8–16 parallel post-<code>v1.0</code> state shards with cross-shard shielded note routing, generalized <code>FIP-108</code> erasure-coded Data Availability sampling, and horizontal recursive proving pools.</p>
         </div>
         <div class="horizon-card">
-          <div class="horizon-tps">1,000,000 TPS</div>
-          <h3 class="horizon-title">Tier 3 — Planetary Economic Infrastructure</h3>
+          <h3 class="horizon-title">Tier 3 — Planetary Economic Infrastructure <span class="horizon-badge">1,000,000 TPS</span></h3>
           <p class="horizon-desc">Global human commerce <strong>plus</strong> automated economic activity — continuous micropayments for AI inference, API metering, storage, and compute infrastructure (<code>FRC-134</code> held-ticket settlement). Target architecture: 32–64 execution shards anchored by a recursive-STARK settlement beacon and channel netting.</p>
         </div>
         <div class="horizon-card">
-          <div class="horizon-tps">10,000,000 TPS</div>
-          <h3 class="horizon-title">Tier 4 — 10–20 Year Autonomous Economy</h3>
+          <h3 class="horizon-title">Tier 4 — 10–20 Year Autonomous Economy <span class="horizon-badge">10,000,000 TPS</span></h3>
           <p class="horizon-desc">Autonomous AI agents, robotics, and distributed compute/storage resources conducting continuous global machine-to-machine settlement. Target architecture: elastic hyper-sharded mesh with dynamic shard splitting/merging, GPU/ASIC KoalaBear recursive folding, and regional finality domains folded into constant-size global STARK roots.</p>
         </div>
       </div>
