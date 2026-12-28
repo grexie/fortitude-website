@@ -111,9 +111,9 @@
           <output id="percent" for="at">10%</output>
         </div>
         <!-- Piecewise-linear 20y trajectory inside proportional 560x220 viewBox:
-             Plot bounds: x in [40, 548] (508px), y in [16, 204] (188px)
-             Y0:   4.00M -> (40, 185.2)
-             Y10: 26.50M -> (294, 79.45) [Grexie 10y completes at 10M; DAO at 16.5M]
+             Plot bounds: x in [44, 548] (504px), y in [16, 204] (188px)
+             Y0:   4.00M -> (44, 185.2)
+             Y10: 26.50M -> (296, 79.45) [Grexie 10y completes at 10M; DAO at 16.5M]
              Y20: 40.00M -> (548, 16)    [DAO 20y completes at 30M] -->
         <svg viewBox="0 0 560 220" role="img" aria-label="Piecewise-linear vesting from 4 million FORT at genesis to 26.5 million at year ten and 40 million at year twenty">
           <defs>
@@ -123,25 +123,25 @@
             </linearGradient>
           </defs>
           <g class="chart-grid" stroke="#e5e5e0" stroke-width="1" fill="none">
-            <path d="M40 16H548 M40 63H548 M40 110H548 M40 157H548 M40 204H548"/>
-            <path d="M40 16V204 M167 16V204 M294 16V204 M421 16V204 M548 16V204"/>
+            <path d="M44 16H548 M44 63H548 M44 110H548 M44 157H548 M44 204H548"/>
+            <path d="M44 16V204 M170 16V204 M296 16V204 M422 16V204 M548 16V204"/>
           </g>
           <g class="chart-axis" fill="#71717a" font-size="11" text-anchor="end">
-            <text x="33" y="20">40M</text>
-            <text x="33" y="67">30M</text>
-            <text x="33" y="114">20M</text>
-            <text x="33" y="161">10M</text>
-            <text x="33" y="208">0</text>
+            <text x="32" y="20">40M</text>
+            <text x="32" y="67">30M</text>
+            <text x="32" y="114">20M</text>
+            <text x="32" y="161">10M</text>
+            <text x="32" y="208">0</text>
           </g>
           <!-- Grants DAO 20y (3M -> 30M: y=189.9 -> y=63) -->
-          <path d="M40 189.9L548 63" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
+          <path d="M44 189.9L548 63" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
           <!-- Grexie 10y (1M -> 10M at Y10, flat to Y20: y=199.3 -> y=157) -->
-          <path d="M40 199.3L294 157L548 157" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
+          <path d="M44 199.3L296 157L548 157" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
           <!-- Combined 40M piecewise fill & line -->
-          <path d="M40 185.2L294 79.45L548 16V204H40Z" fill="url(#fill)"/>
-          <path d="M40 185.2L294 79.45L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
-          <path id="guide" d="M40 185.2V204" stroke="#111113" stroke-width="1.25" stroke-dasharray="3 3"/>
-          <circle id="marker" cx="40" cy="185.2" r="5.5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
+          <path d="M44 185.2L296 79.45L548 16V204H44Z" fill="url(#fill)"/>
+          <path d="M44 185.2L296 79.45L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+          <path id="guide" d="M44 185.2V204" stroke="#111113" stroke-width="1.25" stroke-dasharray="3 3"/>
+          <circle id="marker" cx="44" cy="185.2" r="5.5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
         </svg>
         <div class="slider-track">
           <input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview vesting schedule over 20 years">

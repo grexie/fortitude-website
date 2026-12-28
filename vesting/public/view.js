@@ -110,13 +110,19 @@ function buildRows() {
 }
 
 // Piecewise-linear 20-year combined vesting coordinate mapping inside proportional 560x220 viewBox:
-// Plot bounds: x in [40, 548] for t in [0, 20y]; y in [16, 204] for vested in [40M, 0]
+// Plot bounds: x in [44, 548] for t in [0, 20y]; y in [16, 204] for vested in [40M, 0]
 function pointForElapsed(ms, roster) {
   const clamped = ms < 0n ? 0n : (ms > TERM_20Y ? TERM_20Y : ms);
   const xFrac = Number(clamped) / Number(TERM_20Y);
   const v = totalVestedAt(clamped, roster);
   const yFrac = Number(v) / Number(TOTAL_VESTING_CAP);
-  return { x: 40 + xFrac * 508, y: 204 - 188 * yFrac, xFrac, yFrac, total: v };
+  return { x: 44 + xFrac * 504, y: 204 - 188 * yFrac, xFrac, yFrac, total: v };
+}
+
+function liveSliderStep(h) {
+  if (!h) return 0;
+  const clamped = h.elapsed < 0n ? 0n : (h.elapsed > TERM_20Y ? TERM_20Y : h.elapsed);
+  return Math.round(Number(clamped) / Number(TERM_20Y) * 1000);
 }
 
 function draw() {
@@ -151,6 +157,7 @@ function draw() {
 
   let total = 0n;
   let totalReleased = 0n;
+  let anyAction = false;
   rows.forEach(({ row, button, values }, i) => {
     const fund = net.funds[i];
     const cumulative = vested(fund.cap, ms, fund.term);
@@ -165,10 +172,12 @@ function draw() {
     });
     const dustBlocked = !!live && live.due < MIN_RELEASE_DUST && (live.released + live.due) < fund.cap;
     const allowed = Boolean(pin && session && canTriggerFund(fund, session, daoAccess));
+    if (allowed) anyAction = true;
     button.hidden = !allowed;
     row.classList.toggle('has-action', allowed);
     button.disabled = !allowed || busy || !pin || !live?.due || dustBlocked || !!pending;
   });
+  byId('rows').classList.toggle('has-actions', anyAction);
 
   text('total', amount(total));
   text('locked', amount(TOTAL_VESTING_CAP - total));
@@ -198,8 +207,13 @@ function draw() {
   }
 }
 
-async function checkReceipt() {
-  const { hash, index, paid } = pending;
+async function checkReceipt(force = false) {
+  const { hash, index, paid, afterHeight, prevStateRoot } = pending;
+  // Avoid premature GET /receipt/<hash> 404s before a block with state changes finalizes after submission.
+  if (!force && head && (head.height <= afterHeight || head.stateRoot === prevStateRoot)) {
+    announce('Submitted (' + hash + '). Waiting for finalized receipt over WebSocket.');
+    return;
+  }
   const pin = currentNet().pin;
   let tx;
   try { tx = await receipt(hash, pin); } catch {
@@ -245,7 +259,7 @@ async function run(action, { preserveHead = false } = {}) {
   }
 }
 
-async function refresh({ preserveHead = false } = {}) {
+async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
   const net = currentNet();
   if (!net.pin) {
     previewMs = null;
@@ -263,7 +277,7 @@ async function refresh({ preserveHead = false } = {}) {
   head = nextHead;
   if (session === activeSession) daoAccess = nextDaoAccess;
   if (pending) {
-    await checkReceipt();
+    await checkReceipt(forceReceipt);
   } else if (session) {
     const allowedCount = net.funds.filter(f => canTriggerFund(f, session, daoAccess)).length;
     announce(allowedCount > 0
@@ -302,9 +316,9 @@ function attachStream() {
         debounceTimer = null;
         if (activeNetKey !== scopeKey) return;
         const activeNet = currentNet();
-        // On empty heartbeat blocks with unchanged stateRoot and no pending tx receipt,
-        // advance using 1 verified GET /block-header/<h> call instead of re-reading all 5 contracts.
-        if (head && !pending && ev.txCount === 0 && ev.stateRoot === head.stateRoot && activeNet.pin) {
+        // On empty heartbeat blocks with unchanged stateRoot, advance using 1 verified
+        // GET /block-header/<h> call instead of re-reading all 5 contracts (or triggering 404 receipt checks).
+        if (head && ev.txCount === 0 && ev.stateRoot === head.stateRoot && activeNet.pin) {
           void run(async () => {
             const next = await advanceIdleHead(head, ev, activeNet.pin, undefined, activeNet.funds);
             if (activeNetKey === scopeKey) head = next;
@@ -348,7 +362,7 @@ for (const btn of document.querySelectorAll('[data-net]')) {
 
 byId('refresh').onclick = () => {
   previewMs = null;
-  void run(() => refresh({ preserveHead: false }));
+  void run(() => refresh({ preserveHead: false, forceReceipt: true }));
 };
 if (backToLiveBtn) {
   backToLiveBtn.onclick = () => {
@@ -357,7 +371,12 @@ if (backToLiveBtn) {
   };
 }
 slider.oninput = () => {
-  previewMs = BigInt(slider.value) * TERM_20Y / 1000n;
+  const val = Number(slider.value);
+  if (head && val === liveSliderStep(head)) {
+    previewMs = null;
+  } else {
+    previewMs = BigInt(val) * TERM_20Y / 1000n;
+  }
   draw();
 };
 
@@ -404,9 +423,8 @@ byId('sign').onclick = () => {
     }
     announce('Review the contract call in Honeypot. Compare ' + session.code + ' before confirming.');
     const hash = await session.release(index);
-    pending = { hash, index, paid };
+    pending = { hash, index, paid, afterHeight: head.height, prevStateRoot: head.stateRoot };
     announce('Submitted (' + hash + '). Waiting for finalized receipt over WebSocket.');
-    await refresh({ preserveHead: true });
   }, { preserveHead: true });
 };
 
