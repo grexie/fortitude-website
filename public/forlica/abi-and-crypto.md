@@ -4,7 +4,7 @@
 
 Fortitude uses the compact **FIP-4** binary ABI (`SHA3-256` selectors, little-endian integers, `u16` length prefixes for `bytes`/`string`) instead of Ethereum's 32-byte-padded Keccak ABI. Forlica provides full compile-time and runtime ABI helpers:
 
-```solidity
+```forlica
 interface IVault {
     function deposit(uint256 amount, string memory memo) external returns (bool);
 }
@@ -95,7 +95,7 @@ All cryptographic primitives execute natively in host Rust code with determinist
 | `crypto.verifySlhDsa(pubkey, msg, sig)` | `bool` | NIST FIPS 205 SLH-DSA (stateless hash-based) verification |
 | `zk.verify(verifierId, proof, publicInputs)` | `bool` | Native Plonky3 STARK verifier (`FTKOAL01`, `FTSTMT01`, `FTL2ST01`) |
 
-```solidity
+```forlica
 contract SignedOracle {
     bytes public oraclePubkey;
 

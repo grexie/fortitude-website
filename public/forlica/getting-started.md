@@ -15,7 +15,7 @@ forc --version
 
 Create `Counter.for`. Notice how closely the syntax mirrors Solidity `0.8.x`, while using `tag32` for privacy-preserving contract-scoped caller identities:
 
-```solidity
+```forlica
 // Counter.for
 contract Counter {
     tag32 public owner;

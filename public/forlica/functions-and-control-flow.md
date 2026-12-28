@@ -23,7 +23,7 @@ A `constructor(...)` compiles to the reserved selector `0x00000000` (`init`). On
 1. `0x00000000` may execute **at most once** per deployed contract or `FORTCLN1` clone.
 2. Only the **original deployer's creator tag** (or the cloning factory contract inside `initCloned`) is authorized to invoke `0x00000000`. Unauthorized callers are rejected at admission and execution.
 
-```solidity
+```forlica
 contract Treasury {
     tag32 public admin;
     uint256 public cap;
@@ -39,7 +39,7 @@ contract Treasury {
 
 Functions may return multiple values (encoded contiguously in canonical `FIP-4` order) and callers can destructure selectively:
 
-```solidity
+```forlica
 function stats() public view returns (uint256 total, uint64 height, bool active) {
     return (cap, block.number, cap > 0);
 }
@@ -54,7 +54,7 @@ function readHeightOnly() external view returns (uint64) {
 
 Modifiers expand inline in left-to-right order at each `_;` placeholder:
 
-```solidity
+```forlica
 contract Guarded {
     tag32 public owner;
     bool private locked;
@@ -81,7 +81,7 @@ contract Guarded {
 
 Under `--storage slots`, `emit EventName(...)` appends an ordered event record directly to the finalized transaction receipt (indexed by `fort_getLogs` / `GET /logs`). If a transaction reverts or traps, all emitted events roll back atomically.
 
-```solidity
+```forlica
 event Transfer(tag32 indexed from, tag32 indexed to, uint256 value);
 event Approval(tag32 indexed owner, tag32 indexed spender, uint256 value);
 
@@ -99,7 +99,7 @@ function _transfer(tag32 from, tag32 to, uint256 value) internal {
 
 Any revert rolls back **every** storage write, custody mutation, and pending event in the current call frame:
 
-```solidity
+```forlica
 error InsufficientBalance(uint256 available, uint256 required);
 error ExceedsCap(uint256 requested, uint256 maxAllowed);
 
@@ -128,7 +128,7 @@ Custom error arguments are formatted cleanly in both dry-run (`POST /call` / `fo
 
 Forlica supports standard `if / else if / else`, `for (init; cond; post)`, `while`, `do { ... } while (cond);`, `break`, `continue`, and nested lexical scopes `{ ... }`:
 
-```solidity
+```forlica
 function countSetBits(uint64 x) external pure returns (uint32 bits) {
     while (x != 0) {
         if ((x & 1) != 0) {

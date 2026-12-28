@@ -18,7 +18,7 @@ Floating-point types (`f32`, `f64`, `float`, `double`, `fixed`) and decimal lite
 
 ### Numeric Literals, Units & Type Bounds
 
-```solidity
+```forlica
 uint256 constant ONE_FORT = 1_000_000_000_000_000_000; // 10^18 atomic units
 uint256 constant MAX_U256 = type(uint256).max;
 int64   constant MIN_I64  = type(int64).min;
@@ -32,7 +32,7 @@ All arithmetic operators (`+`, `-`, `*`, `/`, `%`, `**`, unary `-`, `++`, `--`) 
 
 Use `unchecked { ... }` when modular wrapping (`mod 2^N`) is explicitly desired (for example, loop counters or hash accumulators). Division and modulo by zero **always revert**, even inside `unchecked`.
 
-```solidity
+```forlica
 function sumBounded(uint256 n) external pure returns (uint256 total) {
     for (uint256 i = 0; i < n; ) {
         total += i; // checked overflow
@@ -55,7 +55,7 @@ Forlica matches Solidity `0.8.x` operator precedence exactly (`|| < && < == != <
 
 ## Dynamic `bytes` and `string`
 
-```solidity
+```forlica
 string public name;
 bytes  public metadata;
 
@@ -72,7 +72,7 @@ function greeting(string memory who) external view returns (string memory) {
 
 ## Enums & User-Defined Value Types (UDVTs)
 
-```solidity
+```forlica
 enum VaultState { Active, Paused, Closed }
 
 type BasisPoints is uint16;
@@ -98,7 +98,7 @@ contract FeeConfig {
 
 Forlica supports `struct`s (positional or named literals, storage and memory), fixed arrays `T[N]`, dynamic storage arrays `T[]` (`.push()`, `.pop()`, `.length`, bounds-checked indexing), nested mappings, dynamic `string`/`bytes` mapping keys, and `delete`:
 
-```solidity
+```forlica
 struct Position {
     uint256 shares;
     uint64  updatedAt;

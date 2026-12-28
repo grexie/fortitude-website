@@ -9,7 +9,7 @@ A `shielded mapping` stores an append-only depth-20 KoalaBear Poseidon2 Merkle t
 1. **`circuit { ... }`** — compiled by `forc --circuits out.circuits.json` into a pinned `FTL2DS01` Plonky3 STARK descriptor proved client-side over `private` witnesses (never revealed on-chain).
 2. **On-chain body** — automatically verifies the `zkProof` via `zk.verify` at entry, checks root freshness and nullifier uniqueness, and inserts new commitments without learning who spent which note.
 
-```solidity
+```forlica
 contract PrivateNotes {
     shielded mapping(bytes32 => bool) notes;
 
@@ -71,7 +71,7 @@ Ideal for escrows, DEX pools, settlements (`FRC-134`), and protocol treasuries:
 - **`custody.pushPayout(recipientCiphertext, amount)`**: Issues a brand-new shielded `FORT` note to the recipient without exposing their identity on-chain.
 - **`custody.burn(amount)`**: Permanently burns `amount` atomic `FORT` from free custody balance (reflected in `GET /supply`).
 
-```solidity
+```forlica
 contract EscrowVault {
     event Deposited(tag32 indexed depositor, uint128 amount);
 

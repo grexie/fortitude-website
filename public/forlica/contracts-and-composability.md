@@ -6,7 +6,7 @@ Forlica `v0.8.x` (Protocol V13+) provides full multi-contract composability: mul
 
 Import interfaces, libraries, or base contracts from sibling files or `-I <include_dir>` search paths:
 
-```solidity
+```forlica
 import "./interfaces/IFRC20.for";
 import { Ownable, Pausable } from "./access/Access.for";
 ```
@@ -15,7 +15,7 @@ import { Ownable, Pausable } from "./access/Access.for";
 
 Libraries compile as zero-overhead inlined helpers (no external delegate-call deployment needed):
 
-```solidity
+```forlica
 library Math {
     function min(uint256 a, uint256 b) internal pure returns (uint256) {
         return a < b ? a : b;
@@ -41,7 +41,7 @@ contract Pool {
 
 Forlica implements C3 linearization and enforces `virtual` / `override` annotations and concrete implementations of abstract functions:
 
-```solidity
+```forlica
 abstract contract Ownable {
     tag32 public owner;
 
@@ -82,7 +82,7 @@ Cast any 32-byte contract address (`tag32` or `address`) to an `interface` to in
 - **`view` / `pure` interface methods** → host `static-call` (read-only; any storage write inside the callee traps with `static-call: storage write forbidden in read-only context`).
 - **State-mutating interface methods** → host `call-contract` (inside the callee `B`, `msg.sender` is contract `A`'s address, and `B` mutates `B`'s own storage).
 
-```solidity
+```forlica
 interface ICounter {
     function setAndDouble(uint256 x) external returns (uint256);
     function snapshot() external view returns (uint256 counter, uint256 lastVal, tag32 lastCaller);
@@ -129,7 +129,7 @@ contract Router {
 - **`cloneContract(implementation, salt)`** + **`initCloned(cloneAddr, initCalldata)`**: Deploys a compact `FORTCLN1` minimal proxy clone and invokes its reserved `0x00000000` creator-only `init` atomically in the same transaction.
 - **`sload(slot)` / `sstore(slot, value)`**: Direct 32-byte raw slot access (useful for `FIP-1967` proxy implementation/admin/timelock slots).
 
-```solidity
+```forlica
 contract ProxyAdmin {
     bytes32 constant IMPL_SLOT =
         sha3("fortitude.proxy.implementation");
