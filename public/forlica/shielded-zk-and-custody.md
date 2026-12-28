@@ -98,4 +98,6 @@ contract EscrowVault {
 
 For applications where even the deposit amount must remain confidential (dark pools, sealed auctions, private vaults), Mode B lets a contract accept a blinded `CustodyNoteRecord` (`custody.acceptNote(...)`) and later forward or split it (`custody.forwardNote(...)`) under a zero-knowledge conservation proof.
 
+- **`v0.8.3` Explicit Top-Level Deposit Bit (`PUB_N = 92`):** In `v0.8.3` (`FortV05KoalaAir`), top-level shielded transactions carrying a Mode B hidden deposit commit an explicit `has_mode_b_deposit` public input bit in the STARK proof, and the target contract must explicitly accept the note via `custody.acceptNote(...)` or the transaction reverts — preventing unaccepted or accidentally trapped hidden deposits.
+
 For full wire formats, host fuel schedules, and security invariants, see [FIP-115.md](/specs/FIP-115.md) and [FRC-134.md](/specs/FRC-134.md).

@@ -24,9 +24,8 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 ## `forc` CLI Quick Reference
 
 ```bash
-# Compile a contract using modern V7+ slot storage (recommended)
+# Compile a contract (defaults to V7+ --storage slots in forc v0.8.3+)
 forc build Counter.for \
-  --storage slots \
   --out counter.wasm \
   --solid counter.solid \
   --abi counter.abi.json \
@@ -34,14 +33,16 @@ forc build Counter.for \
 
 # Compile a FIP-114 Level 2 shielded ZK contract + circuit manifest
 forc build PrivateToken.for \
-  --storage slots \
   --out token.wasm \
   --solid token.solid \
   --abi token.abi.json \
   --circuits token.circuits.json
 
-# Resolve multi-file imports from additional include paths
-forc build Vault.for -I ./lib --storage slots --solid vault.solid
+# Resolve multi-file imports from additional include paths (-I works on build, selectors, abi & check-upgrade)
+forc build Vault.for -I ./lib --solid vault.solid
+
+# Verify storage-layout upgrade compatibility for FIP-1967 proxies
+forc check-upgrade VaultV1.for VaultV2.for -I ./lib
 
 # Print deterministic FIP-4 selectors & FRC-165 interface IDs
 forc selectors Counter.for

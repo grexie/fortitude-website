@@ -69,7 +69,8 @@ curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/code/fort1..." | jq 
 | `fort_getBucket` | `GET /custody/{contract}/bucket/{bucket_id}[?height=H]` | Returns exclusive reservation bucket state (`exists`, `balance`, `encumbered_balance`, `acceptance_expiry`, `final_reclaim_height`, `effective_state`) |
 
 ```bash
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/custody/fort1...?height=2048" | jq .
+# Latest custody info on live Maranaia (append ?height=2048 on a v0.8.3+ archive node)
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/custody/fort1..." | jq .
 ```
 
 ## Sparse Merkle State Proofs (`fort_getProof`)

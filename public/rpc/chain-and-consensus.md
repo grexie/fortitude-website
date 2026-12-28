@@ -23,7 +23,7 @@ Key response fields:
 | `earliest_historical_state_height` | *(v0.8.3+)* Earliest block height queryable via historical `fort_call` / `fort_getStorageAt` (`0` on full archive nodes) |
 | `certificates_complete` | `true` when every height `1..=height` has a verified quorum certificate (`false` on pruned/snapshot-synced RPCs) |
 | `state_root`, `accounts_root`, `note_root`, `nullifier_root` | Live cryptographic Merkle state roots |
-| `bft_round`, `bft_view_changes`, `current_leader` | Live HotStuff BFT consensus state |
+| `bft_round`, `bft_view_changes`, `current_leader` | Live HotStuff BFT consensus state (Protocol `V14` adds Chained HotStuff pipelining) |
 | `committee_max_seats`, `committee_total_weight`, `committee_quorum_weight` | Active weighted BFT committee parameters |
 
 ## Scalar Chain Queries
@@ -47,7 +47,7 @@ curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/committee | jq .
 
 ## Monetary Supply & Economics
 
-- **`fort_getSupply`** / **`GET /supply`**: Returns cryptographically accounted monetary supply (genesis supply, `total_base_fee_burned`, `validator_rewards_emitted`, `validator_pending_liabilities`, custody supply, and exact conservation check).
+- **`fort_getSupply`** / **`GET /supply`**: Returns cryptographically accounted monetary supply (genesis supply, `total_base_fee_burned`, `validator_rewards_emitted`, `validator_pending_liabilities`, custody supply, and exact conservation check). In `v0.8.3+`, cryptographic 32-byte fields (such as `supply_root` and digests) serialize as `0x`-prefixed lowercase hex strings rather than raw integer arrays.
 - **`GET /economics/preview`**: Returns live emission-era parameters, base-fee floor, and fee-split schedules.
 
 ```bash

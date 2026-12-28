@@ -17,7 +17,7 @@
 
 ## Canonical Forlica Interface (`IFRC20.for`)
 
-```forlica
+```solidity
 pragma forlica ^0.1.0;
 
 interface IFRC20 {

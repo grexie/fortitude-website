@@ -62,7 +62,7 @@ contract CodecExample {
 | `abi.encodeWithSelector(sel, ...)` | Prepends 4-byte `sel` to FIP-4-encoded arguments |
 | `abi.encodeWithSignature(sig, ...)` | Computes `bytes4(sha3(sig))` and prepends to encoded args |
 | `abi.encodeCall(I.fn, (...))` | Type-checked selector + argument encoding |
-| `abi.decode(data, (T1, T2, ...))` | Decodes FIP-4 payload into typed tuple (reverts on truncation) |
+| `abi.decode(data, (T1, T2, ...))` | Decodes FIP-4 payload into typed tuple (reverts on truncation and, in `v0.8.3+`, on unexpected trailing bytes) |
 | `bytes.concat(...)` / `string.concat(...)` | Concatenates arbitrary byte/string operands |
 
 ## Chain & Execution Context
@@ -71,6 +71,7 @@ contract CodecExample {
 |---|---|---|
 | `msg.sender` / `msg.callerTag` | `tag32` | Privacy-preserving contract-scoped caller tag (or caller contract address during cross-contract `call-contract`) |
 | `msg.sig` | `bytes4` | 4-byte FIP-4 selector of the current invocation |
+| `msg.data` | `bytes` | Complete raw incoming calldata bytes (`msg.data.length` uses an O(1) fast path in `v0.8.3+`) |
 | `msg.attachedCommitment` | `bytes32` | Shielded value commitment attached to the call |
 | `msg.hasDisclosedValue` | `bool` | `true` when the caller attached disclosed `FIP-115` value |
 | `msg.disclosedValue` | `uint128` | Disclosed native `FORT` amount in atomic units (`10^18 = 1 FORT`) |

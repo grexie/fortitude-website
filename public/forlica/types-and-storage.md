@@ -142,7 +142,7 @@ contract Positions {
 
 | Target | Host Interface | Events | Recommended For |
 |---|---|---|---|
-| `--storage slots` | `solid:chain-state/slots@0.1.0` | Native receipt events (`emit`) | **All new contracts** on Protocol V7+ (`Chain 4314`, Mainnet) |
+| `--storage slots` *(default in `v0.8.3+`)* | `solid:chain-state/slots@0.1.0` | Native receipt events (`emit`) | **All new contracts** on Protocol V7+ (`Chain 4314`, Mainnet) |
 | `--storage legacy` | `solid:chain-state/kv@0.1.0` | KV-backed only | Reproducing historical V6 KV layouts |
 
 ### Slot Packing & Upgrade Safety (`--storage slots`)
@@ -151,4 +151,4 @@ contract Positions {
 - Each `mapping`, dynamic `T[]`, `bytes`, and `string` begins a fresh slot.
 - Mapping slot derivation uses `keccak256(encodedKey || parentSlot)` for fixed keys and `SHA3-256` for dynamic `string`/`bytes` keys.
 - Slot `0xffff...ffff` is reserved for the one-time constructor initialization guard.
-- When upgrading a `FIP-1967` proxy implementation, always compare `--layout old.layout.json` against `--layout new.layout.json` and append new state variables only at the end.
+- When upgrading a `FIP-1967` proxy implementation, run `forc check-upgrade Old.for New.for` (or diff `--layout old.layout.json` against `--layout new.layout.json`) and append new state variables only at the end.

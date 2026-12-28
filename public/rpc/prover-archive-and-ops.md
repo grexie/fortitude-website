@@ -2,7 +2,7 @@
 
 ## Proof Network (`FIP-114` Recursive Batch Sealing · Protocol `V14`)
 
-Stateless prover workers fold `2`, `16`, `256`, or `1,024` shielded wallet STARK proofs into a single ~163 KiB outer BLAKE3 `KoalaBatchSeal` that validators verify in under `3 ms`. Under Protocol `V14`, each block can pack up to **4 `SealedBatch`es** (`4 × 1,024 = 4,096` shielded transactions per block) with leaf proofs stripped on the wire.
+Stateless prover workers fold `2`, `16`, `256`, or `1,024` shielded wallet STARK proofs into a single ~163 KiB outer BLAKE3 `KoalaBatchSeal` that validators verify in under `3 ms`. Under `v0.8.3` (**Protocol `V14`**), block capacity is consensus-governed and elastic up to **Tier-64** (**64 `SealedBatch`es** = `64 × 1,024 = 65,536` shielded transactions per block, defaulting to Tier-4 / `4,096` tx/block on bootstrap networks) with leaf proofs stripped on the wire. Prover epoch seals are automatically drained and settled every **`PROVER_EPOCH_BLOCKS = 1,800`** blocks.
 
 ### `GET /prover/status`
 
@@ -12,7 +12,7 @@ Returns live proof-network metrics and escrow reward balances by prover payout a
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/prover/status | jq .
 ```
 
-Fields returned on live `v0.8.2` (`Protocol V13`): `current_epoch`, `epoch_seals_count`, `escrow_balance`, `escrow_credits_by_payout`, `limit`, `offset`, `total_escrow_paid`, `total_proof_weight_verified`, and `total_seals_verified`. On `v0.8.3+` (`Protocol V14`), also includes `sealed_batch_queue_len`.
+Fields returned on live `v0.8.2` (`Protocol V13`): `current_epoch`, `epoch_seals_count`, `escrow_balance`, `escrow_credits_by_payout`, `limit`, `offset`, `total_escrow_paid`, `total_proof_weight_verified`, and `total_seals_verified`. On `v0.8.3+` (`Protocol V14`), also includes `sealed_batch_queue_len` (backed by byte-bounded ingress protection).
 
 ### `POST /prover/submit-batch` *(v0.8.3 / Protocol V14)*
 
@@ -34,7 +34,7 @@ Returns HTTP `202 Accepted` with `{batch_id, weight, queue_len}` after cold-veri
 |---|---|
 | `GET /storage/status` | Active storage epoch, registered storage nodes, committed capacity, and PoRep challenge cadence |
 | `GET /storage/sectors` | Registered storage sectors and latest verified PoRep proofs |
-| `GET /archive/segments` | Reed-Solomon erasure-coded `FORTAR01` historical archive segments and shard availability |
+| `GET /archive/segments` | Reed-Solomon erasure-coded `FORTAR02` / `FIP108B2` binary `postcard` historical archive segments (`v0.8.3+`, backward-compatible with `FORTAR01`) and shard availability |
 
 ```bash
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/storage/status | jq .

@@ -59,7 +59,7 @@ contract Counter {
 
 ## 3. Compile with `forc`
 
-Always pass `--storage slots` for new contracts on Protocol V7+ (`Chain 4314` and Mainnet). This targets `solid:chain-state/slots@0.1.0`, enables receipt events, and writes a deterministic storage layout manifest:
+As of **`forc v0.8.3`**, `forc build` defaults to `--storage slots` (Protocol V7+ on `Chain 4314` and Mainnet), targeting `solid:chain-state/slots@0.1.0`, enabling receipt events, and writing a deterministic storage layout manifest (pass `--storage legacy` only when reproducing historical V6 KV layouts):
 
 ```bash
 forc build Counter.for \
@@ -88,7 +88,7 @@ Counter
   current()               0x3f24a8de
 ```
 
-> **Note:** FIP-4 selectors are the first 4 bytes of **NIST SHA3-256** (`SHA3-256(signature)[0..4]`), **not** Ethereum Keccak-256. On Protocol V12+, selector `0x00000000` is reserved exclusively for one-time creator-only initialization (`constructor` / `init`), so no third party can front-run or re-run your constructor after deployment.
+> **Note:** FIP-4 selectors are the first 4 bytes of **NIST SHA3-256** (`SHA3-256(signature)[0..4]`), **not** Ethereum Keccak-256. On Protocol V12+, selector `0x00000000` is reserved exclusively for one-time creator-only initialization (`constructor` / `init`), so no third party can front-run or re-run your constructor after deployment. Deploy contracts with a `constructor` using a `FORTDEP1` creator-init envelope (or a creator-locked `FORTCLN1` clone).
 
 ## 4. Call & Inspect Contracts with `libfortitude`
 
