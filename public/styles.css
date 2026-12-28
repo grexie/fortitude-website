@@ -593,6 +593,12 @@ code {
   gap: 14px;
 }
 
+.page-hero .metrics-strip {
+  max-width: none;
+  margin: 36px 0 0;
+  gap: 18px;
+}
+
 .metric {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(147, 64, 255, 0.14);
