@@ -1,7 +1,7 @@
 // The document, anchors and source link also work without JavaScript.
-const menu = document.querySelector(".reader aside details");
+const menus = [...document.querySelectorAll(".reader aside details")];
 const compact = matchMedia("(max-width: 840px)");
-if (menu) {
+for (const menu of menus) {
   menu.open = !compact.matches;
   compact.addEventListener("change", () => { menu.open = !compact.matches; });
   menu.addEventListener("click", (event) => {

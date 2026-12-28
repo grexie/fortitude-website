@@ -549,7 +549,8 @@ fn classify_ident(w: &str, kind: LangKind) -> Option<&'static str> {
                     | "for" | "while" | "do" | "break" | "continue" | "try" | "catch" | "unchecked"
                     | "using" | "import" | "from" | "is" | "memory" | "storage" | "calldata"
                     | "constant" | "immutable" | "indexed" | "emit" | "revert" | "require"
-                    | "assert" | "delete" | "type" | "super" | "this" | "new"
+                    | "assert" | "delete" | "type" | "super" | "this" | "new" | "pragma"
+                    | "fallback" | "receive"
             ) {
                 Some("kw")
             } else if matches!(w, "true" | "false") {
@@ -560,6 +561,7 @@ fn classify_ident(w: &str, kind: LangKind) -> Option<&'static str> {
                 w,
                 "msg" | "block" | "abi" | "crypto" | "custody" | "zk" | "sha3" | "gasleft"
                     | "sload" | "sstore" | "delegatecall" | "cloneContract" | "initCloned"
+                    | "merkleRoot"
             ) {
                 Some("builtin")
             } else if w.as_bytes().first().is_some_and(|b| b.is_ascii_uppercase()) {

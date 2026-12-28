@@ -1575,3 +1575,82 @@ code {
 .page-404-logo { margin: 0 auto 16px; }
 .page-404-msg { color: #a1a1a6; }
 .page-404-link { color: #c084fc; }
+.caveats-list {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--ink-secondary);
+  line-height: 1.75;
+  font-size: 14.5px;
+}
+
+/* Campaign Benchmark Charts & Planetary-Scale Horizons */
+.bench-chart-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline);
+  background: var(--bg);
+  padding: 20px;
+  margin-top: 24px;
+}
+.bench-chart-img {
+  display: block;
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+}
+.bench-chart-caption {
+  margin: 12px auto 0;
+  max-width: 960px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+  text-align: center;
+}
+.horizon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+.horizon-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline);
+  background: var(--bg);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.horizon-tps {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--brand-purple-deep);
+}
+.horizon-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.horizon-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+.caveat-banner {
+  margin-top: 24px;
+  padding: 18px 22px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(147, 64, 255, 0.25);
+  background: rgba(147, 64, 255, 0.05);
+  font-size: 14px;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+.caveat-banner strong { color: var(--ink); }
+@media (max-width: 768px) {
+  .horizon-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -113,6 +113,14 @@ const FAVICON_ICO: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/favicon
 const APPLE_TOUCH_ICON_PNG: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/raw/apple-touch-icon.png"));
 const OG_IMAGE_JPG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/og-image.jpg"));
+const PLANETARY5_CHART_PNG: &[u8] = include_bytes!(concat!(
+    env!("OUT_DIR"),
+    "/raw/engineering/benchmarks/planetary5_dual_axis_chart.png"
+));
+const CHAOS7_CHART_PNG: &[u8] = include_bytes!(concat!(
+    env!("OUT_DIR"),
+    "/raw/engineering/benchmarks/chaos7_dual_axis_chart.png"
+));
 
 struct FortitudeWebsiteServer;
 
@@ -165,6 +173,12 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/apple-touch-icon.png" => Some(("image/png", APPLE_TOUCH_ICON_PNG)),
             "/og-image.jpg" | "/og-image-v054.jpg" | "/og-image-v060.jpg" => {
                 Some(("image/jpeg", OG_IMAGE_JPG))
+            }
+            "/engineering/benchmarks/planetary5_dual_axis_chart.png" => {
+                Some(("image/png", PLANETARY5_CHART_PNG))
+            }
+            "/engineering/benchmarks/chaos7_dual_axis_chart.png" => {
+                Some(("image/png", CHAOS7_CHART_PNG))
             }
             _ => None,
         };

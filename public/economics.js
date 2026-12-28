@@ -488,13 +488,14 @@
       ? `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount}/${nodeCount} physical (10% rewarded weight)`
       : `${fmtTps(tps)} · ${ERAS[era].short} · ${ownedCount} of ${nodeCount} ${role.unitPlural}`;
 
-    // Determine clean X-axis domain [$0 .. maxX]
+    // Determine clean X-axis domain [$0 .. maxX] — frozen during chart drag (`[M1]`) so
+    // dragging never triggers a runaway X-axis feedback loop!
     const rawMaxX = Math.max(
       2.5,
       selectedPrice * 1.85,
       Number.isFinite(breakEven) ? Math.min(breakEven * 1.65, PRICE_MAX) : 5
     );
-    const maxX = niceCeiling(rawMaxX);
+    const maxX = draggingChart && dragMaxX !== null ? dragMaxX : niceCeiling(rawMaxX);
     lastMaxX = maxX;
 
     // Determine clean Y-axis domain [minY .. maxY]
@@ -811,6 +812,8 @@
     }
   }
 
+  let dragMaxX = null;
+
   // Pointer interaction on SVG chart (hover preview + click/drag sets FORT price slider)
   function clientXToPrice(clientX) {
     const rect = svg.getBoundingClientRect();
@@ -818,7 +821,8 @@
     const svgX = ((clientX - rect.left) / rect.width) * W;
     const clampedX = Math.max(PAD_L, Math.min(PAD_L + PLOT_W, svgX));
     const ratio = (clampedX - PAD_L) / PLOT_W;
-    return Math.max(0.01, ratio * lastMaxX);
+    const spanX = draggingChart && dragMaxX !== null ? dragMaxX : lastMaxX;
+    return Math.max(0.01, ratio * spanX);
   }
 
   function applyChartPrice(p) {
@@ -837,21 +841,32 @@
   });
 
   svg.addEventListener('pointerdown', (ev) => {
-    const p = clientXToPrice(ev.clientX);
-    if (p === null) return;
+    dragMaxX = lastMaxX;
     draggingChart = true;
+    const p = clientXToPrice(ev.clientX);
+    if (p === null) {
+      draggingChart = false;
+      dragMaxX = null;
+      return;
+    }
     hoverPrice = p;
     applyChartPrice(p);
     render();
   });
 
   window.addEventListener('pointerup', () => {
+    if (!draggingChart) return;
     draggingChart = false;
+    dragMaxX = null;
+    render();
   });
 
   svg.addEventListener('pointerleave', () => {
     hoverPrice = null;
-    draggingChart = false;
+    if (draggingChart) {
+      draggingChart = false;
+      dragMaxX = null;
+    }
     render();
   });
 

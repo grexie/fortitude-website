@@ -74,8 +74,12 @@
 
       <div class="metrics-strip mt-32">
         <div class="metric">
-          <div class="metric-val">1.61 s</div>
-          <div class="metric-label">3-continent finality (p50)</div>
+          <div class="metric-val">19,787 TPS</div>
+          <div class="metric-label">Peak Tier-64 burst (64,512 tx/block)</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val">1,113 TPS</div>
+          <div class="metric-label">Global 5-continent finalised (2,097 peak)</div>
         </div>
         <div class="metric">
           <div class="metric-val">42.7k QPS</div>
@@ -84,10 +88,6 @@
         <div class="metric">
           <div class="metric-val">1.87 ms</div>
           <div class="metric-label">1,024-tx batch verify</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val">42–52 MiB</div>
-          <div class="metric-label">Validator RAM footprint</div>
         </div>
       </div>
     </div>
@@ -126,6 +126,153 @@
           <h3>Sparse Merkle Commit &amp; P2P</h3>
           <p>Modified keys update the Sparse Merkle Trie once per block. Validators then exchange ML-DSA-65 votes over an encrypted ML-KEM-768 P2P mesh.</p>
           <div class="step-chip">ML-KEM-768 encrypted mesh</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Planetary V & Global Chaos Campaigns -->
+  <section id="planetary-campaigns" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="eyebrow">Protocol V14 · Pre-v0.9.0 Feature Freeze</div>
+        <h2>Planetary V Tier-64 burst &amp; planetary-scale roadmap.</h2>
+        <p>Measured on <code>ghcr.io/grexie/fortitude:v0.8.3</code> with Chained HotStuff 1-RTT pipelining, disk-backed paged nullifier SMT persistence, binary <code>postcard</code> archive framing, and 100% real KoalaBear + Poseidon2 recursive STARKs (<code>WAL + synchronous=FULL</code>).</p>
+      </div>
+
+      <div class="table-wrap reveal mb-28">
+        <table class="table-clean">
+          <thead>
+            <tr>
+              <th>Campaign Metric (Planetary V · <code>us-east-2</code> Tier-64)</th>
+              <th>Measured Result</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Finalised real shielded transactions</strong></td>
+              <td><strong>131,072 / 131,072 (100%)</strong></td>
+              <td>128 × <code>Batch1024</code> recursive STARK seals across 5 tiers, <strong>0 forks</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Largest single finalised block</strong></td>
+              <td><strong>64,512 transactions</strong></td>
+              <td>63 recursive STARK seals in one atomic block (height <code>1,968</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>64,512-tx block validate / commit</strong></td>
+              <td><strong>2.00–2.37 s validate</strong> · <strong>4.34–4.80 s commit</strong></td>
+              <td>27.2k–32.3k TPS execution rate; full paged SMT flush + <code>WAL synchronous=FULL</code></td>
+            </tr>
+            <tr>
+              <td><strong>Peak accepted ingress / burst window TPS</strong></td>
+              <td><strong>64,256 TPS ingress</strong> · <strong>19,787 TPS burst</strong></td>
+              <td>Peak <code>≥ 5 s</code> window: <strong>3,937.4 TPS</strong> (98,304 tx / 24.97 s); peak complete tier: <strong>1,914.5 TPS</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Aggregate distributed rewards</strong></td>
+              <td><strong>0.0032768 FORT</strong> (exact atomic match)</td>
+              <td><code>0.00196608</code> validator tips + <code>0.00131072</code> prover escrow; <code>0.0065536</code> burned</td>
+            </tr>
+            <tr>
+              <td><strong>Hardware &amp; campaign cost</strong></td>
+              <td>4 × <code>c7gd.4xlarge</code> NVMe + 8 × <code>c7a.16xlarge</code> Spot</td>
+              <td>Total AWS spend <strong>$4.04</strong> (`9.76 GB` P2P egress); <code>193.9</code> leaf TPS / <code>846.0</code> fold TPS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bench-chart-card reveal">
+        <img class="bench-chart-img" src="/engineering/benchmarks/planetary5_dual_axis_chart.png" alt="Planetary V dual-axis chart showing cumulative shielded transactions, cumulative rewards by role, and 10-second finalization lag" width="1280" height="1280" loading="lazy" />
+        <p class="bench-chart-caption"><strong>Planetary V (<code>planetary5-20261228T081227Z</code>):</strong> 10s-by-10s cumulative rewards by role (left) vs. cumulative proved/submitted/finalised shielded transactions (right), plus finalization lag and interval TPS across Tiers 1–5.</p>
+      </div>
+
+      <div id="chaos-vii" class="section-head reveal mt-48">
+        <div class="eyebrow">Global 5-Continent BFT Saturation</div>
+        <h2>Chaos VII — 1,113 TPS finalised across 11 AWS regions.</h2>
+        <p>10 ARM64 validators (<code>c7g.xlarge</code>) across London, Frankfurt, Stockholm, Virginia, Oregon, Montreal, São Paulo, Mumbai, Singapore, and Tokyo with strict 7-of-10 quorum, live validator kill, <code>7/7</code> adversarial V14 probes (including true Plonky3 FRI proof corruption), and zero-genesis <code>FORTSS02</code> cold-joiner parity.</p>
+      </div>
+
+      <div class="table-wrap reveal mb-28">
+        <table class="table-clean">
+          <thead>
+            <tr>
+              <th>Campaign Metric (Chaos VII · 11 Global Regions)</th>
+              <th>Measured Result</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Peak complete-tier global finalised TPS</strong></td>
+              <td><strong>1,113.3 TPS</strong> (Tier 3: 32,768 tx / 29.43 s)</td>
+              <td>Tier 4 sustained <strong>1,061.7 TPS</strong> (20,480 tx / 19.29 s); +46.1% vs Chaos V</td>
+            </tr>
+            <tr>
+              <td><strong>Peak <code>≥ 5 s</code> global block-window TPS</strong></td>
+              <td><strong>2,097.3 TPS</strong></td>
+              <td>+25.9% vs Chaos V (<code>1,665.7 TPS</code>); 100% real KoalaBear STARKs</td>
+            </tr>
+            <tr>
+              <td><strong>Global finalization lag (<code>65,536</code> ramp txs)</strong></td>
+              <td><strong>5.26 s p50</strong> · <strong>10.27 s p95</strong></td>
+              <td>66% lower median lag than Chaos V (<code>15.52 s</code>) via Chained HotStuff</td>
+            </tr>
+            <tr>
+              <td><strong>Finalised transactions &amp; consensus safety</strong></td>
+              <td><strong>67,584 / 67,584 (100%)</strong> · <strong>0 forks</strong></td>
+              <td>7-of-10 finality certs across 9 surviving validators after live validator kill</td>
+            </tr>
+            <tr>
+              <td><strong>Adversarial V14 probes &amp; FRI verification</strong></td>
+              <td><strong>7 / 7 rejected (100%)</strong></td>
+              <td>Corrupted FRI proof with valid metadata rejected by Plonky3 verifier (<code>HTTP 400</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Zero-genesis <code>FORTSS02</code> cold-joiner sync</strong></td>
+              <td><strong>141.16 s</strong> to height <code>582</code></td>
+              <td>Bit-for-bit state-root match on 2-vCPU RPC over P2P (zero S3, paged SMT snapshot)</td>
+            </tr>
+            <tr>
+              <td><strong>Aggregate rewards &amp; AWS spend</strong></td>
+              <td><strong>0.0016896 FORT</strong> · <strong>$2.76 AWS spend</strong></td>
+              <td><code>0.00101376</code> validator tips + <code>0.00067584</code> prover escrow; <code>37.21 GB</code> P2P egress</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bench-chart-card reveal">
+        <img class="bench-chart-img" src="/engineering/benchmarks/chaos7_dual_axis_chart.png" alt="Chaos VII dual-axis chart showing cumulative shielded transactions, cumulative rewards by role, and 10-second finalization lag across 11 global AWS regions" width="1280" height="1280" loading="lazy" />
+        <p class="bench-chart-caption"><strong>Chaos VII (<code>chaos7-20261228T090709Z</code>):</strong> 10s-by-10s cumulative rewards by role (left) vs. cumulative shielded transactions by pipeline stage (right) across 5 continents, reaching 1,113.3 complete-tier TPS and 2,097.3 peak block-window TPS with 0 forks.</p>
+      </div>
+
+      <div class="caveat-banner reveal">
+        <strong>Honest Scope Caveat:</strong> Planetary V is a <strong>single-region pre-sealed burst benchmark</strong> validating that Fortitude’s <code>v0.9</code> single-shard architecture can verify 64,512-transaction blocks at 27k–32k TPS with bounded paged-SMT memory. It is <em>not</em> sustained global WAN throughput at 50k TPS. Fortitude launches with modest Graviton validator requirements (consensus-governed elastic capacity starting at Tier-4) and scales incrementally across four architectural horizons as real adoption warrants:
+      </div>
+
+      <div class="horizon-grid reveal">
+        <div class="horizon-card">
+          <div class="horizon-tps">50,000 TPS</div>
+          <h3 class="horizon-title">Tier 1 — Payment Network Scale</h3>
+          <p class="horizon-desc">Major global card networks: VisaNet official fact sheets report <strong>65,000+ transaction messages/sec</strong> peak capacity (newer Visa disclosures cite <strong>83,000+ msg/sec</strong>, vs. ~8,500–11,300 TPS average annual volume; 24,000 TPS was Visa’s older 2010-era figure). Achievable on a single V14 Tier-64 shard by replacing SQLite commit (<code>~2.9 s</code>) with an NVMe LSM/log store (<code>&lt; 400 ms</code>), async receipt indexing, and QUIC DA streaming.</p>
+        </div>
+        <div class="horizon-card">
+          <div class="horizon-tps">250,000 TPS</div>
+          <h3 class="horizon-title">Tier 2 — Global Retail Scale</h3>
+          <p class="horizon-desc"><strong>6 transactions/day for 3.6 billion economically active people</strong> (<code>3.6B × 6 / 86,400 s = 250,000 TPS</code>). Target architecture: 8–16 parallel post-<code>v1.0</code> state shards with cross-shard shielded note routing, generalized <code>FIP-108</code> erasure-coded Data Availability sampling, and horizontal recursive proving pools.</p>
+        </div>
+        <div class="horizon-card">
+          <div class="horizon-tps">1,000,000 TPS</div>
+          <h3 class="horizon-title">Tier 3 — Planetary Economic Infrastructure</h3>
+          <p class="horizon-desc">Global human commerce <strong>plus</strong> automated economic activity — continuous micropayments for AI inference, API metering, storage, and compute infrastructure (<code>FRC-134</code> held-ticket settlement). Target architecture: 32–64 execution shards anchored by a recursive-STARK settlement beacon and channel netting.</p>
+        </div>
+        <div class="horizon-card">
+          <div class="horizon-tps">10,000,000 TPS</div>
+          <h3 class="horizon-title">Tier 4 — 10–20 Year Autonomous Economy</h3>
+          <p class="horizon-desc">Autonomous AI agents, robotics, and distributed compute/storage resources conducting continuous global machine-to-machine settlement. Target architecture: elastic hyper-sharded mesh with dynamic shard splitting/merging, GPU/ASIC KoalaBear recursive folding, and regional finality domains folded into constant-size global STARK roots.</p>
         </div>
       </div>
     </div>
@@ -563,7 +710,7 @@
 
       <div class="card reveal">
         <h3>Measurement Notes &amp; Caveats</h3>
-        <ul style="margin: 12px 0 0; padding-left: 20px; color: var(--ink-secondary); line-height: 1.75; font-size: 14.5px;">
+        <ul class="caveats-list">
           <li><strong>Cross-architecture determinism:</strong> The <code>N = 1,024</code> outer BLAKE3 batch seal (<code>162,940 B</code>) produces bit-identical proofs across AMD AVX-512, Intel AVX-512, and AWS Graviton4 NEON using portable ChaCha12 RNG.</li>
           <li><strong>Current testnet vs. batched archive:</strong> Live Maranaia Testnet (Chain <code>4314</code>) verifies individual ~54 KB shielded wallet leaves directly while Proof Network batch-seal submission is being soak-tested.</li>
           <li><strong>Audit status:</strong> Hardware rows are planning targets rather than audited mainnet minimums. Independent cryptographic and protocol audits are scheduled for <code>v0.9.0</code> prior to <code>v1.0.0</code> mainnet launch.</li>

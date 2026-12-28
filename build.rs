@@ -39,6 +39,8 @@ const RAW_ASSETS: &[&str] = &[
     "favicon.ico",
     "apple-touch-icon.png",
     "og-image.jpg",
+    "engineering/benchmarks/planetary5_dual_axis_chart.png",
+    "engineering/benchmarks/chaos7_dual_axis_chart.png",
 ];
 
 fn main() {
@@ -57,6 +59,7 @@ fn main() {
     fs::create_dir_all(gz_root.join("rpc")).unwrap();
     fs::create_dir_all(gz_root.join("tokens")).unwrap();
     fs::create_dir_all(&raw_root).unwrap();
+    fs::create_dir_all(raw_root.join("engineering/benchmarks")).unwrap();
 
     // Mirror the static site's fingerprinted bundle and every published FIP, Forlica & RPC reference page.
     // Generate literal routes at build time. No request path reaches the filesystem.

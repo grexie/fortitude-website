@@ -65,20 +65,33 @@ Most read endpoints have direct REST equivalents (`GET /status`, `GET /block/123
 ## 4. TypeScript Quickstart (`libfortitude`)
 
 ```ts
-import { FortitudeRpcClient, verifyFinalityCertificate } from "libfortitude";
+import {
+  FortitudeRpcClient,
+  FORTITUDE_TESTNET_ROSTER,
+  hexToBytes,
+  strictBftQuorum,
+  verifyFinalityCertificate,
+} from "libfortitude";
+
+const CHAIN_ID = 4314;
+// Pin the genesis hash & validator roster out-of-band (never trust RPC-supplied validator lists).
+const PINNED_GENESIS_HASH = hexToBytes(
+  "0x28c6e0e7789d764e36947c5d57900d821a736044f72f053c2015be5cc36dd0a8"
+);
 
 const client = new FortitudeRpcClient("https://rpc.testnet-maranaia.fortitude.grexie.com");
 
 const status = await client.getStatus();
 console.log(`Chain ${status.chain_id} @ height ${status.height} (Protocol V${status.protocol_version})`);
 
-// Verify the latest BFT finality certificate offline using ML-DSA-65 quorum signatures
+// Verify the latest BFT finality certificate offline against the pinned ML-DSA-65 roster
 const cert = await client.getFinalityCertificate();
 const verified = verifyFinalityCertificate(
   cert,
-  status.chain_id,
-  status.trusted_validators ?? [],
-  status.quorum_threshold,
+  CHAIN_ID,
+  FORTITUDE_TESTNET_ROSTER,
+  strictBftQuorum(FORTITUDE_TESTNET_ROSTER.length),
+  PINNED_GENESIS_HASH,
 );
 console.log("Finality certificate verified:", verified);
 ```

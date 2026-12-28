@@ -108,14 +108,22 @@
 
       let certLabel = "Not checked";
       if (Number.isInteger(height)) {
-        const certRes = await fetchJson(`${RPC}/finality/at/${height}`);
+        let certRes = await fetchJson(`${RPC}/finality/${height}`);
+        let exactCert = true;
+        if (!certRes.ok || !certRes.data) {
+          certRes = await fetchJson(`${RPC}/finality/at/${height}`);
+          exactCert = Boolean(certRes.ok && certRes.data && certRes.data.height === height);
+        }
         if (certRes.ok && certRes.data) {
           const att = Array.isArray(certRes.data.attestations)
             ? certRes.data.attestations.length
             : Array.isArray(certRes.data.signatures)
             ? certRes.data.signatures.length
             : null;
-          certLabel = att ? `Certified (${att} ML-DSA-65 validator signatures)` : "Certified";
+          const sigTxt = att ? `${att} ML-DSA-65 validator signatures` : "ML-DSA-65 quorum";
+          certLabel = exactCert
+            ? `Certified (${sigTxt})`
+            : `Certified via checkpoint #${certRes.data.height} (${sigTxt})`;
         } else {
           certLabel = "No certificate at height";
         }
@@ -194,8 +202,15 @@
         if (Array.isArray(shielded.encrypted_notes)) {
           addRow(cryptoList, "Encrypted Outputs", `${shielded.encrypted_notes.length} ML-KEM-768 shielded notes`);
         }
-        if (shielded.payload && Array.isArray(shielded.payload)) {
-          addRow(cryptoList, "Payload Size", `${shielded.payload.length.toLocaleString("en-US")} bytes`);
+        if (shielded.payload) {
+          const payloadBytes = Array.isArray(shielded.payload)
+            ? shielded.payload.length
+            : typeof shielded.payload === "string"
+            ? toHex(shielded.payload).length / 2
+            : 0;
+          if (payloadBytes > 0) {
+            addRow(cryptoList, "Payload Size", `${payloadBytes.toLocaleString("en-US")} bytes`);
+          }
         }
       } else {
         kindPill.textContent = "Receipt Only";

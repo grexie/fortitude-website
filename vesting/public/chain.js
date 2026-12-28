@@ -46,13 +46,20 @@ export function requireValid(ok) {
   if (!ok) throw new Error('Unable to verify the network or treasury data.');
 }
 export function unhex(value, length) {
-  requireValid(typeof value === 'string' && value.length === length*2 && /^[a-f0-9]+$/.test(value));
-  return Uint8Array.from(value.match(/../g), s => parseInt(s,16));
+  requireValid(typeof value === 'string');
+  const clean = value.startsWith('0x') || value.startsWith('0X') ? value.slice(2) : value;
+  requireValid(clean.length === length*2 && /^[a-f0-9]+$/i.test(clean));
+  return Uint8Array.from(clean.toLowerCase().match(/../g), s => parseInt(s,16));
 }
-function asHex(arr, size) {
-  requireValid(Array.isArray(arr) && arr.length === size &&
-    arr.every(b => Number.isInteger(b) && b >= 0 && b < 256));
-  return hex(arr);
+function asHex(val, size) {
+  if (typeof val === 'string') {
+    const clean = val.startsWith('0x') || val.startsWith('0X') ? val.slice(2) : val;
+    requireValid(clean.length === size*2 && /^[a-f0-9]+$/i.test(clean));
+    return clean.toLowerCase();
+  }
+  requireValid(Array.isArray(val) && val.length === size &&
+    val.every(b => Number.isInteger(b) && b >= 0 && b < 256));
+  return hex(val);
 }
 const amount = value => BigInt('0x'+hex(unhex(value,16).reverse()));
 const key = name => hex(new TextEncoder().encode('fip101:v1:'+name));
