@@ -123,22 +123,45 @@ contract Router {
 }
 ```
 
-## Proxies (`delegatecall`), Clones (`FORTCLN1`) & Raw Slots
+## Proxies (`delegatecall`), `fallback()`, Clones (`FORTCLN1`) & Raw Slots
 
-- **`delegatecall(target, calldata)`** (`FIP-1967`): Executes `target`'s bytecode inside the caller's storage and `msg.sender` context and returns `bytes memory ret` (propagating callee reverts atomically).
+- **`fallback() external [payable] [returns (bytes memory)]`**: Built-in catch-all dispatcher for unmatched selectors (and calldata shorter than 4 bytes). Inside `fallback()`, `msg.data` exposes the full raw incoming calldata. When `fallback()` returns `bytes memory`, `forc` returns the raw bytes **verbatim without adding an extra FIP-4 length prefix**, so callers invoke implementation functions directly on the proxy address and decode return values identically to calling the implementation directly. Contracts with a `fallback()` also automatically forward `FRC-165` `supportsInterface(bytes4)` to the implementation unless they explicitly declare `is IFRC165`.
+- **`delegatecall(target, calldata)`** (`FIP-1967`): Executes `target`'s bytecode inside the caller's storage and `msg.sender` context and returns `bytes memory ret` (propagating callee reverts atomically, preserving read-only mode under `static-call`, and blocking `0x00000000` `init` re-entry outside an authorized init frame).
 - **`cloneContract(implementation, salt)`** + **`initCloned(cloneAddr, initCalldata)`**: Deploys a compact `FORTCLN1` minimal proxy clone and invokes its reserved `0x00000000` creator-only `init` atomically in the same transaction.
 - **`sload(slot)` / `sstore(slot, value)`**: Direct 32-byte raw slot access. `forc` exposes the canonical `FIP-1967` slot constants (`FIP1967_IMPL_SLOT = sha3("fort:proxy:implementation:v1:")`, `FIP1967_ADMIN_SLOT`, `FIP1967_TIMELOCK_SLOT`, `FIP1967_FROZEN_SLOT`) directly as built-ins.
 
 ```forlica
-contract ProxyAdmin {
-    function upgrade(tag32 nextImpl) external {
+pragma forlica ^0.8.0;
+
+contract TransparentProxy {
+    constructor(tag32 initialImpl, tag32 initialAdmin) {
+        require(initialImpl != tag32(0), "zero impl");
+        sstore(FIP1967_IMPL_SLOT, bytes32(initialImpl));
+        sstore(FIP1967_ADMIN_SLOT, bytes32(initialAdmin));
+    }
+
+    function implementation() external view returns (tag32) {
+        return tag32(sload(FIP1967_IMPL_SLOT));
+    }
+
+    function upgradeTo(tag32 nextImpl) external {
+        require(msg.sender == tag32(sload(FIP1967_ADMIN_SLOT)), "FIP1967: not admin");
+        require(sload(FIP1967_FROZEN_SLOT) == bytes32(0), "FIP1967: frozen");
+        require(nextImpl != tag32(0), "zero impl");
         sstore(FIP1967_IMPL_SLOT, bytes32(nextImpl));
     }
 
-    function forward(bytes memory data) external returns (bytes memory) {
-        tag32 impl = tag32(sload(FIP1967_IMPL_SLOT));
-        bytes memory ret = delegatecall(impl, data);
-        return ret;
+    function freezeImplementation() external {
+        require(msg.sender == tag32(sload(FIP1967_ADMIN_SLOT)), "FIP1967: not admin");
+        sstore(FIP1967_FROZEN_SLOT, bytes32(1));
+    }
+
+    // Any unmatched selector routes straight to the implementation via delegatecall
+    // and returns the raw FIP-4 return payload verbatim (no extra length prefix).
+    fallback() external returns (bytes memory) {
+        bytes32 impl = sload(FIP1967_IMPL_SLOT);
+        require(impl != bytes32(0), "FIP1967: implementation not set");
+        return delegatecall(impl, msg.data);
     }
 }
 ```

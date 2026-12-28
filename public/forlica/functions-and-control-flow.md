@@ -35,6 +35,22 @@ contract Treasury {
 }
 ```
 
+## Fallback Dispatcher (`fallback()` & `msg.data`)
+
+A contract may declare a single `fallback() external [payable] [virtual] [override] [returns (bytes memory)]` function to catch any call whose 4-byte FIP-4 selector does not match a declared entrypoint (or whose calldata is shorter than 4 bytes):
+
+- **`msg.data`** exposes the complete raw incoming calldata bytes.
+- **Raw transparent returns:** When `fallback()` declares `returns (bytes memory)`, `forc` emits the returned bytes verbatim **without** wrapping them in an extra FIP-4 `bytes` length prefix, making `return delegatecall(impl, msg.data);` 100% transparent for `FIP-1967` upgradeable proxies.
+- **`FRC-165` forwarding:** Contracts with a `fallback()` automatically forward `supportsInterface(bytes4)` to `fallback()` unless they explicitly inherit `IFRC165`.
+
+```forlica
+fallback() external returns (bytes memory) {
+    bytes32 impl = sload(FIP1967_IMPL_SLOT);
+    require(impl != bytes32(0), "implementation not set");
+    return delegatecall(impl, msg.data);
+}
+```
+
 ## Multi-Return Tuples & Destructuring
 
 Functions may return multiple values (encoded contiguously in canonical `FIP-4` order) and callers can destructure selectively. Return parameter names in `returns (...)` are ABI documentation labels only — declare explicit local variables and return them with `return`:
