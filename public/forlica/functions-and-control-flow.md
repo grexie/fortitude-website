@@ -21,7 +21,7 @@
 A `constructor(...)` compiles to the reserved selector `0x00000000` (`init`). On Protocol V12+, the Fortitude host enforces that:
 
 1. `0x00000000` may execute **at most once** per deployed contract or `FORTCLN1` clone.
-2. Only the **original deployer's creator tag** (or the cloning factory contract inside `initCloned`) is authorized to invoke `0x00000000`. Unauthorized callers are rejected at admission and execution.
+2. Only the **original deployer's creator tag** (recorded via a **`FORTDEP1` creator-init deploy envelope**) or the cloning factory contract (inside **`FORTCLN1`** / `initCloned`) is authorized to invoke `0x00000000`. A raw deploy without a `FORTDEP1` envelope leaves `pending_creator_init: null`, disabling `0x00000000` `init`. Unauthorized callers are rejected at admission, dry-run, and execution.
 
 ```forlica
 contract Treasury {
@@ -46,7 +46,7 @@ A contract may declare a single `fallback() external [payable] [virtual] [overri
 ```forlica
 fallback() external returns (bytes memory) {
     bytes32 impl = sload(FIP1967_IMPL_SLOT);
-    require(impl != bytes32(0), "implementation not set");
+    require(impl != bytes32(0), "FIP1967: implementation not set");
     return delegatecall(impl, msg.data);
 }
 ```
