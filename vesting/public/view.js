@@ -21,6 +21,14 @@ const byId = id => document.getElementById(id);
 const text = (id, str) => { byId(id).textContent = str; };
 const announce = str => text('notice', str);
 const slider = byId('at'), dialog = byId('confirm'), backToLiveBtn = byId('backToLive');
+const netMenu = byId('netMenu'), netTrigger = byId('netTrigger'), netPopover = byId('netPopover');
+const netTriggerName = byId('netTriggerName'), netTriggerChain = byId('netTriggerChain'), netTriggerDot = byId('netTriggerDot');
+
+function setNetMenuOpen(open) {
+  if (!netPopover || !netTrigger) return;
+  netPopover.hidden = !open;
+  netTrigger.setAttribute('aria-expanded', String(open));
+}
 
 let activeNetKey = 'maranaia';
 let head = null;
@@ -204,10 +212,22 @@ function draw() {
     text('network', 'Hydrating Chain ' + pin.chainId + '…');
   }
 
+  if (netTriggerName) netTriggerName.textContent = activeNetKey === 'maranaia' ? 'Maranaia' : 'Mainnet';
+  if (netTriggerChain) netTriggerChain.textContent = String(net.chainId);
+  if (netTriggerDot) {
+    netTriggerDot.hidden = !pin;
+    netTriggerDot.className = 'net-dot ' + (wsStatus === 'live' ? 'live' : (wsStatus === 'connecting' || wsStatus === 'reconnecting' ? 'connecting' : 'offline'));
+    netTriggerDot.title = wsStatus === 'live'
+      ? 'Live WebSocket stream connected'
+      : wsStatus === 'reconnecting'
+        ? 'Reconnecting WebSocket stream...'
+        : 'Connecting...';
+  }
+
   for (const btn of document.querySelectorAll('[data-net]')) {
     const selected = btn.getAttribute('data-net') === activeNetKey;
     btn.classList.toggle('active', selected);
-    btn.setAttribute('aria-pressed', String(selected));
+    btn.setAttribute('aria-checked', String(selected));
   }
 }
 
@@ -360,8 +380,24 @@ async function selectNetwork(key) {
   await run(() => refresh({ preserveHead: false }));
 }
 
+if (netTrigger) {
+  netTrigger.onclick = e => {
+    e.stopPropagation();
+    setNetMenuOpen(netPopover.hidden);
+  };
+}
+document.addEventListener('mousedown', e => {
+  if (netMenu && !netMenu.contains(e.target)) setNetMenuOpen(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') setNetMenuOpen(false);
+});
+
 for (const btn of document.querySelectorAll('[data-net]')) {
-  btn.onclick = () => { void selectNetwork(btn.getAttribute('data-net')); };
+  btn.onclick = () => {
+    setNetMenuOpen(false);
+    void selectNetwork(btn.getAttribute('data-net'));
+  };
 }
 
 byId('refresh').onclick = () => {

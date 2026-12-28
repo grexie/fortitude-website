@@ -111,33 +111,127 @@ main,
   flex-shrink: 0;
 }
 
-.net-switch {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-subtle);
+.net-menu {
+  position: relative;
 }
 
-.net-btn {
+.net-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.net-trigger:enabled:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.net-chain {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.net-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a1a1aa;
+  flex-shrink: 0;
+}
+
+.net-dot.live {
+  background: var(--ok);
+}
+
+.net-dot.connecting {
+  background: #d97706;
+}
+
+.net-chevron {
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.net-trigger[aria-expanded="true"] .net-chevron {
+  transform: rotate(180deg);
+}
+
+.net-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  width: 240px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 4px;
+  box-shadow: 0 4px 14px rgba(17, 17, 19, 0.08);
+}
+
+.net-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   border: 0;
+  border-radius: 6px;
+  padding: 8px 10px;
   background: transparent;
   color: var(--ink-secondary);
-  padding: 5px 10px;
-  border-radius: 6px;
+  text-align: left;
   font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.net-option:enabled:hover {
+  background: #fafaf8;
+  color: var(--ink);
+}
+
+.net-option.active {
+  background: var(--bg-subtle);
+  color: var(--ink);
   font-weight: 600;
 }
 
-.net-btn:enabled:hover {
-  background: rgba(17, 17, 19, 0.05);
+.net-option.active:enabled:hover {
+  background: var(--bg-subtle);
   color: var(--ink);
 }
 
-.net-btn.active {
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+.net-option-title {
+  display: block;
+}
+
+.net-option-sub {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.net-option-status {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 button {
@@ -623,8 +717,8 @@ dialog .actions { margin-top: 20px; }
 
 @media (max-width: 640px) {
   .header-inner, main, .footer-inner { padding-inline: 16px; }
-  .header-actions { gap: 6px; }
-  .net-btn { padding: 4px 8px; font-size: 11.5px; }
+  .header-actions { gap: 8px; }
+  .net-name { display: none; }
   .intro { flex-direction: column; align-items: flex-start; gap: 8px; }
   article, #rows.has-actions article { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   article button { justify-self: start; }

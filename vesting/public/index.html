@@ -45,9 +45,29 @@
         </nav>
       </div>
       <div class="header-actions">
-        <div class="net-switch" role="group" aria-label="Network">
-          <button type="button" class="net-btn active" data-net="maranaia" aria-pressed="true">Maranaia 4314</button>
-          <button type="button" class="net-btn" data-net="mainnet" aria-pressed="false">Mainnet 4134</button>
+        <div class="net-menu" id="netMenu">
+          <button type="button" id="netTrigger" class="net-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="Select network">
+            <span class="net-name" id="netTriggerName">Maranaia</span>
+            <span class="net-chain" id="netTriggerChain">4314</span>
+            <span class="net-dot connecting" id="netTriggerDot" aria-hidden="true"></span>
+            <svg class="net-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="net-popover" id="netPopover" role="menu" hidden>
+            <button type="button" class="net-option active" role="menuitemradio" aria-checked="true" data-net="maranaia">
+              <span>
+                <span class="net-option-title">Maranaia Testnet</span>
+                <span class="net-option-sub">Chain 4314</span>
+              </span>
+              <span class="net-option-status">Live</span>
+            </button>
+            <button type="button" class="net-option" role="menuitemradio" aria-checked="false" data-net="mainnet">
+              <span>
+                <span class="net-option-title">Mainnet</span>
+                <span class="net-option-sub">Chain 4134</span>
+              </span>
+              <span class="net-option-status">Pre-genesis</span>
+            </button>
+          </div>
         </div>
         <button id="connect" disabled>Connect Honeypot</button>
       </div>
