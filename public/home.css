@@ -65,7 +65,9 @@ section[id] { scroll-margin-top: 80px; }
 }
 
 .wrap {
-  width: min(100% - 48px, var(--max));
+  width: 100%;
+  max-width: var(--max);
+  padding-inline: 24px;
   margin-inline: auto;
 }
 
@@ -84,7 +86,14 @@ section[id] { scroll-margin-top: 80px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
 }
 
 .brand {
@@ -107,7 +116,7 @@ section[id] { scroll-margin-top: 80px; }
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
 }
 
 .site-nav a {
@@ -711,7 +720,7 @@ section[id] { scroll-margin-top: 80px; }
 }
 
 @media (max-width: 640px) {
-  .wrap { width: calc(100% - 32px); }
+  .wrap { padding-inline: 16px; }
   .facts, .grid-2, .eco-grid, .footer-grid { grid-template-columns: 1fr; }
   .header-actions .btn { padding: 0 12px; font-size: 13px; }
 }

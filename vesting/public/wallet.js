@@ -162,17 +162,38 @@ export async function pair(launch, pin = NETWORK, roster = funds) {
   const exchange = await crypto.subtle.generateKey('X25519',false,['deriveBits']);
   const proposerPublicKey = hex(new Uint8Array(await crypto.subtle.exportKey('raw',exchange.publicKey)));
   const proposalId = id();
+  const contractTagTargets = pin?.daoContract ? [pin.daoContract] : [];
   await publish(pairing,{type:'wc_session_propose',id:proposalId,proposerPublicKey,
     proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 treasury releases',url:location.origin,icon:location.origin+'/logo.png'},
-    requiredChains:[chain],methods:[method]});
+    requiredChains:[chain],methods:[method],
+    ...(contractTagTargets.length ? {contractTagTargets} : {})});
   const uri = 'wc:'+pairing.topic+'@2?relay-protocol=irn&symKey='+hex(raw)+'&relay-data=honeypot';
   launch(wallet+'/#wc='+encodeURIComponent(uri));
   const reply = await receive(pairing, b => b.proposalId === proposalId &&
     ['wc_session_settle','wc_session_reject'].includes(b.type));
   if (reply.type === 'wc_session_reject') throw new Error('Connection declined.');
   requireValid(reply.walletMeta?.url === wallet && Array.isArray(reply.chains) &&
-    reply.chains.length === 1 && reply.chains[0] === chain && Array.isArray(reply.accounts) &&
-    reply.accounts.some(a => accountRe.test(a)));
+    reply.chains.length === 1 && reply.chains[0] === chain && Array.isArray(reply.accounts));
+  const matchedAccount = reply.accounts.find(a => accountRe.test(a));
+  requireValid(Boolean(matchedAccount));
+  const account = matchedAccount.slice(chain.length + 1);
+  const fortMeta = reply.fortitudeMeta && typeof reply.fortitudeMeta === 'object' ? reply.fortitudeMeta : null;
+  const fortAddrRe = /^fort1[a-z0-9]{58}$/;
+  const hex32Re = /^[a-f0-9]{64}$/i;
+  const shieldedDisplayId = typeof fortMeta?.shieldedDisplayId === 'string' && fortAddrRe.test(fortMeta.shieldedDisplayId)
+    ? fortMeta.shieldedDisplayId
+    : null;
+  const shieldedRecipientHash = typeof fortMeta?.shieldedRecipientHash === 'string' && hex32Re.test(fortMeta.shieldedRecipientHash)
+    ? fortMeta.shieldedRecipientHash.toLowerCase()
+    : null;
+  const contractTags = {};
+  if (fortMeta?.contractTags && typeof fortMeta.contractTags === 'object') {
+    for (const [k, v] of Object.entries(fortMeta.contractTags)) {
+      if (fortAddrRe.test(k) && typeof v === 'string' && hex32Re.test(v)) {
+        contractTags[k] = v.toLowerCase();
+      }
+    }
+  }
   const peer = await crypto.subtle.importKey('raw',unhex(reply.responderPublicKey,32),'X25519',false,[]);
   const shared = await crypto.subtle.deriveBits({name:'X25519',public:peer},exchange.privateKey,256);
   const base = await crypto.subtle.importKey('raw',shared,'HKDF',false,['deriveBits']);
@@ -183,6 +204,10 @@ export async function pair(launch, pin = NETWORK, roster = funds) {
   let active = true;
   return {
     chainId,
+    account,
+    shieldedDisplayId,
+    shieldedRecipientHash,
+    contractTags,
     code:check.slice(0,4)+'-'+check.slice(4),
     disconnect() {
       active = false;

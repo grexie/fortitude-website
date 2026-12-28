@@ -31,17 +31,19 @@
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="https://fortitude.grexie.com/">
-        <img src="/logo.png" width="28" height="28" alt="">
-        <span>Fortitude</span>
-      </a>
-      <nav class="site-nav" aria-label="Main">
-        <a href="https://fortitude.grexie.com/engineering/">Engineering</a>
-        <a href="https://fortitude.grexie.com/specs/FIP-101.md">FIP-101</a>
-        <a href="https://fortscan.grexie.com/">Explorer</a>
-        <a href="https://grants.fortitude.grexie.com/">Grants</a>
-        <a class="active" href="/">Vesting</a>
-      </nav>
+      <div class="header-left">
+        <a class="brand" href="https://fortitude.grexie.com/">
+          <img src="/logo.png" width="28" height="28" alt="">
+          <span>Fortitude</span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="https://fortitude.grexie.com/engineering/">Engineering</a>
+          <a href="https://fortitude.grexie.com/specs/FIP-101.md">FIP-101</a>
+          <a href="https://fortscan.grexie.com/">Explorer</a>
+          <a href="https://grants.fortitude.grexie.com/">Grants</a>
+          <a class="active" href="/">Vesting</a>
+        </nav>
+      </div>
       <div class="header-actions">
         <div class="net-switch" role="group" aria-label="Network">
           <button type="button" class="net-btn active" data-net="maranaia" aria-pressed="true">Maranaia 4314</button>
@@ -102,34 +104,49 @@
 
       <div class="curve">
         <div class="curve-label">
-          <strong>Combined vested share (40M)</strong>
+          <div class="curve-title-row">
+            <strong>Combined vested share (40M)</strong>
+            <button type="button" id="backToLive" class="live-reset-btn" hidden>Back to live</button>
+          </div>
           <output id="percent" for="at">10%</output>
         </div>
-        <!-- Piecewise-linear 20y trajectory:
-             Y0:  4.00M -> (0, 116)
-             Y5: 15.25M -> (120, 82.25)
-             Y10: 26.50M -> (240, 48.5)  [Grexie 10y completes at 10M; DAO at 16.5M]
-             Y20: 40.00M -> (480, 8)     [DAO 20y completes at 30M] -->
-        <svg viewBox="0 0 480 138" preserveAspectRatio="none" role="img" aria-label="Piecewise-linear vesting from 4 million FORT at genesis to 26.5 million at year ten and 40 million at year twenty">
+        <!-- Piecewise-linear 20y trajectory inside proportional 560x220 viewBox:
+             Plot bounds: x in [40, 548] (508px), y in [16, 204] (188px)
+             Y0:   4.00M -> (40, 185.2)
+             Y10: 26.50M -> (294, 79.45) [Grexie 10y completes at 10M; DAO at 16.5M]
+             Y20: 40.00M -> (548, 16)    [DAO 20y completes at 30M] -->
+        <svg viewBox="0 0 560 220" role="img" aria-label="Piecewise-linear vesting from 4 million FORT at genesis to 26.5 million at year ten and 40 million at year twenty">
           <defs>
             <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
               <stop stop-color="#4e2a9e" stop-opacity=".14"/>
               <stop offset="1" stop-color="#4e2a9e" stop-opacity=".01"/>
             </linearGradient>
           </defs>
-          <path d="M0 8H480 M0 48H480 M0 88H480 M0 128H480 M120 8V128 M240 8V128 M360 8V128" stroke="#e5e5e0" fill="none"/>
-          <!-- Grants DAO 20y (3M -> 30M: y=119 -> y=38) -->
-          <path d="M0 119L480 38" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="4 3" fill="none" opacity="0.65"/>
-          <!-- Grexie 10y (1M -> 10M at Y10, flat to Y20: y=125 -> y=98) -->
-          <path d="M0 125L240 98L480 98" stroke="#71717a" stroke-width="1.3" stroke-dasharray="3 3" fill="none" opacity="0.75"/>
+          <g class="chart-grid" stroke="#e5e5e0" stroke-width="1" fill="none">
+            <path d="M40 16H548 M40 63H548 M40 110H548 M40 157H548 M40 204H548"/>
+            <path d="M40 16V204 M167 16V204 M294 16V204 M421 16V204 M548 16V204"/>
+          </g>
+          <g class="chart-axis" fill="#71717a" font-size="11" text-anchor="end">
+            <text x="33" y="20">40M</text>
+            <text x="33" y="67">30M</text>
+            <text x="33" y="114">20M</text>
+            <text x="33" y="161">10M</text>
+            <text x="33" y="208">0</text>
+          </g>
+          <!-- Grants DAO 20y (3M -> 30M: y=189.9 -> y=63) -->
+          <path d="M40 189.9L548 63" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
+          <!-- Grexie 10y (1M -> 10M at Y10, flat to Y20: y=199.3 -> y=157) -->
+          <path d="M40 199.3L294 157L548 157" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
           <!-- Combined 40M piecewise fill & line -->
-          <path d="M0 116L240 48.5L480 8V128H0Z" fill="url(#fill)"/>
-          <path d="M0 116L240 48.5L480 8" stroke="#4e2a9e" stroke-width="2.2" fill="none"/>
-          <path id="guide" d="M0 116V128" stroke="#111113" stroke-dasharray="3 3"/>
-          <circle id="marker" cx="0" cy="116" r="5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
+          <path d="M40 185.2L294 79.45L548 16V204H40Z" fill="url(#fill)"/>
+          <path d="M40 185.2L294 79.45L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+          <path id="guide" d="M40 185.2V204" stroke="#111113" stroke-width="1.25" stroke-dasharray="3 3"/>
+          <circle id="marker" cx="40" cy="185.2" r="5.5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
         </svg>
-        <input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview time since genesis over 20 years">
-        <div class="ticks"><span>Genesis</span><span>Year 5</span><span>Year 10</span><span>Year 15</span><span>Year 20</span></div>
+        <div class="slider-track">
+          <input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview vesting schedule over 20 years">
+          <div class="ticks"><span>Genesis</span><span>Year 5</span><span>Year 10</span><span>Year 15</span><span>Year 20</span></div>
+        </div>
         <div class="legend">
           <span><i class="swatch combined"></i>Combined (40M)</span>
           <span><i class="swatch dao"></i>Grants DAO (30M · 20y)</span>
@@ -157,7 +174,7 @@
       <h2 id="dialogTitle">Review release</h2>
       <p id="detail"></p>
       <p id="destination"></p>
-      <p>Anyone may trigger this permissionless release. The connected wallet pays only the network fee; 100% of vested funds route exclusively to the immutable on-chain destination.</p>
+      <p>The connected wallet pays only the network fee; 100% of vested funds route exclusively to the immutable on-chain destination.</p>
       <div class="actions">
         <button class="plain" id="cancel">Cancel</button>
         <button id="sign">Review in Honeypot</button>

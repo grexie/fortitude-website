@@ -21,7 +21,14 @@ export const KOALABEAR_PRIME = 0x7f000001;
 // Role 0 canonical KoalaBear forts2: recipient pinned from specs/FIP-101-treasuries.json
 // (recipientHash is SHA-256 of the 1,216-byte spend_pk || viewing_ek payload).
 const GREXIE_RECIPIENT = 'forts2:fhRzV7Obo1…qtBr96UAfU';
+const GREXIE_DISPLAY_ID = 'fort1g4cksmed4xdl9hlzegpa7c5ns6lwq2cw7qtqe8mcdxytlg8r5nystpsduq';
 const GREXIE_RECIPIENT_HASH = 'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e';
+
+// Exact FIP-4 selectors for FortitudeGrantsDAO (FIP-116)
+export const SEL_GRANT_AUTHORITY = 'c38292e6'; // grantAuthority() -> tag32
+export const SEL_BOOTSTRAP_MODE = 'c47bb263'; // bootstrapMode() -> bool
+export const SEL_EFFECTIVE_VOTING_POWER = '22c8724f'; // effectiveVotingPower(tag32) -> uint128
+export const SEL_TAG_BY_DISPLAY_ADDR = '3e653716'; // tagByDisplayAddr(bytes32) -> tag32
 
 export const MAINNET_DAO_CONTRACT = 'fort1sngsy2vfvywy290mjtsdcps6nmatn96hjk8rasw3lj8gfw75vngsxdwlcg';
 export const MAINNET_DAO_ADDRESS_HEX = '84d1022989611c4515fb92e0dc061a9efab99757958e3ec1d1fc8e84bbd464d1';
@@ -44,6 +51,7 @@ export const funds = Object.freeze([
     kind: 'shielded',
     to: 'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
     recipient: GREXIE_RECIPIENT,
+    displayId: GREXIE_DISPLAY_ID,
     recipientHash: GREXIE_RECIPIENT_HASH,
     note: 'Direct shielded payout to Grexie fixed treasury wallet (1M genesis, 900k/yr).',
   }),
@@ -358,6 +366,110 @@ export async function receipt(hash, pin = NETWORK, read) {
   if (tx.success === false) return { failed: true };
   requireValid(tx.success === true);
   return { released: amount(asHex(tx.output, 16)), height: tx.block_height };
+}
+
+const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+export function decodeFort1Hex(address) {
+  if (typeof address !== 'string') return null;
+  const lower = address.trim().toLowerCase();
+  const sep = lower.lastIndexOf('1');
+  if (sep < 1 || lower.slice(0, sep) !== 'fort' || sep + 7 > lower.length) return null;
+  const data = [];
+  for (let i = sep + 1; i < lower.length; i++) {
+    const v = BECH32_CHARSET.indexOf(lower[i]);
+    if (v < 0) return null;
+    data.push(v);
+  }
+  const payload = data.slice(0, -6);
+  let acc = 0, bits = 0;
+  const out = [];
+  for (const v of payload) {
+    acc = (acc << 5) | v;
+    bits += 5;
+    while (bits >= 8) {
+      bits -= 8;
+      out.push((acc >> bits) & 0xff);
+    }
+  }
+  if (bits >= 5 || ((acc << (8 - bits)) & 0xff) !== 0 || out.length !== 32) return null;
+  return hex(out);
+}
+
+/**
+ * Inspects FortitudeGrantsDAO on-chain authority and connected account voting power so the UI
+ * reveals `Release to DAO` strictly to the DAO grant authority or active DAO voters.
+ */
+export async function fetchDaoAccess(pin, session, read) {
+  if (!pin?.daoContract || !session) return null;
+  const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
+  const dao = pin.daoContract;
+  const [authCall, bootCall] = await Promise.all([
+    fetcher('call', { to: dao, data_hex: SEL_GRANT_AUTHORITY }),
+    fetcher('call', { to: dao, data_hex: SEL_BOOTSTRAP_MODE }),
+  ]);
+  const grantAuthority = asHex(authCall.output_hex, 32);
+  const bootstrapMode = unhex(bootCall.output_hex, 1)[0] !== 0;
+
+  let callerTag = session.contractTags?.[dao] || null;
+  if (callerTag) {
+    callerTag = asHex(callerTag, 32);
+  } else if (session.account) {
+    const addrHex = decodeFort1Hex(session.account);
+    if (addrHex) {
+      try {
+        const tagCall = await fetcher('call', { to: dao, data_hex: SEL_TAG_BY_DISPLAY_ADDR + addrHex });
+        const resolved = asHex(tagCall.output_hex, 32);
+        if (!/^0+$/.test(resolved)) callerTag = resolved;
+      } catch {}
+    }
+  }
+
+  const isGrantAuthority = Boolean(callerTag && callerTag === grantAuthority);
+  let votingPower = 0n;
+  if (callerTag && !isGrantAuthority) {
+    try {
+      const vpCall = await fetcher('call', { to: dao, data_hex: SEL_EFFECTIVE_VOTING_POWER + callerTag });
+      votingPower = amount(vpCall.output_hex);
+    } catch {}
+  }
+
+  return {
+    daoContract: dao,
+    grantAuthority,
+    bootstrapMode,
+    callerTag,
+    isGrantAuthority,
+    votingPower,
+    isDaoAuthorized: isGrantAuthority || votingPower > 0n,
+  };
+}
+
+/**
+ * Determines whether the currently signed-in Honeypot session is the relevant authorized account
+ * for a given vesting contract row (`Withdraw` for Grexie Treasury, `Release to DAO` for DAO pools).
+ */
+export function canTriggerFund(fund, session, daoAccess) {
+  if (!fund || !session) return false;
+  if (fund.kind === 'dao') {
+    return Boolean(
+      daoAccess &&
+      daoAccess.daoContract === fund.daoContract &&
+      daoAccess.isDaoAuthorized
+    );
+  }
+  const sessHash = typeof session.shieldedRecipientHash === 'string'
+    ? session.shieldedRecipientHash.trim().toLowerCase()
+    : '';
+  if (sessHash && fund.recipientHash) {
+    return sessHash === fund.recipientHash.toLowerCase();
+  }
+  const sessDisplay = typeof session.shieldedDisplayId === 'string'
+    ? session.shieldedDisplayId.trim().toLowerCase()
+    : '';
+  if (sessDisplay && fund.displayId) {
+    return sessDisplay === fund.displayId.toLowerCase();
+  }
+  return false;
 }
 
 /**

@@ -122,13 +122,14 @@ code {
 
 .nav-inner {
   max-width: 1120px;
+  width: 100%;
   height: 100%;
   margin: 0 auto;
   padding: 0 24px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  justify-content: flex-start;
+  gap: 28px;
   min-width: 0;
 }
 
@@ -153,7 +154,8 @@ code {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 20px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -176,6 +178,7 @@ code {
 }
 
 .nav-cta {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   height: 36px;

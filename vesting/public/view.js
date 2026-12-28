@@ -8,6 +8,8 @@ import {
   vested,
   totalVestedAt,
   isReleasable,
+  canTriggerFund,
+  fetchDaoAccess,
   snapshot,
   advanceIdleHead,
   receipt,
@@ -18,11 +20,13 @@ import {pair} from './wallet.js';
 const byId = id => document.getElementById(id);
 const text = (id, str) => { byId(id).textContent = str; };
 const announce = str => text('notice', str);
-const slider = byId('at'), dialog = byId('confirm');
+const slider = byId('at'), dialog = byId('confirm'), backToLiveBtn = byId('backToLive');
 
 let activeNetKey = 'maranaia';
 let head = null;
 let session = null;
+let daoAccess = null;
+let previewMs = null;
 let reviewed = null;
 let pending = null;
 let busy = false;
@@ -87,10 +91,12 @@ function buildRows() {
     });
 
     const button = element('button', row, fund.kind === 'dao' ? 'Release to DAO' : 'Withdraw');
+    button.hidden = true;
     button.setAttribute('aria-label', (fund.kind === 'dao' ? 'Release to DAO for ' : 'Withdraw to ') + fund.name);
     button.onclick = () => {
       const activePin = currentNet().pin;
       if (!activePin || !session || busy || !head || pending) return;
+      if (!canTriggerFund(fund, session, daoAccess)) return;
       reviewed = { index: i, paid: head.rows[i].released, session, netKey: activeNetKey };
       text('dialogTitle', fund.name);
       text('detail', 'Available at block ' + head.height + ': ' + amount(head.rows[i].due, true) +
@@ -99,30 +105,34 @@ function buildRows() {
         fund.to + ' -> ' + (fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient));
       dialog.showModal();
     };
-    return { button, values };
+    return { row, button, values };
   });
 }
 
-// Piecewise-linear 20-year combined vesting coordinate mapping:
-// SVG box: x in [0, 480] for t in [0, 20y]; y in [8, 128] for vested in [40M, 0]
+// Piecewise-linear 20-year combined vesting coordinate mapping inside proportional 560x220 viewBox:
+// Plot bounds: x in [40, 548] for t in [0, 20y]; y in [16, 204] for vested in [40M, 0]
 function pointForElapsed(ms, roster) {
   const clamped = ms < 0n ? 0n : (ms > TERM_20Y ? TERM_20Y : ms);
   const xFrac = Number(clamped) / Number(TERM_20Y);
   const v = totalVestedAt(clamped, roster);
   const yFrac = Number(v) / Number(TOTAL_VESTING_CAP);
-  return { x: xFrac * 480, y: 128 - 120 * yFrac, xFrac, yFrac, total: v };
+  return { x: 40 + xFrac * 508, y: 204 - 188 * yFrac, xFrac, yFrac, total: v };
 }
 
 function draw() {
   const net = currentNet();
   const pin = net.pin;
-  const ms = head ? head.elapsed : BigInt(slider.value) * TERM_20Y / 1000n;
+  const isPreviewingLive = Boolean(head && previewMs !== null);
+  const ms = previewMs !== null
+    ? previewMs
+    : (head ? head.elapsed : BigInt(slider.value) * TERM_20Y / 1000n);
   const pt = pointForElapsed(ms, net.funds);
 
   byId('marker').setAttribute('cx', pt.x.toFixed(2));
   byId('marker').setAttribute('cy', pt.y.toFixed(2));
-  byId('guide').setAttribute('d', 'M' + pt.x.toFixed(2) + ' ' + pt.y.toFixed(2) + 'V128');
-  if (head) slider.value = Math.round(pt.xFrac * 1000);
+  byId('guide').setAttribute('d', 'M' + pt.x.toFixed(2) + ' ' + pt.y.toFixed(2) + 'V204');
+  if (head && previewMs === null) slider.value = Math.round(pt.xFrac * 1000);
+  if (backToLiveBtn) backToLiveBtn.hidden = !isPreviewingLive;
 
   const yearsNum = 20 * pt.xFrac;
   const when = ms === 0n ? 'At genesis' : 'Year ' + yearsNum.toFixed(2).replace(/\.?0+$/, '');
@@ -131,8 +141,8 @@ function draw() {
   const pct = Number((pt.yFrac * 100).toFixed(2));
   text('percent', pct + '%');
   text('kicker', net.kicker);
-  text('display', head ? 'TOTAL VESTED' : 'SCHEDULE PREVIEW');
-  text('explain', head
+  text('display', head ? (isPreviewingLive ? 'PROJECTED SCHEDULE' : 'TOTAL VESTED') : 'SCHEDULE PREVIEW');
+  text('explain', head && !isPreviewingLive
     ? 'Block ' + head.height.toLocaleString('en-US') + ' (' + new Date(head.time).toUTCString() + ')'
     : (ms === 0n
       ? '10% available at genesis (1M Grexie + 3M Grants DAO)'
@@ -141,19 +151,23 @@ function draw() {
 
   let total = 0n;
   let totalReleased = 0n;
-  rows.forEach(({ button, values }, i) => {
+  rows.forEach(({ row, button, values }, i) => {
     const fund = net.funds[i];
     const cumulative = vested(fund.cap, ms, fund.term);
     const live = head?.rows[i];
     total += cumulative;
     if (live) totalReleased += live.released;
-    values[1].name.textContent = live ? 'Releasable' : 'Vested';
-    [fund.cap, live?.due ?? cumulative, live?.released].forEach((n, j) => {
+    values[1].name.textContent = live ? (isPreviewingLive ? 'Projected vested' : 'Releasable') : 'Vested';
+    const col2 = live && !isPreviewingLive ? live.due : cumulative;
+    [fund.cap, col2, live?.released].forEach((n, j) => {
       values[j].value.textContent = n === undefined ? '—' : amount(n);
       values[j].value.title = n === undefined ? 'Awaiting verified live state' : amount(n, true) + ' FORT';
     });
     const dustBlocked = !!live && live.due < MIN_RELEASE_DUST && (live.released + live.due) < fund.cap;
-    button.disabled = busy || !pin || !live?.due || dustBlocked || !session || !!pending;
+    const allowed = Boolean(pin && session && canTriggerFund(fund, session, daoAccess));
+    button.hidden = !allowed;
+    row.classList.toggle('has-action', allowed);
+    button.disabled = !allowed || busy || !pin || !live?.due || dustBlocked || !!pending;
   });
 
   text('total', amount(total));
@@ -163,7 +177,7 @@ function draw() {
   byId('connect').disabled = busy || (!head && !session) || !pin;
   text('refresh', pin ? (pending ? 'Check receipt' : 'Refresh') : 'Reset preview');
   byId('refresh').disabled = busy;
-  slider.disabled = !!pin;
+  slider.disabled = false;
 
   const badge = byId('network');
   badge.classList.toggle('live', !!head && wsStatus === 'live');
@@ -234,20 +248,29 @@ async function run(action, { preserveHead = false } = {}) {
 async function refresh({ preserveHead = false } = {}) {
   const net = currentNet();
   if (!net.pin) {
+    previewMs = null;
     slider.value = 0;
     announce('Interactive preview of the FIP-100 / FIP-101 / FIP-116 Mainnet (Chain 4134) vesting schedule: 10M Grexie (10-year) + 30M Fortitude Grants DAO across 4 ring-fenced pools (20-year). Switch to Maranaia Testnet (4314) for live on-chain balances.');
     return;
   }
   const expectedKey = activeNetKey;
-  const nextHead = await snapshot(net.pin, undefined, net.funds);
+  const activeSession = session;
+  const [nextHead, nextDaoAccess] = await Promise.all([
+    snapshot(net.pin, undefined, net.funds),
+    activeSession ? fetchDaoAccess(net.pin, activeSession).catch(() => null) : Promise.resolve(null),
+  ]);
   if (activeNetKey !== expectedKey) return;
   head = nextHead;
+  if (session === activeSession) daoAccess = nextDaoAccess;
   if (pending) {
     await checkReceipt();
+  } else if (session) {
+    const allowedCount = net.funds.filter(f => canTriggerFund(f, session, daoAccess)).length;
+    announce(allowedCount > 0
+      ? 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Authorized treasury actions are shown below.'
+      : 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). This account is not an authorized treasury beneficiary or Grants DAO steward for release actions.');
   } else {
-    announce(session
-      ? 'Honeypot connected on Chain ' + net.pin.chainId + '. Compare ' + session.code + ' in both windows.'
-      : 'Verified all 5 immutable vesting contracts on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates. Connect Honeypot to release vested FORT.');
+    announce('Verified all 5 immutable vesting contracts on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates. Connect an authorized Honeypot account to withdraw or release vested FORT.');
   }
 }
 
@@ -303,10 +326,13 @@ async function selectNetwork(key) {
   if (session) {
     const old = session;
     session = null;
+    daoAccess = null;
     await old.disconnect();
   }
   activeNetKey = key;
   head = null;
+  daoAccess = null;
+  previewMs = null;
   pending = null;
   reviewed = null;
   wsStatus = currentNet().pin ? 'connecting' : 'offline';
@@ -320,8 +346,20 @@ for (const btn of document.querySelectorAll('[data-net]')) {
   btn.onclick = () => { void selectNetwork(btn.getAttribute('data-net')); };
 }
 
-byId('refresh').onclick = () => run(() => refresh({ preserveHead: false }));
-slider.oninput = draw;
+byId('refresh').onclick = () => {
+  previewMs = null;
+  void run(() => refresh({ preserveHead: false }));
+};
+if (backToLiveBtn) {
+  backToLiveBtn.onclick = () => {
+    previewMs = null;
+    draw();
+  };
+}
+slider.oninput = () => {
+  previewMs = BigInt(slider.value) * TERM_20Y / 1000n;
+  draw();
+};
 
 byId('connect').onclick = () => run(async () => {
   const net = currentNet();
@@ -329,6 +367,7 @@ byId('connect').onclick = () => run(async () => {
   if (session) {
     const old = session;
     session = null;
+    daoAccess = null;
     announce('Disconnected.');
     await old.disconnect();
     return;
@@ -349,6 +388,11 @@ byId('sign').onclick = () => {
   if (!dialog.open || !reviewed || reviewed.session !== session || reviewed.netKey !== activeNetKey) return;
   const { index, paid } = reviewed;
   const net = currentNet();
+  if (!canTriggerFund(net.funds[index], session, daoAccess)) {
+    dialog.close();
+    reviewed = null;
+    return;
+  }
   dialog.close();
   reviewed = null;
   run(async () => {

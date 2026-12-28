@@ -16,6 +16,11 @@ import {
   KOALABEAR_PRIME,
   isReleasable,
   isCanonicalKoalaSpendPk,
+  canTriggerFund,
+  fetchDaoAccess,
+  SEL_GRANT_AUTHORITY,
+  SEL_BOOTSTRAP_MODE,
+  SEL_EFFECTIVE_VOTING_POWER,
   snapshot,
   advanceIdleHead,
   receipt,
@@ -303,6 +308,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
   assert.equal(attempt, 0);
   await assert.rejects(pair(launch, pin));
   const wc = await pair(launch, pin);
+  assert.equal(wc.account, funds[0].to);
   assert.equal(wc.code.replace('-', ''), hash('safety:' + hash(session)).slice(0, 8).toUpperCase());
   await assert.rejects(wc.release(5));
   for (let i = 0; i < 5; i++) assert.equal(await wc.release(i), 'cd'.repeat(32));
@@ -428,4 +434,79 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
   assert.deepEqual(pollCursors, [null, '200', '200']);
   assert.ok(!ackedSks.includes('150') && !ackedSks.includes('120'), 'mutated-row.id replays must never be re-acked');
   await wc.disconnect();
+});
+
+test('Withdraw and Release to DAO actions are visible strictly to the relevant signed-in account', async () => {
+  const dao = MARANAIA_NETWORK.daoContract;
+  const authTag = 'c9db4d5605168a31b777b023695c733bfd76782e1139e1392c65073beccbb60d';
+  const voterTag = '11'.repeat(32);
+  const randomTag = '22'.repeat(32);
+
+  const mockDaoRead = (path, body) => {
+    assert.equal(path, 'call');
+    assert.equal(body.to, dao);
+    if (body.data_hex === SEL_GRANT_AUTHORITY) return { output_hex: authTag };
+    if (body.data_hex === SEL_BOOTSTRAP_MODE) return { output_hex: '01' };
+    if (body.data_hex === SEL_EFFECTIVE_VOTING_POWER + voterTag) return { output_hex: amount(10_000n) };
+    if (body.data_hex === SEL_EFFECTIVE_VOTING_POWER + randomTag) return { output_hex: amount(0n) };
+    throw new Error('unexpected call ' + body.data_hex);
+  };
+
+  // 1. Disconnected: zero buttons visible
+  assert.deepEqual(maranaiaFunds.map(f => canTriggerFund(f, null, null)), [false, false, false, false, false]);
+
+  // 2. Unrelated signed-in account: zero buttons visible
+  const unrelatedSess = {
+    account: 'fort1' + 'q'.repeat(58),
+    shieldedRecipientHash: '00'.repeat(32),
+    contractTags: { [dao]: randomTag },
+  };
+  const unrelatedDao = await fetchDaoAccess(MARANAIA_NETWORK, unrelatedSess, mockDaoRead);
+  assert.equal(unrelatedDao.isDaoAuthorized, false);
+  assert.deepEqual(
+    maranaiaFunds.map(f => canTriggerFund(f, unrelatedSess, unrelatedDao)),
+    [false, false, false, false, false]
+  );
+
+  // 3. Grexie Development Treasury account (not DAO authority/voter): ONLY Role 0 Withdraw visible
+  const grexieOnlySess = {
+    account: 'fort1' + 'p'.repeat(58),
+    shieldedDisplayId: maranaiaFunds[0].displayId,
+    shieldedRecipientHash: maranaiaFunds[0].recipientHash,
+    contractTags: { [dao]: randomTag },
+  };
+  const grexieOnlyDao = await fetchDaoAccess(MARANAIA_NETWORK, grexieOnlySess, mockDaoRead);
+  assert.deepEqual(
+    maranaiaFunds.map(f => canTriggerFund(f, grexieOnlySess, grexieOnlyDao)),
+    [true, false, false, false, false]
+  );
+
+  // 4. Grants DAO grantAuthority account (not Grexie Treasury): ONLY Roles 1-4 Release to DAO visible
+  const daoAuthSess = {
+    account: 'fort1' + 'z'.repeat(58),
+    shieldedRecipientHash: 'ff'.repeat(32),
+    contractTags: { [dao]: authTag },
+  };
+  const daoAuth = await fetchDaoAccess(MARANAIA_NETWORK, daoAuthSess, mockDaoRead);
+  assert.equal(daoAuth.isGrantAuthority, true);
+  assert.equal(daoAuth.isDaoAuthorized, true);
+  assert.deepEqual(
+    maranaiaFunds.map(f => canTriggerFund(f, daoAuthSess, daoAuth)),
+    [false, true, true, true, true]
+  );
+
+  // 5. Active Grants DAO voter (effectiveVotingPower > 0): ONLY Roles 1-4 Release to DAO visible
+  const voterSess = {
+    account: 'fort1' + 'r'.repeat(58),
+    shieldedRecipientHash: 'ee'.repeat(32),
+    contractTags: { [dao]: voterTag },
+  };
+  const voterDao = await fetchDaoAccess(MARANAIA_NETWORK, voterSess, mockDaoRead);
+  assert.equal(voterDao.isGrantAuthority, false);
+  assert.equal(voterDao.votingPower, 10_000n);
+  assert.equal(voterDao.isDaoAuthorized, true);
+  assert.deepEqual(
+    maranaiaFunds.map(f => canTriggerFund(f, voterSess, voterDao)),
+    [false, true, true, true, true]
+  );
 });
