@@ -8,7 +8,7 @@ if (menu) {
     if (compact.matches && event.target.closest("a")) menu.open = false;
   });
 }
-const links = [...document.querySelectorAll("aside nav a")];
+const links = [...document.querySelectorAll("aside details:not(.guide-nav) nav a")];
 const headings = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
 const bar = document.querySelector(".progress");
 let current, pending = false;

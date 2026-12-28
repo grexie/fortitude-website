@@ -82,6 +82,14 @@
 .reader tbody tr:hover { background: #f8f5ff; }
 .reader article pre, .reader .listing { margin: 1.45em 0; background: #131020; color: #f1eafd; border-radius: 15px; }
 .reader article pre { overflow: auto; padding: 20px 22px; line-height: 1.6; tab-size: 4; }
+.reader pre code .tok-kw { color: #c9a0ff; font-weight: 550; }
+.reader pre code .tok-ty { color: #7be0ff; }
+.reader pre code .tok-fn { color: #ffd66b; }
+.reader pre code .tok-str { color: #8df5b5; }
+.reader pre code .tok-num { color: #ffb07c; }
+.reader pre code .tok-com { color: #8b83a8; font-style: italic; }
+.reader pre code .tok-key { color: #a5c8ff; }
+.reader pre code .tok-builtin { color: #ff8bc8; }
 .reader .listing pre { margin: 0; }
 .reader .listing .address { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 15em; }
 .reader .tools { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff24; padding: 10px 17px; color: #d4c2ff; font: 12px var(--font-mono); }

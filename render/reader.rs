@@ -1,5 +1,5 @@
 //! Compile the standards into self-contained HTML. No Markdown parser ships in Wasm.
-use pulldown_cmark::{html, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -58,7 +58,44 @@ impl Document<'_> {
         let mut linked = false;
         let mut heading = None;
         let mut label = String::new();
+        let mut code_block: Option<(String, String)> = None;
         for event in Parser::new_ext(input, options) {
+            if let Some((lang, mut buf)) = code_block.take() {
+                match event {
+                    Event::Text(t) => {
+                        buf.push_str(&t);
+                        code_block = Some((lang, buf));
+                        continue;
+                    }
+                    Event::End(TagEnd::CodeBlock) => {
+                        let cls = if lang.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" class=\"language-{}\"", escape(&lang))
+                        };
+                        let highlighted = highlight_code(&lang, &buf);
+                        events.push(Event::Html(
+                            format!("<pre><code{cls}>{highlighted}</code></pre>\n").into(),
+                        ));
+                        continue;
+                    }
+                    other => {
+                        code_block = Some((lang, buf));
+                        events.push(other);
+                        continue;
+                    }
+                }
+            }
+            if let Event::Start(Tag::CodeBlock(kind)) = &event {
+                let lang = match kind {
+                    CodeBlockKind::Fenced(info) => {
+                        info.split_whitespace().next().unwrap_or("").to_string()
+                    }
+                    CodeBlockKind::Indented => String::new(),
+                };
+                code_block = Some((lang, String::new()));
+                continue;
+            }
             match &event {
                 Event::Start(Tag::Heading { .. }) => {
                     heading = Some(events.len());
@@ -444,4 +481,441 @@ fn truncate_summary(s: &str, max_chars: usize) -> String {
         matches!(c, ' ' | ',' | ';' | ':' | '-' | '—' | '–' | '(')
     });
     format!("{head}…")
+}
+
+/// Zero-dependency build-time syntax highlighter producing compact `<span class="tok-*">` markup
+/// (100% strict-CSP safe, zero runtime JS overhead, preserves plain `code.textContent` for Copy).
+fn highlight_code(lang: &str, code: &str) -> String {
+    let lang_l = lang.to_ascii_lowercase();
+    match lang_l.as_str() {
+        "forlica" | "for" | "solidity" | "sol" => highlight_clike(code, LangKind::Forlica),
+        "ts" | "typescript" | "js" | "javascript" => highlight_clike(code, LangKind::TypeScript),
+        "rust" | "rs" | "wit" => highlight_clike(code, LangKind::RustWit),
+        "json" | "jsonc" => highlight_json(code),
+        "bash" | "sh" | "shell" | "zsh" => highlight_shell(code),
+        "toml" | "yaml" | "yml" | "ini" | "env" => highlight_config(code),
+        _ => escape(code),
+    }
+}
+
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum LangKind {
+    Forlica,
+    TypeScript,
+    RustWit,
+}
+
+fn push_tok(out: &mut String, cls: &str, text: &str) {
+    out.push_str("<span class=\"tok-");
+    out.push_str(cls);
+    out.push_str("\">");
+    out.push_str(&escape(text));
+    out.push_str("</span>");
+}
+
+fn is_ident_start(b: u8) -> bool {
+    b.is_ascii_alphabetic() || b == b'_'
+}
+
+fn is_ident_cont(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+fn is_forlica_type(w: &str) -> bool {
+    if matches!(
+        w,
+        "bool" | "uint" | "int" | "string" | "bytes" | "tag32" | "address" | "merkle20" | "zkProof"
+    ) {
+        return true;
+    }
+    if let Some(n) = w.strip_prefix("uint").or_else(|| w.strip_prefix("int")) {
+        return n.parse::<u16>().ok().is_some_and(|v| v >= 8 && v <= 256 && v % 8 == 0);
+    }
+    if let Some(n) = w.strip_prefix("bytes") {
+        return n.parse::<u16>().ok().is_some_and(|v| (1..=32).contains(&v));
+    }
+    false
+}
+
+fn classify_ident(w: &str, kind: LangKind) -> Option<&'static str> {
+    match kind {
+        LangKind::Forlica => {
+            if matches!(
+                w,
+                "contract" | "abstract" | "interface" | "library" | "function" | "constructor"
+                    | "modifier" | "event" | "error" | "struct" | "enum" | "mapping" | "shielded"
+                    | "circuit" | "external" | "public" | "internal" | "private" | "view" | "pure"
+                    | "payable" | "virtual" | "override" | "returns" | "return" | "if" | "else"
+                    | "for" | "while" | "do" | "break" | "continue" | "try" | "catch" | "unchecked"
+                    | "using" | "import" | "from" | "is" | "memory" | "storage" | "calldata"
+                    | "constant" | "immutable" | "indexed" | "emit" | "revert" | "require"
+                    | "assert" | "delete" | "type" | "super" | "this" | "new"
+            ) {
+                Some("kw")
+            } else if matches!(w, "true" | "false") {
+                Some("num")
+            } else if is_forlica_type(w) {
+                Some("ty")
+            } else if matches!(
+                w,
+                "msg" | "block" | "abi" | "crypto" | "custody" | "zk" | "sha3" | "gasleft"
+                    | "sload" | "sstore" | "delegatecall" | "cloneContract" | "initCloned"
+            ) {
+                Some("builtin")
+            } else if w.as_bytes().first().is_some_and(|b| b.is_ascii_uppercase()) {
+                Some("ty")
+            } else {
+                None
+            }
+        }
+        LangKind::TypeScript => {
+            if matches!(
+                w,
+                "import" | "export" | "from" | "const" | "let" | "var" | "function" | "async"
+                    | "await" | "return" | "if" | "else" | "for" | "of" | "in" | "while" | "try"
+                    | "catch" | "throw" | "new" | "class" | "interface" | "type" | "extends"
+                    | "implements" | "as" | "typeof" | "readonly" | "break" | "continue"
+            ) {
+                Some("kw")
+            } else if matches!(w, "true" | "false" | "null" | "undefined") {
+                Some("num")
+            } else if matches!(w, "console" | "process" | "Buffer" | "Promise" | "BigInt" | "Math") {
+                Some("builtin")
+            } else if w.as_bytes().first().is_some_and(|b| b.is_ascii_uppercase()) {
+                Some("ty")
+            } else {
+                None
+            }
+        }
+        LangKind::RustWit => {
+            if matches!(
+                w,
+                "pub" | "fn" | "let" | "mut" | "const" | "static" | "struct" | "enum" | "trait"
+                    | "impl" | "for" | "in" | "if" | "else" | "match" | "while" | "loop" | "break"
+                    | "continue" | "return" | "use" | "mod" | "async" | "await" | "where" | "as"
+                    | "type" | "ref" | "move" | "unsafe" | "extern" | "package" | "world"
+                    | "interface" | "record" | "variant" | "resource" | "export" | "import"
+                    | "func" | "result" | "option" | "list" | "tuple"
+            ) {
+                Some("kw")
+            } else if matches!(w, "true" | "false") {
+                Some("num")
+            } else if matches!(
+                w,
+                "u8" | "u16" | "u32" | "u64" | "u128" | "usize" | "i8" | "i16" | "i32" | "i64"
+                    | "i128" | "isize" | "bool" | "char" | "str" | "String" | "Vec" | "Option"
+                    | "Result" | "Arc" | "Self" | "self"
+            ) || w.as_bytes().first().is_some_and(|b| b.is_ascii_uppercase())
+            {
+                Some("ty")
+            } else {
+                None
+            }
+        }
+    }
+}
+
+fn highlight_clike(code: &str, kind: LangKind) -> String {
+    let b = code.as_bytes();
+    let n = b.len();
+    let mut i = 0;
+    let mut out = String::with_capacity(n * 2);
+    while i < n {
+        // Line comment //
+        if b[i] == b'/' && i + 1 < n && b[i + 1] == b'/' {
+            let start = i;
+            while i < n && b[i] != b'\n' {
+                i += 1;
+            }
+            push_tok(&mut out, "com", &code[start..i]);
+            continue;
+        }
+        // Block comment /* ... */
+        if b[i] == b'/' && i + 1 < n && b[i + 1] == b'*' {
+            let start = i;
+            i += 2;
+            while i + 1 < n && !(b[i] == b'*' && b[i + 1] == b'/') {
+                i += 1;
+            }
+            i = (i + 2).min(n);
+            push_tok(&mut out, "com", &code[start..i]);
+            continue;
+        }
+        // Forlica hex"..." literal
+        if kind == LangKind::Forlica
+            && code[i..].starts_with("hex\"")
+        {
+            let start = i;
+            i += 4;
+            while i < n && b[i] != b'"' {
+                i += 1;
+            }
+            if i < n {
+                i += 1;
+            }
+            push_tok(&mut out, "str", &code[start..i]);
+            continue;
+        }
+        // Quoted strings ("...", '...', `...`)
+        if b[i] == b'"'
+            || (b[i] == b'\'' && kind != LangKind::RustWit)
+            || (b[i] == b'`' && kind == LangKind::TypeScript)
+        {
+            let q = b[i];
+            let start = i;
+            i += 1;
+            while i < n {
+                if b[i] == b'\\' && i + 1 < n {
+                    i += 2;
+                    continue;
+                }
+                if b[i] == q {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            push_tok(&mut out, "str", &code[start..i]);
+            continue;
+        }
+        // Numbers (hex or decimal, with _ separators and JS BigInt `n`)
+        if b[i].is_ascii_digit() {
+            let start = i;
+            if b[i] == b'0' && i + 1 < n && (b[i + 1] == b'x' || b[i + 1] == b'X') {
+                i += 2;
+                while i < n && (b[i].is_ascii_hexdigit() || b[i] == b'_') {
+                    i += 1;
+                }
+            } else {
+                while i < n && (b[i].is_ascii_digit() || b[i] == b'_') {
+                    i += 1;
+                }
+            }
+            if kind == LangKind::TypeScript && i < n && b[i] == b'n' {
+                i += 1;
+            }
+            push_tok(&mut out, "num", &code[start..i]);
+            continue;
+        }
+        // Identifiers & function calls
+        if is_ident_start(b[i]) {
+            let start = i;
+            while i < n && is_ident_cont(b[i]) {
+                i += 1;
+            }
+            let word = &code[start..i];
+            if let Some(cls) = classify_ident(word, kind) {
+                push_tok(&mut out, cls, word);
+            } else if i < n && (b[i] == b'(' || (kind == LangKind::RustWit && b[i] == b'!')) {
+                push_tok(&mut out, "fn", word);
+            } else {
+                out.push_str(&escape(word));
+            }
+            continue;
+        }
+        // Advance one UTF-8 char
+        let ch = code[i..].chars().next().unwrap();
+        let end = i + ch.len_utf8();
+        out.push_str(&escape(&code[i..end]));
+        i = end;
+    }
+    out
+}
+
+fn highlight_json(code: &str) -> String {
+    let b = code.as_bytes();
+    let n = b.len();
+    let mut i = 0;
+    let mut out = String::with_capacity(n * 2);
+    while i < n {
+        if b[i] == b'"' {
+            let start = i;
+            i += 1;
+            while i < n {
+                if b[i] == b'\\' && i + 1 < n {
+                    i += 2;
+                    continue;
+                }
+                if b[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            let mut j = i;
+            while j < n && b[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            let cls = if j < n && b[j] == b':' { "key" } else { "str" };
+            push_tok(&mut out, cls, &code[start..i]);
+            continue;
+        }
+        if b[i].is_ascii_digit() || (b[i] == b'-' && i + 1 < n && b[i + 1].is_ascii_digit()) {
+            let start = i;
+            i += 1;
+            while i < n && (b[i].is_ascii_digit() || matches!(b[i], b'.' | b'e' | b'E' | b'+' | b'-')) {
+                i += 1;
+            }
+            push_tok(&mut out, "num", &code[start..i]);
+            continue;
+        }
+        if is_ident_start(b[i]) {
+            let start = i;
+            while i < n && is_ident_cont(b[i]) {
+                i += 1;
+            }
+            let w = &code[start..i];
+            if matches!(w, "true" | "false" | "null") {
+                push_tok(&mut out, "kw", w);
+            } else {
+                out.push_str(&escape(w));
+            }
+            continue;
+        }
+        let ch = code[i..].chars().next().unwrap();
+        let end = i + ch.len_utf8();
+        out.push_str(&escape(&code[i..end]));
+        i = end;
+    }
+    out
+}
+
+fn highlight_shell(code: &str) -> String {
+    let mut out = String::with_capacity(code.len() * 2);
+    for (li, line) in code.split('\n').enumerate() {
+        if li > 0 {
+            out.push('\n');
+        }
+        let trimmed = line.trim_start();
+        if trimmed.starts_with('#') {
+            push_tok(&mut out, "com", line);
+            continue;
+        }
+        let b = line.as_bytes();
+        let n = b.len();
+        let mut i = 0;
+        let mut expect_cmd = true;
+        while i < n {
+            if b[i] == b'#' && (i == 0 || b[i - 1].is_ascii_whitespace()) {
+                push_tok(&mut out, "com", &line[i..]);
+                break;
+            }
+            if b[i] == b'\'' || b[i] == b'"' {
+                let q = b[i];
+                let start = i;
+                i += 1;
+                while i < n {
+                    if q == b'"' && b[i] == b'\\' && i + 1 < n {
+                        i += 2;
+                        continue;
+                    }
+                    if b[i] == q {
+                        i += 1;
+                        break;
+                    }
+                    i += 1;
+                }
+                push_tok(&mut out, "str", &line[start..i]);
+                expect_cmd = false;
+                continue;
+            }
+            if b[i] == b'$' {
+                let start = i;
+                i += 1;
+                if i < n && b[i] == b'{' {
+                    while i < n && b[i] != b'}' {
+                        i += 1;
+                    }
+                    if i < n {
+                        i += 1;
+                    }
+                } else {
+                    while i < n && is_ident_cont(b[i]) {
+                        i += 1;
+                    }
+                }
+                push_tok(&mut out, "builtin", &line[start..i]);
+                expect_cmd = false;
+                continue;
+            }
+            if b[i] == b'-' && (i == 0 || b[i - 1].is_ascii_whitespace()) {
+                let start = i;
+                while i < n && !b[i].is_ascii_whitespace() && b[i] != b'=' {
+                    i += 1;
+                }
+                push_tok(&mut out, "key", &line[start..i]);
+                expect_cmd = false;
+                continue;
+            }
+            if matches!(b[i], b'|' | b'&' | b';') {
+                let start = i;
+                i += 1;
+                if i < n && b[i] == b[start] {
+                    i += 1;
+                }
+                push_tok(&mut out, "kw", &line[start..i]);
+                expect_cmd = true;
+                continue;
+            }
+            if !b[i].is_ascii_whitespace() {
+                let start = i;
+                while i < n && !b[i].is_ascii_whitespace() && !matches!(b[i], b'|' | b'&' | b';' | b'"' | b'\'') {
+                    i += 1;
+                }
+                let word = &line[start..i];
+                if expect_cmd {
+                    if matches!(word, "for" | "in" | "do" | "done" | "if" | "then" | "fi" | "export" | "set") {
+                        push_tok(&mut out, "kw", word);
+                    } else if word.contains('=') && !word.starts_with("http") {
+                        let (k, v) = word.split_once('=').unwrap();
+                        push_tok(&mut out, "key", k);
+                        out.push('=');
+                        push_tok(&mut out, "str", v);
+                    } else {
+                        push_tok(&mut out, "fn", word);
+                        expect_cmd = false;
+                    }
+                } else if word.starts_with("https://") || word.starts_with("http://") || word.starts_with("wss://") {
+                    push_tok(&mut out, "ty", word);
+                } else {
+                    out.push_str(&escape(word));
+                }
+                continue;
+            }
+            let ch = line[i..].chars().next().unwrap();
+            let end = i + ch.len_utf8();
+            out.push_str(&escape(&line[i..end]));
+            i = end;
+        }
+    }
+    out
+}
+
+fn highlight_config(code: &str) -> String {
+    let mut out = String::with_capacity(code.len() * 2);
+    for (li, line) in code.split('\n').enumerate() {
+        if li > 0 {
+            out.push('\n');
+        }
+        let trimmed = line.trim_start();
+        if trimmed.starts_with('#') {
+            push_tok(&mut out, "com", line);
+        } else if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            push_tok(&mut out, "kw", line);
+        } else if let Some((k, v)) = line.split_once('=') {
+            push_tok(&mut out, "key", k);
+            out.push('=');
+            let vt = v.trim();
+            if vt.starts_with('"') || vt.starts_with('\'') {
+                push_tok(&mut out, "str", v);
+            } else if matches!(vt, "true" | "false") || vt.chars().all(|c| c.is_ascii_digit() || c == '_') {
+                push_tok(&mut out, "num", v);
+            } else {
+                out.push_str(&escape(v));
+            }
+        } else {
+            out.push_str(&escape(line));
+        }
+    }
+    out
 }
