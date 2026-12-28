@@ -37,7 +37,7 @@ contract Treasury {
 
 ## Multi-Return Tuples & Destructuring
 
-Functions may return multiple values (encoded contiguously in canonical `FIP-4` order) and callers can destructure selectively:
+Functions may return multiple values (encoded contiguously in canonical `FIP-4` order) and callers can destructure selectively. Return parameter names in `returns (...)` are ABI documentation labels only — declare explicit local variables and return them with `return`:
 
 ```forlica
 function stats() public view returns (uint256 total, uint64 height, bool active) {
@@ -129,12 +129,14 @@ Custom error arguments are formatted cleanly in both dry-run (`POST /call` / `fo
 Forlica supports standard `if / else if / else`, `for (init; cond; post)`, `while`, `do { ... } while (cond);`, `break`, `continue`, and nested lexical scopes `{ ... }`:
 
 ```forlica
-function countSetBits(uint64 x) external pure returns (uint32 bits) {
+function countSetBits(uint64 x) external pure returns (uint32) {
+    uint32 bits = 0;
     while (x != 0) {
         if ((x & 1) != 0) {
             bits++;
         }
         x >>= 1;
     }
+    return bits;
 }
 ```

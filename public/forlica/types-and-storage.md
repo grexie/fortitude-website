@@ -33,13 +33,15 @@ All arithmetic operators (`+`, `-`, `*`, `/`, `%`, `**`, unary `-`, `++`, `--`) 
 Use `unchecked { ... }` when modular wrapping (`mod 2^N`) is explicitly desired (for example, loop counters or hash accumulators). Division and modulo by zero **always revert**, even inside `unchecked`.
 
 ```forlica
-function sumBounded(uint256 n) external pure returns (uint256 total) {
+function sumBounded(uint256 n) external pure returns (uint256) {
+    uint256 total = 0;
     for (uint256 i = 0; i < n; ) {
         total += i; // checked overflow
         unchecked {
             i++;    // safe: i < n guarantees no wrap
         }
     }
+    return total;
 }
 
 function wrapAdd(uint8 a, uint8 b) external pure returns (uint8) {

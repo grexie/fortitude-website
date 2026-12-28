@@ -6,18 +6,18 @@ Wallets scan encrypted shielded notes locally using their ML-KEM-768 viewing key
 
 | JSON-RPC Method | REST Equivalent | Description |
 |---|---|---|
-| `fort_listNotes` | `GET /notes?from=0&limit=500` | Paginated encrypted notes in the active depth-20 note-tree epoch |
-| `fort_getNotePath` | `GET /note-path/{leaf_index}` | Returns `{leaf_index, commitment, root, path}` for an active-epoch note |
-| `fort_getEpochNotes` | `GET /notes/epoch/{epoch}?from=0&limit=500` | Scans archived notes from a prior rolled-over note-tree epoch (`[A07]`) |
+| `fort_listNotes` | `GET /notes?from=0&limit=100` | Paginated JSON array of encrypted notes in the active depth-20 note-tree epoch (default `limit=100`, max `500`) |
+| `fort_getNotePath` | `GET /note-path/{leaf_index}` | Returns `{height, note_root, path: {leaf_index, siblings}}` for an active-epoch note |
+| `fort_getEpochNotes` | `GET /notes/epoch/{epoch}?from=0&limit=100` | Scans archived notes from a prior rolled-over note-tree epoch (`[A07]`) |
 | `fort_getHistoricalNotePath` | `GET /note-path/epoch/{epoch}/{local_index}` | Reconstructs the exact `(NoteMerklePath, archived_epoch_root)` for spending a note from any prior epoch |
 | `fort_getNullifier` | `GET /nullifier/{nullifier_hex}` | Returns `{nullifier, spent: true \| false}` to check whether a note has been spent |
 
 ```bash
-# Scan notes 0..99
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/notes?from=0&limit=100" | jq '{count: (.notes | length), note_root}'
+# Scan notes 0..99 (returns a JSON array of encrypted note records)
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/notes?from=0&limit=100" | jq '{count: length, first_index: .[0].leaf_index}'
 
 # Fetch depth-20 Merkle proof for leaf 42
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/note-path/42" | jq '{leaf_index, root}'
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/note-path/42" | jq '{height, note_root, leaf_index: .path.leaf_index}'
 
 # Check if a nullifier is already spent
 curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/nullifier/0x<nullifier_hex>"
@@ -43,4 +43,4 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
   -d '{"jsonrpc":"2.0","id":1,"method":"fort_getFinalityCertificate","params":[1]}'
 ```
 
-Light clients and indexers can verify any finality certificate completely offline using `libfortitude`'s `verifyFinalityCertificate(cert, trustedValidators)` without trusting the RPC endpoint.
+Light clients and indexers can verify any finality certificate completely offline using `libfortitude`'s `verifyFinalityCertificate(cert, expectedChainId, trustedValidators, minQuorum?, expectedGenesisHash?)` without trusting the RPC endpoint.

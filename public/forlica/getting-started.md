@@ -81,61 +81,66 @@ Example output:
 ```text
 Counter
   init(uint256)           0x00000000  (reserved creator-only constructor)
-  owner()                 0x8da5cb5b
-  count()                 0x06661abd
-  increment(uint256)      0x7cf5dab0
-  reset(uint256)          0x109a3c42
-  current()               0x9fa6a6e3
+  owner()                 0xbe0e67a3
+  count()                 0x2d7d47f2
+  increment(uint256)      0xa2eefe69
+  reset(uint256)          0x5018ce5a
+  current()               0x3f24a8de
 ```
 
-> **Note:** On Protocol V12+, selector `0x00000000` is reserved exclusively for one-time creator-only initialization (`constructor` / `init`). No third party can front-run or re-run your constructor after deployment.
+> **Note:** FIP-4 selectors are the first 4 bytes of **NIST SHA3-256** (`SHA3-256(signature)[0..4]`), **not** Ethereum Keccak-256. On Protocol V12+, selector `0x00000000` is reserved exclusively for one-time creator-only initialization (`constructor` / `init`), so no third party can front-run or re-run your constructor after deployment.
 
-## 4. Deploy and Call with `libfortitude`
+## 4. Call & Inspect Contracts with `libfortitude`
 
 Install the official TypeScript/JavaScript SDK (`npm install libfortitude`) and connect to the public Maranaia RPC (`https://rpc.testnet-maranaia.fortitude.grexie.com`):
 
 ```ts
 import fs from "node:fs";
-import { FortitudeClient, ShieldedWallet, encodeFip4Call } from "libfortitude";
+import {
+  FortitudeRpcClient,
+  initFortZk,
+  fip4Selector,
+  concatBytes,
+  u256le,
+  decodeU256Le,
+  buildShieldedDeployTx,
+  buildShieldedContractCallTx,
+} from "libfortitude";
 
-const rpc = new FortitudeClient("https://rpc.testnet-maranaia.fortitude.grexie.com");
-const wallet = ShieldedWallet.fromSeed(process.env.FORT_SEED_HEX!);
+const rpc = new FortitudeRpcClient("https://rpc.testnet-maranaia.fortitude.grexie.com");
 
-// 1. Deploy the compiled .solid component (shielded deploy transaction)
+// 1. Read-only view call (free, no STARK proof required)
+const currentCall = fip4Selector("current()"); // 0x3f24a8de (SHA3-256)
+const out = await rpc.callContract("fort1...", currentCall);
+console.log("Current count:", decodeU256Le(out));
+
+// 2. Encode FIP-4 arguments for increment(uint256) (0xa2eefe69)
+const incrementData = concatBytes(fip4Selector("increment(uint256)"), u256le(5n));
+
+// 3. Shielded deployment & mutating calls use buildShieldedDeployTx / buildShieldedContractCallTx
+await initFortZk();
 const solidBytes = fs.readFileSync("counter.solid");
-const deploy = await rpc.deployContract(wallet, solidBytes, {
-  initArgs: encodeFip4Call("0x00000000", [{ type: "uint256", value: 10n }]),
-});
-console.log("Deployed Counter at:", deploy.contractAddress);
-
-// 2. Read-only view call (free, no STARK proof required)
-const before = await rpc.call({
-  to: deploy.contractAddress,
-  dataHex: encodeFip4Call("current()"),
-});
-console.log("Initial count:", before.outputHex); // 10 (32-byte little-endian uint256)
-
-// 3. State-mutating shielded call
-const tx = await rpc.callContract(wallet, deploy.contractAddress, {
-  dataHex: encodeFip4Call("increment(uint256)", [{ type: "uint256", value: 5n }]),
-});
-console.log("Finalised in block:", tx.blockHeight, "events:", tx.receipt.events);
+// Pass your scanned shielded input note, Merkle path, spend key & fee to buildShieldedDeployTx(...)
+// or buildShieldedContractCallTx(...), then broadcast via:
+// const { tx_hash } = await rpc.submitTx(envelope);
+// const receipt = await rpc.waitForReceipt(tx_hash);
 ```
 
 ## 5. Query Contract State & Historical Blocks
 
-You can read live or historical contract state directly via [Fortitude RPC](/rpc/contracts-and-state.md):
+You can read live contract state directly via [Fortitude RPC](/rpc/contracts-and-state.md):
 
 ```bash
-# Latest view call
+# Latest view call for current() (SHA3-256 selector 0x3f24a8de)
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
-  -d '{"to":"fort1...","data_hex":"9fa6a6e3"}'
+  -d '{"to":"fort1...","data_hex":"3f24a8de"}'
 
-# Historical view call at an earlier finalized block height (archive nodes)
-curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
+# Historical view call at an earlier finalized block height (requires a v0.8.3+ archive node;
+# public Maranaia on v0.8.2 currently ignores `height` and returns latest state)
+curl -sS -X POST http://<v083-archive-node>:8545/call \
   -H 'content-type: application/json' \
-  -d '{"to":"fort1...","data_hex":"9fa6a6e3","height":1200}'
+  -d '{"to":"fort1...","data_hex":"3f24a8de","height":1200}'
 ```
 
 ## Next Steps

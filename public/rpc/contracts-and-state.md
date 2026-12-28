@@ -2,32 +2,34 @@
 
 Fortitude `v0.8.3+` supports **arbitrary-height historical archive state queries** directly on archive/full nodes — with full EVM parity for `fort_call`, `fort_getStorageAt`, `fort_getAccount`, `fort_getCode`, and `GET /custody` at any historical finalized block height `H` (from `earliest_historical_state_height` up to `finalized_height`).
 
+> **Live Maranaia (`v0.8.2`) note:** Public Maranaia RPC nodes currently run `v0.8.2`, which ignores `height`/`block` parameters and always evaluates against latest finalized state. Historical `height` queries and `earliest_historical_state_height` require a **`v0.8.3+`** node.
+
 ## Read-Only Contract Calls (`fort_call` / `POST /call`)
 
-Executes a contract call inside `FortVm` without mutating ledger state. When a historical block height is provided, `FortVm` executes against a read-only `HistoricalStateView` pinned to block `H` (matching block `H`'s `block.number`, `block.timestamp`, active protocol version, cross-contract calls, and `FIP-115` custody state!).
+Executes a contract call inside `FortVm` without mutating ledger state. When a historical block height is provided on a `v0.8.3+` node, `FortVm` executes against a read-only `HistoricalStateView` pinned to block `H` (matching block `H`'s `block.number`, `block.timestamp`, active protocol version, cross-contract calls, and `FIP-115` custody state).
 
 ### JSON-RPC (`fort_call`)
 
 Accepts either an EVM-style 2-element positional array `[callObj, blockTag]` or a `height` / `block` property inside `callObj`:
 
 ```bash
-# Latest finalized state
+# Latest finalized state — Counter.current() SHA3-256 selector 0x3f24a8de
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
   -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"fort_call","params":[{"to":"fort1...","data_hex":"9fa6a6e3"},"latest"]}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"fort_call","params":[{"to":"fort1...","data_hex":"3f24a8de"},"latest"]}'
 
-# Historical state at block 1024 (hex or decimal!)
-curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
+# Historical state at block 1024 (v0.8.3+ archive node; hex or decimal)
+curl -sS -X POST http://<v083-archive-node>:8545/rpc \
   -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"fort_call","params":[{"to":"fort1...","data_hex":"9fa6a6e3","caller_tag_hex":"0x..."},"0x400"]}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"fort_call","params":[{"to":"fort1...","data_hex":"3f24a8de","caller_tag_hex":"0x..."},"0x400"]}'
 ```
 
 ### REST (`POST /call`)
 
 ```bash
-curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
+curl -sS -X POST http://<v083-archive-node>:8545/call \
   -H 'content-type: application/json' \
-  -d '{"to":"fort1...","data_hex":"9fa6a6e3","height":1024}'
+  -d '{"to":"fort1...","data_hex":"3f24a8de","height":1024}'
 ```
 
 Response:
@@ -50,14 +52,14 @@ Response:
 | `fort_getCode` | `GET /code/{addr}?height=H` | 2nd positional arg `[addr, blockTag]` or `{height}` |
 
 ```bash
-# Read raw 32-byte slot 0 at historical block 500
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/storage/fort1.../0000000000000000000000000000000000000000000000000000000000000000?height=500"
+# Read raw 32-byte slot 0 at historical block 500 (v0.8.3+ archive node)
+curl -sS "http://<v083-archive-node>:8545/storage/fort1.../0000000000000000000000000000000000000000000000000000000000000000?height=500"
 
 # Inspect deployed bytecode, storage mode (`slots` vs `legacy`), and FIP-1967 proxy slots
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/code/fort1...?height=500" | jq .
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/code/fort1..." | jq .
 ```
 
-> **Archive vs Snapshot-Synced Nodes:** Check `earliest_historical_state_height` on `GET /status`. Archive nodes synced from genesis report `0` (every block `0..=finalized_height` is queryable in `O(log N)`). Pruned or snapshot-synced RPC nodes report their snapshot floor `S` and cleanly reject queries `< S`.
+> **Archive vs Snapshot-Synced Nodes (`v0.8.3+`):** Check `earliest_historical_state_height` on `GET /status`. Archive nodes synced from genesis report `0` (every block `0..=finalized_height` is queryable in `O(log N)`). Pruned or snapshot-synced RPC nodes report their snapshot floor `S` and cleanly reject queries `< S`. On `v0.8.2`, check `history_synced_floor` / `block_range_start` for retained block history.
 
 ## `FIP-115` Custody State & Reservation Buckets
 

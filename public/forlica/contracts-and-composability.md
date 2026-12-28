@@ -125,23 +125,19 @@ contract Router {
 
 ## Proxies (`delegatecall`), Clones (`FORTCLN1`) & Raw Slots
 
-- **`delegatecall(target, calldata)`** (`FIP-1967`): Executes `target`'s bytecode inside the caller's storage and `msg.sender` context. Returns `(bool ok, bytes memory ret)`.
+- **`delegatecall(target, calldata)`** (`FIP-1967`): Executes `target`'s bytecode inside the caller's storage and `msg.sender` context and returns `bytes memory ret` (propagating callee reverts atomically).
 - **`cloneContract(implementation, salt)`** + **`initCloned(cloneAddr, initCalldata)`**: Deploys a compact `FORTCLN1` minimal proxy clone and invokes its reserved `0x00000000` creator-only `init` atomically in the same transaction.
-- **`sload(slot)` / `sstore(slot, value)`**: Direct 32-byte raw slot access (useful for `FIP-1967` proxy implementation/admin/timelock slots).
+- **`sload(slot)` / `sstore(slot, value)`**: Direct 32-byte raw slot access. `forc` exposes the canonical `FIP-1967` slot constants (`FIP1967_IMPL_SLOT = sha3("fort:proxy:implementation:v1:")`, `FIP1967_ADMIN_SLOT`, `FIP1967_TIMELOCK_SLOT`, `FIP1967_FROZEN_SLOT`) directly as built-ins.
 
 ```forlica
 contract ProxyAdmin {
-    bytes32 constant IMPL_SLOT =
-        sha3("fortitude.proxy.implementation");
-
     function upgrade(tag32 nextImpl) external {
-        sstore(IMPL_SLOT, bytes32(nextImpl));
+        sstore(FIP1967_IMPL_SLOT, bytes32(nextImpl));
     }
 
     function forward(bytes memory data) external returns (bytes memory) {
-        tag32 impl = tag32(sload(IMPL_SLOT));
-        (bool ok, bytes memory ret) = delegatecall(impl, data);
-        require(ok, "delegatecall failed");
+        tag32 impl = tag32(sload(FIP1967_IMPL_SLOT));
+        bytes memory ret = delegatecall(impl, data);
         return ret;
     }
 }

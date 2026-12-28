@@ -9,8 +9,10 @@ Use `/healthz` for process liveness and `/readyz` for load-balancer traffic rout
 ```bash
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/healthz
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/readyz
-curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/status | jq '{version, chain_id, protocol_version, height, finalized_height, earliest_historical_state_height}'
+curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/status | jq '{version, chain_id, protocol_version, height, finalized_height, history_synced_floor, earliest_historical_state_height}'
 ```
+
+> **Version note:** `earliest_historical_state_height` and historical `height`/`block` query filtering are introduced in **`v0.8.3+`**. Public Maranaia nodes running `v0.8.2` omit `earliest_historical_state_height` and evaluate `fort_call` / `GET /storage` against latest finalized state until upgraded to `v0.8.3`.
 
 ## 2. JSON-RPC 2.0 vs REST Conventions
 
@@ -54,35 +56,42 @@ Most read endpoints have direct REST equivalents (`GET /status`, `GET /block/123
 
 - **Addresses:** Accepted in either canonical Bech32m (`fort1...`) or 32-byte hex (`0x` + 64 hex chars). Responses return Bech32m (and `address_hex` where applicable).
 - **Hashes & Keys:** 32-byte lowercase hex, with or without `0x` prefix.
-- **Block Height Tags (`height` / `block`):**
+- **Block Height Tags (`height` / `block`, `v0.8.3+`):**
   - `"latest"`, `"finalized"`, `"safe"`, or omitted → latest finalized block
   - `"earliest"` → height `0` (genesis)
   - Decimal integer (`1200`), decimal string (`"1200"`), or hex string (`"0x4b0"`) → exact finalized block height `1200`
-  - Heights greater than `finalized_height` or older than `earliest_historical_state_height` return a structured `400` / `-32602` error.
+  - On `v0.8.3+` nodes, heights greater than `finalized_height` or older than `earliest_historical_state_height` return a structured `400` / `-32602` error. (Nodes on `v0.8.2` ignore `height` and return latest state.)
 
 ## 4. TypeScript Quickstart (`libfortitude`)
 
 ```ts
-import { FortitudeClient } from "libfortitude";
+import { FortitudeRpcClient, verifyFinalityCertificate } from "libfortitude";
 
-const client = new FortitudeClient("https://rpc.testnet-maranaia.fortitude.grexie.com");
+const client = new FortitudeRpcClient("https://rpc.testnet-maranaia.fortitude.grexie.com");
 
-const status = await client.status();
+const status = await client.getStatus();
 console.log(`Chain ${status.chain_id} @ height ${status.height} (Protocol V${status.protocol_version})`);
 
 // Verify the latest BFT finality certificate offline using ML-DSA-65 quorum signatures
-const cert = await client.getLatestFinalityCertificate();
-const ok = await client.verifyFinalityCertificate(cert);
-console.log("Finality certificate verified:", ok);
+const cert = await client.getFinalityCertificate();
+const result = verifyFinalityCertificate(
+  cert,
+  status.chain_id,
+  status.trusted_validators,
+  status.quorum_threshold,
+);
+console.log("Finality certificate verified:", result.valid);
 ```
 
 ## 5. Standard Error Codes
 
-| Code | HTTP Equivalent | Meaning |
+JSON-RPC 2.0 calls return **HTTP `200`** with a structured `{"jsonrpc":"2.0","id":...,"error":{"code":...,"message":...}}` body (REST endpoints map these to the corresponding HTTP status codes):
+
+| Code | REST HTTP Status | Meaning |
 |---|---|---|
 | `-32700` | `400` | Malformed JSON payload |
 | `-32600` | `400` | Invalid JSON-RPC request or batch size > 16 |
-| `-32601` | `404` | Unknown RPC method |
+| `-32601` | `404` *(JSON-RPC returns HTTP `200`)* | Unknown RPC method |
 | `-32602` | `400` | Invalid parameter (bad address/hex, block span > 1,000, height out of range) |
 | `-32005` | `503` | Node not yet quorum-ready or concurrency limit reached; retry with backoff |
 | `-32000` | `400` / `500` | Execution revert, proof rejection, or unavailable historical state |

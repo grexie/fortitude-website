@@ -12,13 +12,14 @@
 | `fort_getBlocks` | `GET /blocks?from=H&limit=N` | `[fromHeight, limit]` — paginated block summary range |
 
 ```bash
-# Fetch block 1000 header + summary
-curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/block-header/1000 | jq .
+# Fetch a recent block header (replace 63268 with any retained height >= history_synced_floor;
+# pruned public RPCs return 404 for older pruned heights)
+curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/block-header/63268 | jq .
 
-# Fetch full block with receipts via JSON-RPC
+# Fetch full block receipts via JSON-RPC
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
   -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"fort_getBlockReceipts","params":[1000]}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"fort_getBlockReceipts","params":[63268]}'
 ```
 
 ## Submitting Transactions

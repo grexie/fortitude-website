@@ -25,25 +25,27 @@ contract PrivateNotes {
         private bytes32 outSecretA,
         private uint128 outValueB,
         private bytes32 outSecretB,
-        zkProof proof
+        bytes memory zkProof
     ) {
         circuit {
             require(inValue == outValueA + outValueB);
             bytes32 inCm = crypto.poseidon2Compress(bytes32(inValue), inSecret);
-            require(inPath.root(inCm) == anchorRoot);
+            require(merkleRoot(inCm, inPath) == anchorRoot);
             require(crypto.poseidon2Compress(inCm, inSecret) == nullifier);
             require(crypto.poseidon2Compress(bytes32(outValueA), outSecretA) == outCommitmentA);
             require(crypto.poseidon2Compress(bytes32(outValueB), outSecretB) == outCommitmentB);
         }
 
-        require(notes.isKnownRoot(anchorRoot), "unknown root");
-        require(!notes.hasNullifier(nullifier), "double spend");
-        notes.consumeNullifier(nullifier);
+        require(notes.isValidRoot(anchorRoot), "unknown root");
+        require(!notes.isNullified(nullifier), "double spend");
+        notes.nullify(nullifier);
         notes.insert(outCommitmentA);
         notes.insert(outCommitmentB);
     }
 }
 ```
+
+Supported `shielded mapping` built-in methods: `root()`, `nextIndex()`, `epoch()`, `isValidRoot(root)`, `isNullified(nf)`, `nullify(nf)`, and `insert(cm)`.
 
 Compile the contract and its pinned circuit manifest together:
 
