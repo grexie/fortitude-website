@@ -1,0 +1,148 @@
+# Inheritance, Libraries & Cross-Contract Calls
+
+Forlica `v0.8.x` (Protocol V13+) provides full multi-contract composability: multi-file imports, C3 inheritance with `super`, inlined libraries with `using`, typed cross-contract `call-contract` and `static-call`, `try`/`catch` revert isolation, `FIP-1967` `delegatecall`, and `FORTCLN1` minimal clones.
+
+## Multi-File Imports
+
+Import interfaces, libraries, or base contracts from sibling files or `-I <include_dir>` search paths:
+
+```solidity
+import "./interfaces/IFRC20.for";
+import { Ownable, Pausable } from "./access/Access.for";
+```
+
+## Libraries and `using`
+
+Libraries compile as zero-overhead inlined helpers (no external delegate-call deployment needed):
+
+```solidity
+library Math {
+    function min(uint256 a, uint256 b) internal pure returns (uint256) {
+        return a < b ? a : b;
+    }
+
+    function mulDiv(uint256 a, uint256 b, uint256 denom) internal pure returns (uint256) {
+        return (a * b) / denom;
+    }
+}
+
+contract Pool {
+    using Math for uint256;
+
+    function capped(uint256 x, uint256 limit) external pure returns (uint256) {
+        return x.min(limit);
+    }
+}
+```
+
+`using Lib for *;` and selective `using { f, g } for T;` are also supported.
+
+## Inheritance, `abstract contract`, `virtual`, `override` & `super`
+
+Forlica implements C3 linearization and enforces `virtual` / `override` annotations and concrete implementations of abstract functions:
+
+```solidity
+abstract contract Ownable {
+    tag32 public owner;
+
+    constructor(tag32 initialOwner) {
+        owner = initialOwner;
+    }
+
+    function version() public pure virtual returns (uint32) {
+        return 1;
+    }
+
+    function hook() internal virtual;
+}
+
+contract ManagedVault is Ownable {
+    uint256 public deposits;
+
+    constructor() Ownable(msg.sender) {}
+
+    function version() public pure override returns (uint32) {
+        return super.version() + 1; // returns 2
+    }
+
+    function hook() internal override {
+        deposits += 1;
+    }
+}
+```
+
+### Automatic `FRC-165` Introspection
+
+Implementing `IFRC165` alongside any standard interfaces (`contract MyToken is IFRC20, IFRC165`) automatically synthesizes `supportsInterface(bytes4)` (`0x80ada41b`) returning `true` for `0x80ada41b` and every declared interface's exact XOR ID (`type(IFRC20).interfaceId`).
+
+## Typed Cross-Contract Calls (`FIP-114` Level 3)
+
+Cast any 32-byte contract address (`tag32` or `address`) to an `interface` to invoke another contract in **its own storage**. `forc` automatically lowers:
+
+- **`view` / `pure` interface methods** → host `static-call` (read-only; any storage write inside the callee traps with `static-call: storage write forbidden in read-only context`).
+- **State-mutating interface methods** → host `call-contract` (inside the callee `B`, `msg.sender` is contract `A`'s address, and `B` mutates `B`'s own storage).
+
+```solidity
+interface ICounter {
+    function setAndDouble(uint256 x) external returns (uint256);
+    function snapshot() external view returns (uint256 counter, uint256 lastVal, tag32 lastCaller);
+}
+
+contract Router {
+    uint256 public calls;
+    uint256 public lastResult;
+
+    event CaughtError(string reason);
+    event CaughtPanic();
+
+    function forward(tag32 target, uint256 x) external returns (uint256) {
+        uint256 out = ICounter(target).setAndDouble(x);
+        calls += 1;
+        lastResult = out;
+        return out;
+    }
+
+    function readRemote(tag32 target) external view returns (uint256, uint256, tag32) {
+        // Compiles to read-only `static-call`
+        return ICounter(target).snapshot();
+    }
+
+    function safeForward(tag32 target, uint256 x) external returns (bool ok, uint256 out) {
+        // Isolates callee reverts AND Wasm traps without rolling back Router's state!
+        try ICounter(target).setAndDouble(x) returns (uint256 val) {
+            calls += 1;
+            return (true, val);
+        } catch Error(string memory reason) {
+            emit CaughtError(reason);
+            return (false, 0);
+        } catch {
+            emit CaughtPanic();
+            return (false, 0);
+        }
+    }
+}
+```
+
+## Proxies (`delegatecall`), Clones (`FORTCLN1`) & Raw Slots
+
+- **`delegatecall(target, calldata)`** (`FIP-1967`): Executes `target`'s bytecode inside the caller's storage and `msg.sender` context. Returns `(bool ok, bytes memory ret)`.
+- **`cloneContract(implementation, salt)`** + **`initCloned(cloneAddr, initCalldata)`**: Deploys a compact `FORTCLN1` minimal proxy clone and invokes its reserved `0x00000000` creator-only `init` atomically in the same transaction.
+- **`sload(slot)` / `sstore(slot, value)`**: Direct 32-byte raw slot access (useful for `FIP-1967` proxy implementation/admin/timelock slots).
+
+```solidity
+contract ProxyAdmin {
+    bytes32 constant IMPL_SLOT =
+        sha3("fortitude.proxy.implementation");
+
+    function upgrade(tag32 nextImpl) external {
+        sstore(IMPL_SLOT, bytes32(nextImpl));
+    }
+
+    function forward(bytes memory data) external returns (bytes memory) {
+        tag32 impl = tag32(sload(IMPL_SLOT));
+        (bool ok, bytes memory ret) = delegatecall(impl, data);
+        require(ok, "delegatecall failed");
+        return ret;
+    }
+}
+```

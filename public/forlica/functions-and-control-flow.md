@@ -1,0 +1,140 @@
+# Functions, Modifiers, Events & Errors
+
+## Visibility and Mutability
+
+| Visibility | Callable From |
+|---|---|
+| `external` | Outside the contract (and via `this.fn()` or typed interface calls) |
+| `public` | Both externally (generates a FIP-4 dispatcher entry) and internally |
+| `internal` | Within the contract and derived contracts (not exposed on the ABI) |
+| `private` | Strictly within the declaring contract |
+
+| Mutability | State Access | Cross-Contract Lowering |
+|---|---|---|
+| `pure` | Reads neither storage nor chain context | `static-call` |
+| `view` | Reads storage and context; forbids writes | `static-call` |
+| *(default)* | Reads and writes contract storage | `call-contract` |
+| `payable` | Accepts attached shielded value (`FIP-115`) | `call-contract` with value |
+
+## Constructors & Creator-Only `init` (`0x00000000`)
+
+A `constructor(...)` compiles to the reserved selector `0x00000000` (`init`). On Protocol V12+, the Fortitude host enforces that:
+
+1. `0x00000000` may execute **at most once** per deployed contract or `FORTCLN1` clone.
+2. Only the **original deployer's creator tag** (or the cloning factory contract inside `initCloned`) is authorized to invoke `0x00000000`. Unauthorized callers are rejected at admission and execution.
+
+```solidity
+contract Treasury {
+    tag32 public admin;
+    uint256 public cap;
+
+    constructor(uint256 initialCap) {
+        admin = msg.sender;
+        cap = initialCap;
+    }
+}
+```
+
+## Multi-Return Tuples & Destructuring
+
+Functions may return multiple values (encoded contiguously in canonical `FIP-4` order) and callers can destructure selectively:
+
+```solidity
+function stats() public view returns (uint256 total, uint64 height, bool active) {
+    return (cap, block.number, cap > 0);
+}
+
+function readHeightOnly() external view returns (uint64) {
+    (, uint64 h, ) = stats();
+    return h;
+}
+```
+
+## Modifiers
+
+Modifiers expand inline in left-to-right order at each `_;` placeholder:
+
+```solidity
+contract Guarded {
+    tag32 public owner;
+    bool private locked;
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "not owner");
+        _;
+    }
+
+    modifier nonReentrant() {
+        require(!locked, "reentrant");
+        locked = true;
+        _;
+        locked = false;
+    }
+
+    function withdraw(uint256 amount) external onlyOwner nonReentrant {
+        // runs only if caller is owner and not re-entering
+    }
+}
+```
+
+## Receipt Events (`emit`)
+
+Under `--storage slots`, `emit EventName(...)` appends an ordered event record directly to the finalized transaction receipt (indexed by `fort_getLogs` / `GET /logs`). If a transaction reverts or traps, all emitted events roll back atomically.
+
+```solidity
+event Transfer(tag32 indexed from, tag32 indexed to, uint256 value);
+event Approval(tag32 indexed owner, tag32 indexed spender, uint256 value);
+
+function _transfer(tag32 from, tag32 to, uint256 value) internal {
+    balances[from] -= value;
+    balances[to] += value;
+    emit Transfer(from, to, value);
+}
+```
+
+- **Receipt limits:** Up to `64` non-empty events totaling `4,096` bytes per transaction (`375` base fuel + `8` fuel per byte).
+- **Cross-contract attribution:** On Protocol V13+ (`v0.8.1+`), events emitted by a callee `B` during `A -> B` `call-contract` are indexed under `B`'s contract address, matching EVM `LOG` semantics.
+
+## Error Handling (`require`, `assert`, `revert`, Custom `error`)
+
+Any revert rolls back **every** storage write, custody mutation, and pending event in the current call frame:
+
+```solidity
+error InsufficientBalance(uint256 available, uint256 required);
+error ExceedsCap(uint256 requested, uint256 maxAllowed);
+
+contract Vault {
+    mapping(tag32 => uint256) public balances;
+    uint256 public maxWithdraw;
+
+    function withdraw(uint256 amount) external {
+        require(amount > 0, "zero amount");
+        uint256 bal = balances[msg.sender];
+        if (bal < amount) {
+            revert InsufficientBalance(bal, amount);
+        }
+        if (amount > maxWithdraw) {
+            revert ExceedsCap(amount, maxWithdraw);
+        }
+        balances[msg.sender] = bal - amount;
+        assert(balances[msg.sender] <= bal);
+    }
+}
+```
+
+Custom error arguments are formatted cleanly in both dry-run (`POST /call` / `fort_call`) and live receipt revert reasons (e.g. `ExceedsCap(1001, 1000)`).
+
+## Control Flow
+
+Forlica supports standard `if / else if / else`, `for (init; cond; post)`, `while`, `do { ... } while (cond);`, `break`, `continue`, and nested lexical scopes `{ ... }`:
+
+```solidity
+function countSetBits(uint64 x) external pure returns (uint32 bits) {
+    while (x != 0) {
+        if ((x & 1) != 0) {
+            bits++;
+        }
+        x >>= 1;
+    }
+}
+```

@@ -1,0 +1,99 @@
+# Shielded ZK Contracts (`FIP-114`) & Custody (`FIP-115`)
+
+Fortitude brings two protocol-native capabilities directly into Forlica that have no equivalent in Solidity: **split-compiled zero-knowledge contracts** (`FIP-114` Level 2) and **host-enforced shielded native-FORT custody** (`FIP-115`).
+
+## `FIP-114` Level 2: `shielded mapping` & `circuit { ... }`
+
+A `shielded mapping` stores an append-only depth-20 KoalaBear Poseidon2 Merkle tree of commitments plus a rolling root history and a nullifier set. A `shielded external` function splits cleanly into:
+
+1. **`circuit { ... }`** — compiled by `forc --circuits out.circuits.json` into a pinned `FTL2DS01` Plonky3 STARK descriptor proved client-side over `private` witnesses (never revealed on-chain).
+2. **On-chain body** — automatically verifies the `zkProof` via `zk.verify` at entry, checks root freshness and nullifier uniqueness, and inserts new commitments without learning who spent which note.
+
+```solidity
+contract PrivateNotes {
+    shielded mapping(bytes32 => bool) notes;
+
+    shielded external function transferPrivate(
+        bytes32 anchorRoot,
+        bytes32 nullifier,
+        bytes32 outCommitmentA,
+        bytes32 outCommitmentB,
+        private uint128 inValue,
+        private bytes32 inSecret,
+        private merkle20 inPath,
+        private uint128 outValueA,
+        private bytes32 outSecretA,
+        private uint128 outValueB,
+        private bytes32 outSecretB,
+        zkProof proof
+    ) {
+        circuit {
+            require(inValue == outValueA + outValueB);
+            bytes32 inCm = crypto.poseidon2Compress(bytes32(inValue), inSecret);
+            require(inPath.root(inCm) == anchorRoot);
+            require(crypto.poseidon2Compress(inCm, inSecret) == nullifier);
+            require(crypto.poseidon2Compress(bytes32(outValueA), outSecretA) == outCommitmentA);
+            require(crypto.poseidon2Compress(bytes32(outValueB), outSecretB) == outCommitmentB);
+        }
+
+        require(notes.isKnownRoot(anchorRoot), "unknown root");
+        require(!notes.hasNullifier(nullifier), "double spend");
+        notes.consumeNullifier(nullifier);
+        notes.insert(outCommitmentA);
+        notes.insert(outCommitmentB);
+    }
+}
+```
+
+Compile the contract and its pinned circuit manifest together:
+
+```bash
+forc build PrivateNotes.for \
+  --storage slots \
+  --solid private-notes.solid \
+  --abi private-notes.abi.json \
+  --circuits private-notes.circuits.json
+```
+
+See canonical implementations in [FRC-34](/specs/FRC-34.md) (shielded fungible tokens), [FRC-734](/specs/FRC-734.md) (shielded NFTs), and [FRC-3455](/specs/FRC-3455.md) (shielded multi-tokens).
+
+## `FIP-115`: Host-Enforced Shielded Custody
+
+Contracts on Fortitude do not hold public plaintext balances that link depositors to withdrawals. Instead, `FIP-115` provides host-enforced custody vaults whose conservation invariants are verified by the consensus state machine:
+
+### Mode A: Disclosed Custody & Exclusive Reservation Buckets
+
+Ideal for escrows, DEX pools, settlements (`FRC-134`), and protocol treasuries:
+
+- **`custody.accept()`**: Credits the caller's disclosed attached `FORT` (`msg.disclosedValue`) into the contract's host-owned custody balance.
+- **`custody.balances()`**: Returns `(uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`.
+- **`custody.reserve(...)` / `custody.release(...)` / `custody.reclaim(...)`**: Locks funds in deterministic exclusive buckets with explicit acceptance expiry and final reclaim heights.
+- **`custody.pushPayout(recipientCiphertext, amount)`**: Issues a brand-new shielded `FORT` note to the recipient without exposing their identity on-chain.
+- **`custody.burn(amount)`**: Permanently burns `amount` atomic `FORT` from free custody balance (reflected in `GET /supply`).
+
+```solidity
+contract EscrowVault {
+    event Deposited(tag32 indexed depositor, uint128 amount);
+
+    function deposit() external payable returns (uint128) {
+        uint128 received = custody.accept();
+        require(received > 0, "no value attached");
+        emit Deposited(msg.sender, received);
+        return received;
+    }
+
+    function vaultAccounting()
+        external
+        view
+        returns (uint128 total, uint128 reserved, uint128 free)
+    {
+        return custody.balances();
+    }
+}
+```
+
+### Mode B: Unlinkable Custody Notes (`acceptNote` / `forwardNote`)
+
+For applications where even the deposit amount must remain confidential (dark pools, sealed auctions, private vaults), Mode B lets a contract accept a blinded `CustodyNoteRecord` (`custody.acceptNote(...)`) and later forward or split it (`custody.forwardNote(...)`) under a zero-knowledge conservation proof.
+
+For full wire formats, host fuel schedules, and security invariants, see [FIP-115.md](/specs/FIP-115.md) and [FRC-134.md](/specs/FRC-134.md).

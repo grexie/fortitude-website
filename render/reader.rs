@@ -12,7 +12,7 @@ fn escape(s: &str) -> String {
 }
 
 // Only published links, local references and HTTPS URLs. Render source HTML literally.
-fn href(url: &str, specs: bool) -> String {
+fn href(url: &str, section_root: &str) -> String {
     if url
         .chars()
         .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
@@ -26,13 +26,15 @@ fn href(url: &str, specs: bool) -> String {
     if url.contains(':') {
         return "#".into();
     }
-    let root = if specs { "/specs/" } else { "/" };
-    format!("{root}{}", url.trim_start_matches("./"))
+    if let Some(rest) = url.strip_prefix("../") {
+        return format!("/{rest}");
+    }
+    format!("{section_root}{}", url.trim_start_matches("./"))
 }
 
 struct Document<'a> {
     files: &'a [String],
-    specs: bool,
+    section_root: &'a str,
     anchors: HashSet<String>,
     contents: String,
 }
@@ -114,7 +116,7 @@ impl Document<'_> {
                     linked = true;
                     Event::Start(Tag::Link {
                         link_type,
-                        dest_url: href(&dest_url, self.specs).into(),
+                        dest_url: href(&dest_url, self.section_root).into(),
                         title,
                         id,
                     })
@@ -166,9 +168,18 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         .expect("level-one heading");
     let name = path.rsplit('/').next().unwrap().trim_end_matches(".md");
     let proposal = name.starts_with("FIP-") || name.starts_with("FRC-");
+    let (section_root, section_key) = if path.starts_with("forlica/") {
+        ("/forlica/", "forlica")
+    } else if path.starts_with("rpc/") {
+        ("/rpc/", "rpc")
+    } else if path.starts_with("specs/") {
+        ("/specs/", "specs")
+    } else {
+        ("/", "specs")
+    };
     let mut doc = Document {
         files,
-        specs: path.starts_with("specs/"),
+        section_root,
         contents: String::new(),
         anchors: ["top", "article"].into_iter().map(String::from).collect(),
     };
@@ -212,15 +223,31 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         fields = format!("<dl class=\"metadata\">{fields}</dl>");
     }
     let title_html = doc.inline(title.strip_prefix(&format!("{name}: ")).unwrap_or(title));
-    let label = if name == "README" { "Standards" } else { name };
-    let fallback_desc = format!(
-        "Fortitude (FORT) v{version} protocol specification and technical documentation."
-    );
+    let label = match (section_key, name) {
+        ("forlica", "README") => "Forlica Reference",
+        ("forlica", _) => "Forlica Reference",
+        ("rpc", "README") => "RPC Reference",
+        ("rpc", _) => "RPC Reference",
+        (_, "README") => "Standards",
+        (_, n) => n,
+    };
+    let (nav_specs, nav_forlica, nav_rpc, back_href, back_label) = match section_key {
+        "forlica" => ("", " is-active", "", "/forlica/", "← Forlica Reference"),
+        "rpc" => ("", "", " is-active", "/rpc/", "← RPC Reference"),
+        _ => (" is-active", "", "", "/specs/", "← All standards"),
+    };
+    let section_nav = build_section_nav(section_key, path);
+    let fallback_desc = match section_key {
+        "forlica" => format!("Fortitude (FORT) v{version} Forlica smart contract language reference and developer guide."),
+        "rpc" => format!("Fortitude (FORT) v{version} JSON-RPC 2.0, REST, and WebSocket API reference."),
+        _ => format!("Fortitude (FORT) v{version} protocol specification and technical documentation."),
+    };
     let description = extract_description(body, &fallback_desc);
-    let canonical_path = if path == "specs/README.md" {
-        "specs/"
-    } else {
-        path
+    let canonical_path = match path {
+        "specs/README.md" => "specs/",
+        "forlica/README.md" => "forlica/",
+        "rpc/README.md" => "rpc/",
+        other => other,
     };
     let article = doc.markdown(body);
     let contents = if doc.contents.is_empty() {
@@ -240,8 +267,60 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         category = category,
         status = status,
         fields = fields,
+        section_nav = section_nav,
         contents = contents,
-        article = article
+        article = article,
+        nav_specs = nav_specs,
+        nav_forlica = nav_forlica,
+        nav_rpc = nav_rpc,
+        back_href = back_href,
+        back_label = back_label
+    )
+}
+
+fn build_section_nav(section_key: &str, current_path: &str) -> String {
+    let items: &[(&str, &str)] = match section_key {
+        "forlica" => &[
+            ("forlica/README.md", "Index & Overview"),
+            ("forlica/getting-started.md", "Getting Started"),
+            ("forlica/types-and-storage.md", "Types & Storage"),
+            ("forlica/functions-and-control-flow.md", "Functions, Events & Errors"),
+            ("forlica/contracts-and-composability.md", "Inheritance & Calls"),
+            ("forlica/abi-and-crypto.md", "ABI, Context & PQ Crypto"),
+            ("forlica/shielded-zk-and-custody.md", "Shielded ZK & Custody"),
+        ],
+        "rpc" => &[
+            ("rpc/README.md", "Index & Overview"),
+            ("rpc/getting-started.md", "Getting Started"),
+            ("rpc/chain-and-consensus.md", "Chain & Consensus"),
+            ("rpc/blocks-transactions-and-logs.md", "Blocks, Txs & Logs"),
+            ("rpc/contracts-and-state.md", "Contracts & Archive State"),
+            ("rpc/shielded-and-finality.md", "Shielded & Finality"),
+            ("rpc/prover-archive-and-ops.md", "Provers, Archive & Ops"),
+        ],
+        _ => return String::new(),
+    };
+    let heading = if section_key == "forlica" {
+        "Forlica Guide"
+    } else {
+        "RPC Guide"
+    };
+    let mut links = String::new();
+    for (p, label) in items {
+        let href = if p.ends_with("/README.md") {
+            format!("/{section_key}/")
+        } else {
+            format!("/{p}")
+        };
+        let cur = if *p == current_path {
+            " aria-current=\"page\""
+        } else {
+            ""
+        };
+        write!(links, "<a href=\"{href}\"{cur}>{}</a>", escape(label)).unwrap();
+    }
+    format!(
+        "<details open class=\"guide-nav\"><summary>{heading}</summary><nav aria-label=\"{heading}\">{links}</nav></details>"
     )
 }
 

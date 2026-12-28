@@ -53,12 +53,16 @@ fn main() {
     fs::create_dir_all(gz_root.join("tx")).unwrap();
     fs::create_dir_all(gz_root.join("wit")).unwrap();
     fs::create_dir_all(gz_root.join("specs")).unwrap();
+    fs::create_dir_all(gz_root.join("forlica")).unwrap();
+    fs::create_dir_all(gz_root.join("rpc")).unwrap();
     fs::create_dir_all(gz_root.join("tokens")).unwrap();
     fs::create_dir_all(&raw_root).unwrap();
 
-    // Mirror the static site's fingerprinted bundle and every published FIP.
+    // Mirror the static site's fingerprinted bundle and every published FIP, Forlica & RPC reference page.
     // Generate literal routes at build time. No request path reaches the filesystem.
     println!("cargo:rerun-if-changed=public/specs");
+    println!("cargo:rerun-if-changed=public/forlica");
+    println!("cargo:rerun-if-changed=public/rpc");
     println!("cargo:rerun-if-changed=release.json");
     let release = fs::read_to_string("release.json").unwrap();
     let version = release
@@ -94,13 +98,15 @@ fn main() {
     println!("cargo:rustc-env=FORT_STYLE=/{style}");
     println!("cargo:rerun-if-changed=render");
     let mut files = vec!["FORTITUDE.md".to_owned(), "FIR1.md".to_owned()];
-    for entry in fs::read_dir("public/specs").unwrap() {
-        let name = entry.unwrap().file_name().into_string().unwrap();
-        if let Some(slug) = name.strip_suffix(".md") {
-            assert!(
-                !slug.is_empty() && slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            );
-            files.push(format!("specs/{name}"));
+    for section in ["specs", "forlica", "rpc"] {
+        for entry in fs::read_dir(format!("public/{section}")).unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            if let Some(slug) = name.strip_suffix(".md") {
+                assert!(
+                    !slug.is_empty() && slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                );
+                files.push(format!("{section}/{name}"));
+            }
         }
     }
     files.sort();

@@ -250,6 +250,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             _ => {
                 let path = match path {
                     "/specs" | "/specs/" => "/specs/README.md",
+                    "/forlica" | "/forlica/" => "/forlica/README.md",
+                    "/rpc" | "/rpc/" => "/rpc/README.md",
                     other => other,
                 };
                 let pair: Option<(&[u8], &[u8])> =
@@ -291,7 +293,11 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             Some((ct, gz)) => {
                 let cc = match path {
                     // Shared caches may ignore Vary on .md paths.
-                    _ if path.ends_with(".md") || matches!(path, "/specs" | "/specs/") => "private, no-store, no-transform",
+                    _ if path.ends_with(".md")
+                        || matches!(
+                            path,
+                            "/specs" | "/specs/" | "/forlica" | "/forlica/" | "/rpc" | "/rpc/"
+                        ) => "private, no-store, no-transform",
                     "/" | "/index.html"
                     | "/engineering" | "/engineering/" | "/engineering/index.html"
                     | "/engineering/privacy" | "/engineering/privacy/" | "/engineering/privacy/index.html"
