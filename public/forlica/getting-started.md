@@ -136,11 +136,10 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
   -d '{"to":"fort1...","data_hex":"3f24a8de"}'
 
-# Historical view call at an earlier finalized block height (requires a v0.8.3+ archive node;
-# public Maranaia on v0.8.2 currently ignores `height` and returns latest state)
-curl -sS -X POST http://<v083-archive-node>:8545/call \
+# Historical view call at an earlier finalized block height (live on Maranaia v0.8.3)
+curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
-  -d '{"to":"fort1...","data_hex":"3f24a8de","height":1200}'
+  -d '{"to":"fort1...","data_hex":"3f24a8de","height":500}'
 ```
 
 ## Next Steps

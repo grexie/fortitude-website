@@ -12,11 +12,9 @@ Returns live proof-network metrics and escrow reward balances by prover payout a
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/prover/status | jq .
 ```
 
-Fields returned on live `v0.8.2` (`Protocol V13`): `current_epoch`, `epoch_seals_count`, `escrow_balance`, `escrow_credits_by_payout`, `limit`, `offset`, `total_escrow_paid`, `total_proof_weight_verified`, and `total_seals_verified`. On `v0.8.3+` (`Protocol V14`), also includes `sealed_batch_queue_len` (backed by byte-bounded ingress protection).
+Fields returned on live `v0.8.3` (`Protocol V14`): `current_epoch`, `epoch_seals_count`, `escrow_balance`, `escrow_credits_by_payout`, `limit`, `offset`, `total_escrow_paid`, `total_proof_weight_verified`, `total_seals_verified`, and `sealed_batch_queue_len` (backed by byte-bounded ingress protection).
 
-### `POST /prover/submit-batch` *(v0.8.3 / Protocol V14)*
-
-> **Version note:** `POST /prover/submit-batch` is introduced in `v0.8.3` (Protocol `V14`) and is not yet enabled on the public `v0.8.2` Maranaia RPC endpoint (which returns HTTP `404`).
+### `POST /prover/submit-batch` *(Live on Maranaia `v0.8.3` / Protocol `V14`)*
 
 Admits a cold-verified `SealedBatch` (`{ txs, seal }`) directly into the validator `SealedBatch` queue (and gossips it across the validator P2P plane via `PT_TAG_SEALED_BATCH`). Accepts either compact binary `application/octet-stream` (`postcard`-encoded `SealedBatch`) or `application/json`, up to **8 MiB**:
 

@@ -12,7 +12,7 @@ curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/readyz
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/status | jq '{version, chain_id, protocol_version, height, finalized_height, history_synced_floor, earliest_historical_state_height}'
 ```
 
-> **Version note:** `earliest_historical_state_height` and historical `height`/`block` query filtering are introduced in **`v0.8.3+`**. Public Maranaia nodes running `v0.8.2` omit `earliest_historical_state_height` and evaluate `fort_call` / `GET /storage` against latest finalized state until upgraded to `v0.8.3`.
+> **Live on Maranaia (`v0.8.3` / Protocol `V14`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply`, and `POST /prover/submit-batch` are all live on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
 
 ## 2. JSON-RPC 2.0 vs REST Conventions
 
@@ -60,7 +60,7 @@ Most read endpoints have direct REST equivalents (`GET /status`, `GET /block/123
   - `"latest"`, `"finalized"`, `"safe"`, or omitted → latest finalized block
   - `"earliest"` → height `0` (genesis)
   - Decimal integer (`1200`), decimal string (`"1200"`), or hex string (`"0x4b0"`) → exact finalized block height `1200`
-  - On `v0.8.3+` nodes, heights greater than `finalized_height` or older than `earliest_historical_state_height` return a structured `400` / `-32602` error. (Nodes on `v0.8.2` ignore `height` and return latest state.)
+  - Heights greater than `finalized_height` or older than `earliest_historical_state_height` return a structured `400` / `-32602` error.
 
 ## 4. TypeScript Quickstart (`libfortitude`)
 
