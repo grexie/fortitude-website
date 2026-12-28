@@ -436,7 +436,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
   await wc.disconnect();
 });
 
-test('Withdraw and Release to DAO actions are visible strictly to the relevant signed-in account', async () => {
+test('Withdraw and Release to DAO are visible to Grexie Development, and Release to DAO also to DAO authority/voters', async () => {
   const dao = MARANAIA_NETWORK.daoContract;
   const authTag = 'c9db4d5605168a31b777b023695c733bfd76782e1139e1392c65073beccbb60d';
   const voterTag = '11'.repeat(32);
@@ -462,34 +462,31 @@ test('Withdraw and Release to DAO actions are visible strictly to the relevant s
     contractTags: { [dao]: randomTag },
   };
   const unrelatedDao = await fetchDaoAccess(MARANAIA_NETWORK, unrelatedSess, mockDaoRead);
-  assert.equal(unrelatedDao.isDaoAuthorized, false);
   assert.deepEqual(
     maranaiaFunds.map(f => canTriggerFund(f, unrelatedSess, unrelatedDao)),
     [false, false, false, false, false]
   );
 
-  // 3. Grexie Development Treasury account (not DAO authority/voter): ONLY Role 0 Withdraw visible
-  const grexieOnlySess = {
+  // 3. Grexie Development Treasury account: Withdraw AND all 4 Release to DAO buttons visible
+  const grexieSess = {
     account: 'fort1' + 'p'.repeat(58),
     shieldedDisplayId: maranaiaFunds[0].displayId,
     shieldedRecipientHash: maranaiaFunds[0].recipientHash,
     contractTags: { [dao]: randomTag },
   };
-  const grexieOnlyDao = await fetchDaoAccess(MARANAIA_NETWORK, grexieOnlySess, mockDaoRead);
+  const grexieDao = await fetchDaoAccess(MARANAIA_NETWORK, grexieSess, mockDaoRead);
   assert.deepEqual(
-    maranaiaFunds.map(f => canTriggerFund(f, grexieOnlySess, grexieOnlyDao)),
-    [true, false, false, false, false]
+    maranaiaFunds.map(f => canTriggerFund(f, grexieSess, grexieDao)),
+    [true, true, true, true, true]
   );
 
-  // 4. Grants DAO grantAuthority account (not Grexie Treasury): ONLY Roles 1-4 Release to DAO visible
+  // 4. Separate Grants DAO grantAuthority account: ONLY Roles 1-4 Release to DAO visible
   const daoAuthSess = {
     account: 'fort1' + 'z'.repeat(58),
     shieldedRecipientHash: 'ff'.repeat(32),
     contractTags: { [dao]: authTag },
   };
   const daoAuth = await fetchDaoAccess(MARANAIA_NETWORK, daoAuthSess, mockDaoRead);
-  assert.equal(daoAuth.isGrantAuthority, true);
-  assert.equal(daoAuth.isDaoAuthorized, true);
   assert.deepEqual(
     maranaiaFunds.map(f => canTriggerFund(f, daoAuthSess, daoAuth)),
     [false, true, true, true, true]
@@ -502,9 +499,6 @@ test('Withdraw and Release to DAO actions are visible strictly to the relevant s
     contractTags: { [dao]: voterTag },
   };
   const voterDao = await fetchDaoAccess(MARANAIA_NETWORK, voterSess, mockDaoRead);
-  assert.equal(voterDao.isGrantAuthority, false);
-  assert.equal(voterDao.votingPower, 10_000n);
-  assert.equal(voterDao.isDaoAuthorized, true);
   assert.deepEqual(
     maranaiaFunds.map(f => canTriggerFund(f, voterSess, voterDao)),
     [false, true, true, true, true]

@@ -103,6 +103,9 @@ function buildRows() {
         ' FORT. Compare the code ' + session.code + ' in Honeypot before approving.');
       text('destination', 'Chain ' + activePin.chainId + ', release(), zero attached FORT, gas limit 2,000,000, ' +
         fund.to + ' -> ' + (fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient));
+      text('dialogNote', fund.kind === 'dao'
+        ? 'The connected wallet pays only the network fee; 100% of vested funds route exclusively to the immutable Fortitude Grants DAO pool.'
+        : 'The connected wallet pays only the network fee; 100% of vested funds route exclusively to the immutable Grexie Development Treasury shielded wallet.');
       dialog.showModal();
     };
     return { row, button, values };
@@ -176,6 +179,7 @@ function draw() {
     button.hidden = !allowed;
     row.classList.toggle('has-action', allowed);
     button.disabled = !allowed || busy || !pin || !live?.due || dustBlocked || !!pending;
+    button.title = '';
   });
   byId('rows').classList.toggle('has-actions', anyAction);
 
@@ -282,7 +286,7 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
     const allowedCount = net.funds.filter(f => canTriggerFund(f, session, daoAccess)).length;
     announce(allowedCount > 0
       ? 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Authorized treasury actions are shown below.'
-      : 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). This account is not an authorized treasury beneficiary or Grants DAO steward for release actions.');
+      : 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). This account is not an authorized treasury or Grants DAO steward for release actions.');
   } else {
     announce('Verified all 5 immutable vesting contracts on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates. Connect an authorized Honeypot account to withdraw or release vested FORT.');
   }

@@ -445,31 +445,42 @@ export async function fetchDaoAccess(pin, session, read) {
 }
 
 /**
- * Determines whether the currently signed-in Honeypot session is the relevant authorized account
- * for a given vesting contract row (`Withdraw` for Grexie Treasury, `Release to DAO` for DAO pools).
+ * Returns true if the signed-in Honeypot session matches the pinned Grexie Development Treasury
+ * recipient (`fort-fip101-grexie-treasury`).
+ */
+export function isGrexieTreasurySession(session) {
+  if (!session) return false;
+  const sessHash = typeof session.shieldedRecipientHash === 'string'
+    ? session.shieldedRecipientHash.trim().toLowerCase()
+    : '';
+  if (sessHash) {
+    return sessHash === GREXIE_RECIPIENT_HASH.toLowerCase();
+  }
+  const sessDisplay = typeof session.shieldedDisplayId === 'string'
+    ? session.shieldedDisplayId.trim().toLowerCase()
+    : '';
+  if (sessDisplay) {
+    return sessDisplay === GREXIE_DISPLAY_ID.toLowerCase();
+  }
+  return false;
+}
+
+/**
+ * Determines whether the currently signed-in Honeypot session is authorized to see and trigger
+ * a vesting contract row:
+ * - Role 0 (`Withdraw`): Grexie Development Treasury (`fort-fip101-grexie-treasury`) only.
+ * - Roles 1–4 (`Release to DAO`): Grexie Development Treasury OR on-chain Grants DAO
+ *   `grantAuthority` / active DAO voters (`effectiveVotingPower > 0`).
  */
 export function canTriggerFund(fund, session, daoAccess) {
   if (!fund || !session) return false;
   if (fund.kind === 'dao') {
     return Boolean(
-      daoAccess &&
-      daoAccess.daoContract === fund.daoContract &&
-      daoAccess.isDaoAuthorized
+      isGrexieTreasurySession(session) ||
+      (daoAccess && daoAccess.daoContract === fund.daoContract && daoAccess.isDaoAuthorized)
     );
   }
-  const sessHash = typeof session.shieldedRecipientHash === 'string'
-    ? session.shieldedRecipientHash.trim().toLowerCase()
-    : '';
-  if (sessHash && fund.recipientHash) {
-    return sessHash === fund.recipientHash.toLowerCase();
-  }
-  const sessDisplay = typeof session.shieldedDisplayId === 'string'
-    ? session.shieldedDisplayId.trim().toLowerCase()
-    : '';
-  if (sessDisplay && fund.displayId) {
-    return sessDisplay === fund.displayId.toLowerCase();
-  }
-  return false;
+  return isGrexieTreasurySession(session);
 }
 
 /**
