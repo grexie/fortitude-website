@@ -728,6 +728,7 @@ fn render_blog_markdown(input: &str) -> (String, String) {
     let mut heading_label = String::new();
     let mut code_block: Option<(String, String)> = None;
     let mut img_state: Option<(String, String, String)> = None; // (src, title, alt)
+    let mut custom_link_stack: Vec<bool> = Vec::new();
 
     for event in Parser::new_ext(input, options) {
         if let Some((src, title, mut alt)) = img_state.take() {
@@ -887,12 +888,39 @@ fn render_blog_markdown(input: &str) -> (String, String) {
                 dest_url,
                 title,
                 id,
-            }) => Event::Start(Tag::Link {
-                link_type,
-                dest_url: resolve_blog_link_url(&dest_url).into(),
-                title,
-                id,
-            }),
+            }) => {
+                let resolved = resolve_blog_link_url(&dest_url);
+                if resolved.starts_with('#') {
+                    custom_link_stack.push(false);
+                    Event::Start(Tag::Link {
+                        link_type,
+                        dest_url: resolved.into(),
+                        title,
+                        id,
+                    })
+                } else {
+                    custom_link_stack.push(true);
+                    let title_attr = if title.is_empty() {
+                        String::new()
+                    } else {
+                        format!(r#" title="{}""#, escape(&title))
+                    };
+                    Event::InlineHtml(
+                        format!(
+                            r#"<a href="{}" target="_blank" rel="noopener noreferrer"{title_attr}>"#,
+                            escape(&resolved)
+                        )
+                        .into(),
+                    )
+                }
+            }
+            Event::End(TagEnd::Link) => {
+                if custom_link_stack.pop().unwrap_or(false) {
+                    Event::InlineHtml("</a>".into())
+                } else {
+                    Event::End(TagEnd::Link)
+                }
+            }
             Event::Start(Tag::Table(_)) => {
                 events.push(Event::Html(
                     r#"<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0">"#
