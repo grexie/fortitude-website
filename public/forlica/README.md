@@ -1,6 +1,6 @@
 # Forlica Reference
 
-Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **deterministic integer-only** smart contract language. Its standalone compiler `forc` compiles `.for` source directly into validated WASI Preview 2 `.wasm` components and `.solid` envelopes — with zero floating-point opcodes, native post-quantum cryptography, privacy-preserving `tag32` caller identities, and first-class `FIP-114` zero-knowledge circuits and `FIP-115` shielded custody.
+Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **deterministic integer-only** smart contract language. Its standalone compiler `forc` compiles **both `.for` and Solidity `.sol` source files** (including **inline Yul `assembly { ... }` blocks** and bidirectional `.for` ↔ `.sol` imports) directly into validated WASI Preview 2 `.wasm` components and `.solid` envelopes — with zero floating-point opcodes, native post-quantum cryptography, privacy-preserving `tag32` caller identities, and first-class `FIP-114` zero-knowledge circuits and `FIP-115` shielded custody.
 
 ## Guide Index
 
@@ -12,6 +12,8 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 | [Inheritance & Cross-Contract Calls](contracts-and-composability.md) | Multi-file `import`, `abstract contract`, C3 inheritance (`virtual`/`override`/`super`), `library` + `using`, typed interface casting (`FIP-114` Level 3 `call-contract`/`static-call`), `try`/`catch`, `delegatecall` (`FIP-1967`), `cloneContract` (`FORTCLN1`), and `sload`/`sstore` |
 | [ABI, Context & PQ Crypto](abi-and-crypto.md) | Canonical `FIP-4` 4-byte `SHA3-256` selectors, `abi.encode*`/`abi.decode`, `bytes.concat`/`string.concat`, `msg.sender` (`tag32`), `msg.sig`, `block.*`, `gasleft()`, `sha3`, `crypto.blake3`, `crypto.poseidon2`, `crypto.verifyMlDsa65/87`, and `crypto.verifySlhDsa` |
 | [Shielded ZK & Custody](shielded-zk-and-custody.md) | `FIP-114` Level 2 `shielded mapping`, `merkle20`, `shielded external` + `circuit { ... }`, `zk.verify`, and `FIP-115` Mode A & Mode B host-enforced shielded custody |
+| [Solidity (`.sol`) & Inline Assembly](solidity-and-assembly.md) | Compiling `.sol` files directly with `forc`, bidirectional `.for` ↔ `.sol` imports, inline Yul `assembly { ... }` lowered to Solid IR (WAT), `keccak256`, `tload`/`tstore`, and EVM vs. Fortitude IR analogies & differences |
+| [Security & Agent Auditing](security-and-auditing.md) | Fortitude-specific auditing checklist, `tag32(0)` Mode A guards, millisecond timestamps, ZK circuit binding, `FIP-115` custody liveness, `FIP-1967` SHA3 slots, and zero-custody deployment |
 
 ## Key Design Invariants
 
@@ -58,3 +60,4 @@ forc abi Counter.for
 - [FIP-114.md](/specs/FIP-114.md) — Recursive STARKs, Level 2 `circuit` blocks, and Level 3 cross-contract composability
 - [FIP-115.md](/specs/FIP-115.md) — Host-enforced shielded contract custody (Mode A & Mode B)
 - [RPC Reference](/rpc/) — Deploying, calling, and inspecting contracts via Fortitude RPC
+- [Overarching Fortitude Agent Skill](/skill/SKILL.md) — Ecosystem skill directory (Fortscan, Honeypot, Grants MCP), testnet faucet assistance, and Forlica agent auditing guidelines

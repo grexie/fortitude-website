@@ -198,7 +198,14 @@ impl Document<'_> {
 }
 
 pub fn render(source: &str, path: &str, files: &[String], version: &str) -> String {
-    let (title, body) = source.split_once('\n').expect("document title");
+    let stripped = if let Some(rest) = source.strip_prefix("---\n") {
+        rest.split_once("\n---\n")
+            .map(|(_, after)| after.trim_start())
+            .unwrap_or(source)
+    } else {
+        source
+    };
+    let (title, body) = stripped.split_once('\n').expect("document title");
     let title = title
         .trim_end()
         .strip_prefix("# ")
@@ -209,6 +216,8 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         ("/forlica/", "forlica")
     } else if path.starts_with("rpc/") {
         ("/rpc/", "rpc")
+    } else if path.starts_with("skill/") {
+        ("/skill/", "skill")
     } else if path.starts_with("specs/") {
         ("/specs/", "specs")
     } else {
@@ -265,18 +274,21 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
         ("forlica", _) => "Forlica Reference",
         ("rpc", "README") => "RPC Reference",
         ("rpc", _) => "RPC Reference",
+        ("skill", _) => "Agent Skill",
         (_, "README") => "Standards",
         (_, n) => n,
     };
     let (nav_specs, nav_forlica, nav_rpc, back_href, back_label) = match section_key {
         "forlica" => ("", " is-active", "", "/forlica/", "← Forlica Reference"),
         "rpc" => ("", "", " is-active", "/rpc/", "← RPC Reference"),
+        "skill" => ("", "", "", "/", "← Fortitude Home"),
         _ => (" is-active", "", "", "/specs/", "← All standards"),
     };
     let section_nav = build_section_nav(section_key, path);
     let fallback_desc = match section_key {
         "forlica" => format!("Fortitude (FORT) v{version} Forlica smart contract language reference and developer guide."),
         "rpc" => format!("Fortitude (FORT) v{version} JSON-RPC 2.0, REST, and WebSocket API reference."),
+        "skill" => format!("Overarching Fortitude (FORT) v{version} ecosystem agent skill, MCP directory, testnet faucet guide, and Forlica auditing best practices."),
         _ => format!("Fortitude (FORT) v{version} protocol specification and technical documentation."),
     };
     let description = extract_description(body, &fallback_desc);
@@ -324,6 +336,8 @@ fn build_section_nav(section_key: &str, current_path: &str) -> String {
             ("forlica/contracts-and-composability.md", "Inheritance & Calls"),
             ("forlica/abi-and-crypto.md", "ABI, Context & PQ Crypto"),
             ("forlica/shielded-zk-and-custody.md", "Shielded ZK & Custody"),
+            ("forlica/solidity-and-assembly.md", "Solidity (.sol) & Assembly"),
+            ("forlica/security-and-auditing.md", "Security & Auditing"),
         ],
         "rpc" => &[
             ("rpc/README.md", "Index & Overview"),

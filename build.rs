@@ -57,6 +57,7 @@ fn main() {
     fs::create_dir_all(gz_root.join("specs")).unwrap();
     fs::create_dir_all(gz_root.join("forlica")).unwrap();
     fs::create_dir_all(gz_root.join("rpc")).unwrap();
+    fs::create_dir_all(gz_root.join("skill")).unwrap();
     fs::create_dir_all(gz_root.join("tokens")).unwrap();
     fs::create_dir_all(&raw_root).unwrap();
     fs::create_dir_all(raw_root.join("engineering/benchmarks")).unwrap();
@@ -66,6 +67,7 @@ fn main() {
     println!("cargo:rerun-if-changed=public/specs");
     println!("cargo:rerun-if-changed=public/forlica");
     println!("cargo:rerun-if-changed=public/rpc");
+    println!("cargo:rerun-if-changed=public/skill");
     println!("cargo:rerun-if-changed=release.json");
     let release = fs::read_to_string("release.json").unwrap();
     let version = release
@@ -101,7 +103,7 @@ fn main() {
     println!("cargo:rustc-env=FORT_STYLE=/{style}");
     println!("cargo:rerun-if-changed=render");
     let mut files = vec!["FORTITUDE.md".to_owned(), "FIR1.md".to_owned()];
-    for section in ["specs", "forlica", "rpc"] {
+    for section in ["specs", "forlica", "rpc", "skill"] {
         for entry in fs::read_dir(format!("public/{section}")).unwrap() {
             let name = entry.unwrap().file_name().into_string().unwrap();
             if let Some(slug) = name.strip_suffix(".md") {

@@ -1,0 +1,248 @@
+---
+name: fortitude
+description: Overarching Fortitude (FORT) ecosystem skill for AI agents — links all Fortitude skills and MCP servers (Fortscan, Honeypot Wallet, Fortitude Grants DAO, FIP/FRC standards, Forlica reference, RPC docs, Treasury Vesting), details assisting users with Maranaia Testnet faucet claims, and provides comprehensive Forlica smart contract auditing and security best practices.
+---
+
+# Fortitude Ecosystem — Overarching Agent Skill
+
+Welcome to the **Fortitude (`FORT`)** post-quantum, privacy-by-default Layer 1 blockchain ecosystem (`v0.8.3`, Protocol V14 Chained HotStuff BFT, deterministic integer-only Solid WASI Preview 2 VM).
+
+This overarching skill is the single entry point for AI agents helping users **build, audit, deploy, verify, fund on testnet, govern, and transact** across Fortitude. Always load the specific sub-skill below for the service you are interacting with, and **strictly obey the Zero-Custody rule**: agents never ask for, store, handle, or sign with user private keys, spend keys, viewing keys, `fortk1:` tokens, or BIP-39 recovery phrases.
+
+---
+
+## 1. Ecosystem Skills & MCP Directory
+
+| Domain | Purpose | Agent Skill (`SKILL.md`) | MCP Server Endpoint | Auth Model |
+|---|---|---|---|---|
+| **Fortitude Protocol (Hub)** | Overarching guide, faucet help, Forlica auditing, standards index | `https://fortitude.grexie.com/skill/SKILL.md` | *(Read docs/specs & RPC directly)* | Public |
+| **Fortscan Explorer** | Blocks, txs, verified contracts, `forc`/`fort` verify, temp CLI API keys (max 2, ≤30m), staged Honeypot deploy intents | `https://fortscan.grexie.com/skill/SKILL.md` | `https://fortscan.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
+| **Honeypot Wallet** | Zero-custody lookup of configured accounts (`fort1...`, `forts2:...`, `0x...`) & Passkey-gated deep links for sends, calls, deploys | `https://honeypot.grexie.com/skill/SKILL.md` | `https://honeypot.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
+| **Fortitude Grants DAO** | Scan/filter on-chain 30M FORT grant proposals across 4 pools, inspect reputation, draft prefilled grant applications & vote links | `https://grants.fortitude.grexie.com/skill/SKILL.md` | `https://grants.fortitude.grexie.com/mcp` | Public read / Honeypot Passkey deep-link writes |
+| **FIP & FRC Standards** | Complete catalog of EIP/ERC equivalents (`FIP-4`, `FIP-100..115`, `FIP-1967`, `FIP-4337`, `FRC-20/34/134/135/165/721/734/1155/3455/2634/4626/4634`) | `https://fortitude.grexie.com/specs/README.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
+| **Forlica, Solidity & Auditing** | `.for` & `.sol` compiler (`forc`), inline Yul assembly → Solid IR, EVM↔Fortitude differences, ZK circuits, `FIP-115` custody, security & auditing guide | `https://fortitude.grexie.com/forlica/README.md` · `https://fortitude.grexie.com/forlica/solidity-and-assembly.md` · `https://fortitude.grexie.com/forlica/security-and-auditing.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
+| **JSON-RPC / REST / WS** | Node API reference, historical state queries, BFT finality certificates, archive & prover ops | `https://fortitude.grexie.com/rpc/README.md` | `https://rpc.testnet-maranaia.fortitude.grexie.com/rpc` | Public (40 RPS) / API key |
+| **Treasury Vesting Portal** | Public `FIP-101` 10-year genesis vesting curves & shielded treasury release monitor | `https://vesting.fortitude.grexie.com` | *(Read-only UI + Honeypot bridge)* | Honeypot Passkey |
+
+### Quick MCP Client Configuration
+
+```json
+{
+  "mcpServers": {
+    "fortscan": {
+      "url": "https://fortscan.grexie.com/mcp"
+    },
+    "honeypot": {
+      "url": "https://honeypot.grexie.com/mcp"
+    },
+    "fortitude-grants": {
+      "url": "https://grants.fortitude.grexie.com/mcp"
+    }
+  }
+}
+```
+
+- **Fortscan** and **Honeypot** advertise RFC 9728 / RFC 8414 / RFC 7591 OAuth 2.1 metadata on `401 WWW-Authenticate` and open a browser **Passkey consent ceremony** (zero passwords, zero private keys exposed to the agent).
+- **Fortitude Grants DAO** accepts direct JSON-RPC 2.0 `POST https://grants.fortitude.grexie.com/mcp` calls immediately and defers every on-chain mutation (`submitProposal`, `castVote`) to a prefilled portal/Honeypot Passkey signing link.
+
+---
+
+## 2. Canonical Networks & Live Endpoints
+
+| Network | Chain ID | Status | Public RPC Endpoint | Explorer |
+|---|---|---|---|---|
+| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.8.3`, Protocol V14 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com` |
+| **Fortitude Mainnet** | `4134` | Coming Soon (post-`v0.9.0` external audits) | `https://rpc.mainnet.fortitude.grexie.com` | `https://fortscan.grexie.com` |
+
+- **Maranaia Genesis Hash (`Chain 4314`):** `79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd`
+- **Live Testnet `tFRC20` Faucet Contract (`FRC-20`):** `fort1dqcqq93c6x6ur2eyl4g7kmj5vzmh9exnwtx8wevajg2v9mjy576q4zrwv9`
+- **Live Testnet `FortitudeGrantsDAO` Contract:** `fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h`
+- **Pinned Fixtures & Prover Hashes:** `https://fortitude.grexie.com/specs/FIXTURES.json`
+
+---
+
+## 3. Assisting Users with Maranaia Testnet Faucet Tokens
+
+When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to test shielded transfers, deploy/invoke Forlica contracts, or interact with dApps, guide them through the **GitHub Gist verified faucet**.
+
+### Faucet Quotas & Rules
+- **Web Faucet UI:** `https://fortitude.grexie.com/engineering/faucet/` (also accessible via the `Faucet +0.5 FORT` and `Faucet +tFRC20` buttons inside `https://honeypot.grexie.com/`).
+- **RPC Endpoints:**
+  - Status & policy check: `GET https://rpc.testnet-maranaia.fortitude.grexie.com/faucet/info`
+  - Challenge & claim: `POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet`
+- **Daily Allowance (per verified GitHub account, independent 24-hour timers across all wallets):**
+  - **Shielded Native `FORT` (`FORT_SHIELDED`):** `0.5 FORT` (`500000000000000000` atomic units) — requires the user's **`forts2:...`** (or `forts1:...`) shielded payment address.
+  - **Testnet `FRC-20` (`FRC20`, `tFRC20`):** `10 tFRC20` (`10000000000000000000` atomic units) — requires the user's 64-character hex contract-scoped `tag32` for `tFRC20` (`fort1dqcqq93c6x6ur2eyl4g7kmj5vzmh9exnwtx8wevajg2v9mjy576q4zrwv9`).
+- **Value & Ethics Disclaimer:** Test `FORT` and `tFRC20` are free and have **no cash value**. Agents MUST NOT attempt to farm or bypass the 24-hour GitHub rate limit across multiple/automated accounts.
+
+### Step-by-Step Agent-Assisted Faucet Workflow
+
+1. **Obtain the user's public receiving address (never private keys):**
+   - If the **Honeypot MCP** is connected, call `honeypot_get_active_account` (or `honeypot_list_accounts`) to read the user's active **`forts2:...`** shielded payment address.
+   - Otherwise, ask the user to open `https://honeypot.grexie.com/`, switch to **Fortitude Maranaia (`Chain 4314`)**, and copy their `forts2:...` address.
+   - *(Optional)* Verify the faucet is live first:
+     ```bash
+     curl -fsS https://rpc.testnet-maranaia.fortitude.grexie.com/faucet/info
+     ```
+     Expect `"enabled": true`, `"verification": "github-gist-v1"`, `"chain_id": 4314`.
+
+2. **Request a one-time verification code (valid for 10 minutes / `600s`):**
+   - For **0.5 shielded FORT**:
+     ```bash
+     curl -fsS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet \
+       -H 'Content-Type: application/json' \
+       -d '{
+         "asset": "FORT_SHIELDED",
+         "address": "forts2:...",
+         "issue_code": true
+       }'
+     ```
+   - For **10 tFRC20**:
+     ```bash
+     curl -fsS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet \
+       -H 'Content-Type: application/json' \
+       -d '{
+         "asset": "FRC20",
+         "owner_tag_hex": "<64-hex-char-tag32>",
+         "issue_code": true
+       }'
+     ```
+   - Save the returned `code` (`fortitude-4314-<32-hex>`), `claim_token` (`112-hex`), and note the `600`-second expiry.
+
+3. **Publish ONLY the one-time code in a public GitHub Gist (with explicit user consent):**
+   - **Privacy notice to give the user first:** Inform the user that the faucet server verifies the public Gist URL and can associate their GitHub username with this testnet faucet request, and that they may delete the Gist immediately after claiming.
+   - **Option A (User creates manually):** Direct the user to `https://gist.github.com/`, create a **public** Gist with one file named `fortitude.txt` (or blank) containing **only** the exact `fortitude-4314-...` code, and paste back the full Gist URL (`https://gist.github.com/<username>/<gist_id>`).
+   - **Option B (Agent assists via `gh` CLI after explicit user confirmation):**
+     ```bash
+     printf '%s\n' "$FAUCET_CODE" | gh gist create --public -f fortitude.txt -d "Fortitude Maranaia testnet faucet verification"
+     ```
+   - **CRITICAL SAFETY RULE:** NEVER put a `fortk1:` token, private key, viewing key, spend key, or seed phrase into a GitHub Gist — ONLY the `fortitude-4314-...` verification code.
+
+4. **Complete the faucet claim within 10 minutes:**
+   ```bash
+   curl -fsS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet \
+     -H 'Content-Type: application/json' \
+     -d '{
+       "asset": "FORT_SHIELDED",
+       "address": "forts2:...",
+       "claim_token": "<112-hex-claim-token>",
+       "gist_url": "https://gist.github.com/<username>/<gist_id>"
+     }'
+   ```
+   - On success, the RPC returns `{"ok": true, "asset": "FORT_SHIELDED", "amount": "500000000000000000", "tx_hash": "0x..."}`.
+   - On `HTTP 429`, respect `Retry-After` and do NOT retry in a tight loop.
+
+5. **Confirm on Fortscan & clean up the temporary Gist:**
+   - Immediately give the user the clickable Fortscan transaction link:
+     `https://fortscan.grexie.com/tx/<tx_hash>`
+   - Remind the user (or offer to run `gh gist delete <gist_id> --yes` with their confirmation) that the temporary Gist can be deleted right away, and their new shielded note will appear automatically in Honeypot Wallet once finalized (~1–3s).
+
+---
+
+## 4. End-to-End Agent Workflow (Build → Audit → Deploy → Verify → Govern)
+
+1. **Design against canonical standards:** Check `https://fortitude.grexie.com/specs/README.md` before writing a custom contract. Prefer shielded standards (`FRC-34`, `FRC-734`, `FRC-3455`, `FRC-2634`, `FRC-4634`) when privacy matters, and `FRC-20`/`FRC-165`/`FRC-4626` when public state is intended.
+2. **Compile deterministically with `forc` (supports BOTH `.for` and `.sol` + inline Yul `assembly { ... }` + bidirectional `.for` ↔ `.sol` imports):**
+   ```bash
+   forc build MyContract.for \
+     --storage slots \
+     --solid out/my-contract.solid \
+     --abi out/my-contract.abi.json \
+     --layout out/my-contract.layout.json
+
+   # Or compile a Solidity .sol contract (including inline assembly & .for imports) directly:
+   forc build Token.sol --storage slots -I ./lib --solid out/token.solid --abi out/token.abi.json
+   ```
+   For `FIP-114` Level 2 `shielded external` contracts, also emit `--circuits out/my-contract.circuits.json`. See `https://fortitude.grexie.com/forlica/solidity-and-assembly.md` for EVM ↔ Fortitude IR analogies and differences.
+3. **Run a full Forlica Security Audit (Section 5 below)** before staging deployment.
+4. **Stage deployment via Fortscan MCP → User signs in Honeypot:**
+   - Call `fortscan_create_deploy_intent` (see `https://fortscan.grexie.com/skill/SKILL.md`) with compiled bytecode + constructor args (wrapped in `FORTDEP1` creator-init if the contract has a `constructor`).
+   - Present the returned `https://honeypot.grexie.com/deploy?intent=dep_...` link to the user so they review fees, bytecode hash, and authorize with their Passkey.
+5. **Verify source code on Fortscan & link the user:**
+   - Mint a short-lived CLI key via `fortscan_create_temp_api_key` (max 2 active, ≤30 min, shared per-account limits, max 5 verifications/min) and run `forc verify` / `fort deploy --verify` or call `fortscan_verify_contract`.
+   - Always revoke the temporary key once done (`fortscan_revoke_temp_api_key`).
+   - **Always give the user direct clickable links** to both:
+     - Transaction: `https://fortscan.grexie.com/tx/<tx_hash>`
+     - Verified Contract: `https://fortscan.grexie.com/contract/<contract_address>#code`
+6. **Optional — Apply for Grants or Pool 4 Gas Sponsorship (`FIP-103`):**
+   - Load `https://grants.fortitude.grexie.com/skill/SKILL.md` and use `grants_create_proposal_link` to draft a prefilled Pool 1–4 application for the user to review and sign in Honeypot.
+
+---
+
+## 5. Forlica (`.for`) Agent Auditing & Security Best Practices
+
+When asked to **review, audit, or harden** a Forlica smart contract (`.for`), DO NOT apply generic EVM assumptions blindly. Fortitude's post-quantum shielded WASI Preview 2 VM introduces distinct security invariants that MUST be checked systematically. See the companion reference at `https://fortitude.grexie.com/forlica/security-and-auditing.md` for full vulnerable-vs-safe code examples.
+
+### Pass 1 — Initialization, Deployment Envelopes & Access Control (`FIP-4` / `FIP-1967`)
+- **Creator-only `0x00000000` `init` (`FORTDEP1` / `FORTCLN1`):**
+  - Contracts with a `constructor(...)` MUST be deployed via a **`FORTDEP1`** creator-init envelope (or cloned via `FORTCLN1` / `cloneContract` + `initCloned`). A raw deploy without `FORTDEP1` leaves `pending_creator_init: null` and permanently blocks `0x00000000`.
+  - Verify constructors reject zero identities (`require(admin != tag32(0), "zero admin")`, `require(impl != tag32(0), "zero impl")`).
+  - Reject any unguarded public `initialize(...)` function callable by a third party after deploy. For upgradeable implementations behind `FIP-1967` proxies, ensure bare implementations cannot be initialized or hijacked.
+- **Zero-Tag Caller Guard (`FIP-103` Mode A):**
+  - Under `FIP-103` Mode A (zero-note sponsored onboarding), consensus forces `msg.sender == tag32(0)` (`0x00...00`).
+  - **CRITICAL:** Every function relying on `msg.sender` for ownership, balances, governance, or user state MUST reject `msg.sender == tag32(0)` (e.g., `require(msg.sender != tag32(0), "anonymous caller")`) UNLESS zero-note anonymous onboarding with an explicit cryptographic proof (`crypto.verifyMlDsa65(...)` or `circuit { ... }`) is intentionally designed (as in `FRC-135`).
+
+### Pass 2 — Privacy Model & Caller-Tag Semantics (`msg.sender` / `tag32`)
+- **Contract-scoped pseudonyms, NOT global addresses:** `msg.sender` (`msg.callerTag`) is `Poseidon2-16(spend_key, contract_address)` (or a fresh ephemeral tag). A user's `msg.sender` in Contract `A` is **never** equal to their `msg.sender` in Contract `B`, nor equal to their `fort1...` display address!
+  - Flag any contract that forwards `msg.sender` across contracts expecting identity continuity, or assumes `msg.sender` is a global user address.
+  - During `A -> B` (`call-contract`), Contract `B` sees `msg.sender == A` (Contract `A`'s 32-byte address), NOT the originating user.
+- **Ephemeral vs Scoped Callers:** Any protocol holding per-user balances, allowances, positions, or staking records in `mapping(tag32 => ...)` MUST document that callers must use **scoped** caller tags (ephemeral tags generate an unlinkable one-time `tag32` whose funds would become unrecoverable).
+- **Zero-Address-Exposure (`FIP-114` Level 2) Hygiene:** For private contracts (`FRC-34`, `FRC-734`, `FRC-3455`, `FRC-2634`, `FRC-4634`), confirm the contract **never** reads `msg.sender` (so `forc` omits the `caller-tag` Wasm import completely) and emits no plaintext amounts, recipients, or wallet identifiers in events (`emit`).
+
+### Pass 3 — `FIP-114` Level 2 ZK-STARK Circuits (`shielded mapping` & `circuit { ... }`)
+Audit every `shielded external` function line-by-line across the **circuit / on-chain boundary**:
+1. **Root freshness & nullifier check-before-insert:** On-chain code MUST execute:
+   - `require(notes.isValidRoot(anchorRoot), "unknown root");`
+   - `require(!notes.isNullified(nullifier), "double spend");`
+   - `notes.nullify(nullifier);` BEFORE `notes.insert(...)` and any custody payout.
+2. **Value conservation & overflow inside `circuit`:** Verify addition/subtraction inside `circuit { ... }` cannot wrap (e.g., range-constrain `uint128` output values so `outValueA + outValueB` cannot overflow modulo field/integer width and mint value out of thin air).
+3. **Deterministic, domain-separated nullifiers:** Confirm the nullifier is uniquely determined by the note's secret + commitment/position + domain tag. If a prover can choose arbitrary randomness inside the nullifier formula, they can spend the same note infinitely!
+4. **Public input binding (no malleable relayer parameters):** Every public parameter used by on-chain state transitions (output commitments, disclosed value, recipient hash, fee, deadline bound, action type) MUST be constrained inside `circuit { ... }`. Unconstrained public inputs let relayers or front-runners rewrite payouts without invalidating the proof!
+5. **Pinned circuit artifacts:** Verify `forc --circuits` generates a matching `FTL2DS01` descriptor and never weakens constraint checks in helper branches.
+
+### Pass 4 — `FIP-115` Shielded Custody (Mode A & Mode B)
+- **Mode A (`custody.accept()` / `reserve` / `release` / `reclaim` / `pushPayout` / `burn`):**
+  - Always invoke `uint128 received = custody.accept();` and check `received` rather than trusting `msg.disclosedValue` alone.
+  - Audit every `custody.reserve(...)` bucket for liveness: confirm expiry heights and `reclaim(...)` paths guarantee funds can NEVER become permanently locked if a counterparty disappears.
+  - Validate recipient shielded addresses (`spend_pk`, `viewing_ek`, 4-byte checksum) before storing payout destinations for `custody.pushPayout(...)`.
+  - Confirm `custody.balances()` (`totalCustody`, `reservedTotal`, `freeBalance`) invariants match internal accounting (preventing reserved funds from being double-allocated or drained by unrelated withdrawals).
+- **Mode B (`custody.acceptNote()` / `forwardNote()`):**
+  - On `v0.8.3` (`PUB_N = 92`), top-level hidden-amount Mode B deposits commit an explicit `has_mode_b_deposit` bit — verify entrypoints expecting Mode B deposits explicitly call `custody.acceptNote(...)` and reject unexpected/unhandled deposits cleanly so hidden value is never trapped or silently ignored.
+
+### Pass 5 — Integer Arithmetic, Time Units, ABI & Upgradeability
+- **Milliseconds, NOT Seconds (`block.timestamp`):**
+  - **#1 Porting Bug from Solidity:** On Fortitude, `block.timestamp` is **Unix milliseconds (`uint64`)**, NOT seconds! Audit every vesting cliff, timelock, deadline, interest rate, and cooldown constant (`1 day = 86_400_000`, `1 hour = 3_600_000`, `1 second = 1_000`).
+- **Integer-Only Arithmetic & Precision:**
+  - Floating-point ops are forbidden at compile & chain validation time.
+  - Audit every `unchecked { ... }` block: verify mathematically that wrap-around is impossible (prefer checked arithmetic everywhere except provably bounded loop increments).
+  - Check **multiply-before-divide** precision loss, division-by-zero guards, and **safe downcasts** (`uint256` → `uint128` / `uint64` / `uint16` must check upper bounds before casting!).
+  - For tokenized vaults (`FRC-4626` / `FRC-4634`), verify protection against **first-depositor share-inflation attacks** (virtual share/asset offsets) and conservative rounding direction (always round against the caller: down on shares minted / assets withdrawn, up on assets deposited / shares burned).
+- **Cross-Contract Reentrancy & `try`/`catch` (`FIP-114` L3):**
+  - Enforce **Checks-Effects-Interactions (CEI)** and a `nonReentrant` guard around all external `call-contract` and `custody.pushPayout` calls.
+  - Audit `try ... catch` blocks carefully: a callee revert rolls back ONLY the callee's state overlay, NOT the caller's prior writes. Ensure the `catch` branch restores invariants cleanly.
+  - Verify read-only interface methods are marked `view` or `pure` so `forc` emits host `static-call` (preventing unexpected reentrant state mutation).
+- **`FIP-1967` Proxy & Storage Upgrade Safety:**
+  - Compile with `--storage slots` (default in `v0.8.3+`).
+  - Confirm proxy contracts use Fortitude's canonical **NIST `SHA3-256`** slot constants (`FIP1967_IMPL_SLOT`, `FIP1967_ADMIN_SLOT`, `FIP1967_TIMELOCK_SLOT`, `FIP1967_FROZEN_SLOT`) — flag any Ethereum `Keccak-256` (`0x360894...`) constant as a **High/Critical bug**!
+  - Require `forc check-upgrade Old.for New.for` before any upgrade: only append new state variables at the end; never reorder, change types, or delete existing storage slots.
+  - Verify homogeneous storage mode (`slots` ↔ `slots`), `FIP1967_FROZEN_SLOT == bytes32(0)` check before upgrade, `FRC-165` check on `newImpl` for UUPS, and `delegatecall` never accepts untrusted user-controlled target addresses.
+- **`FIP-103` Gas Sponsorship & Resource DoS:**
+  - Reverted sponsored transactions **always debit the sponsor's budget** (`charge_on_revert` is unconditional). Sponsored contracts MUST enforce tight `target_scope`, conservative `max_fee_per_tx` / `max_spend_per_epoch`, and cheap early checks.
+  - Flag unbounded loops over dynamically growing `T[]` storage arrays, bytecode approaching the `65,536 B` (`64 KiB`) deployment cap, and loops that could exceed the `64` events / `4,096 B` receipt event cap.
+- **`FIP-4` ABI, Solidity `.sol` Porting & Inline Yul Assembly Auditing:**
+  - Verify all manual selectors use **NIST `SHA3-256`** (NOT Ethereum Keccak-256 — never hardcode EVM selectors like `0xa9059cbb` in ported `.sol` or Yul!) and `u16` LE length prefixes for `bytes`/`string` (`u32` LE ONLY for trailing `zkProof`).
+  - When auditing `.sol` contracts or `assembly { ... }` blocks ported from Ethereum:
+    - Flag any 20-byte address truncation (`uint160(x)` or `and(addr, 0xffffffffffffffffffffffffffffffffffffffff)`): Fortitude `address`/`tag32` identities are **32 bytes**!
+    - Flag hardcoded second-based time constants (`86400`, `3600`) compared against `block.timestamp` / `timestamp()` (Fortitude timestamps are **milliseconds**; use `1 days` / `86_400_000`!).
+    - Check `keccak256` (`0x01` pad, exact Ethereum Keccak-256) vs `sha3` (`0x06` pad, NIST SHA3-256) so digest domains never mismatch between off-chain signers and on-chain checks.
+    - Verify `assembly` memory writes stay within the 64 KiB bounds-checked EVM memory arena, check `ok` return value on Yul `call`/`staticcall`/`delegatecall` and Solidity low-level `.call`/`.staticcall`/`.delegatecall`, and confirm `tstore`/`tload` transient locks are cleared/scoped per transaction only.
+    - Verify custom `payable` functions explicitly call `custody.accept()` (only `receive() external payable` auto-accepts attached disclosed `FIP-115` value).
+  - Every `crypto.verifyMlDsa65` / `verifyMlDsa87` / `verifySlhDsa` signature check MUST bind **domain separator + `chain_id` + contract address + monotonic nonce + expiry** to prevent cross-chain, cross-contract, and same-contract replay attacks.
+
+### Structured Agent Audit Output Format
+When delivering an audit report to a user, always organize findings by severity (`Critical`, `High`, `Medium`, `Low`, `Informational`) and include for each finding:
+1. **Location:** Exact file, contract, function, and line numbers.
+2. **Root Cause & Fortitude Invariant Violated:** Explain the exact VM / `FIP` / `FRC` rule broken.
+3. **Exploit Scenario / Impact:** Concrete attack path or failure mode (including funds/privacy/liveness impact).
+4. **Minimal Safe Remediation:** Exact patched Forlica snippet + verification command (`forc build --storage slots`, `forc check-upgrade`, or unit test case).
+5. **Audit Scope Caveat:** Remind the user that AI-assisted auditing accelerates defect discovery and hardening, while production mainnet value-bearing contracts still require independent human cryptographic and smart contract security audits.

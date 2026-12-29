@@ -262,15 +262,22 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/reader.js" => Some(("application/javascript; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.js.gz")))),
             _ => {
+                let raw_only = path == "/.well-known/skill.md";
                 let path = match path {
                     "/specs" | "/specs/" => "/specs/README.md",
                     "/forlica" | "/forlica/" => "/forlica/README.md",
                     "/rpc" | "/rpc/" => "/rpc/README.md",
+                    "/skill" | "/skill/" | "/SKILL.md" | "/.well-known/skill.md" => {
+                        "/skill/SKILL.md"
+                    }
                     other => other,
                 };
                 let pair: Option<(&[u8], &[u8])> =
                     include!(concat!(env!("OUT_DIR"), "/spec_routes.rs"));
                 pair.map(|(markdown, html)| {
+                    if raw_only {
+                        return ("text/markdown; charset=utf-8", markdown);
+                    }
                     let req_headers = request.headers();
                     let headers = req_headers.get(&"accept".to_string());
                     let total_accept_len: usize = headers.iter().map(|v| v.len()).sum();
@@ -310,7 +317,14 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     _ if path.ends_with(".md")
                         || matches!(
                             path,
-                            "/specs" | "/specs/" | "/forlica" | "/forlica/" | "/rpc" | "/rpc/"
+                            "/specs"
+                                | "/specs/"
+                                | "/forlica"
+                                | "/forlica/"
+                                | "/rpc"
+                                | "/rpc/"
+                                | "/skill"
+                                | "/skill/"
                         ) => "private, no-store, no-transform",
                     "/" | "/index.html"
                     | "/engineering" | "/engineering/" | "/engineering/index.html"
