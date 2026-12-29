@@ -337,6 +337,7 @@ fn build_section_nav(section_key: &str, current_path: &str) -> String {
             ("forlica/abi-and-crypto.md", "ABI, Context & PQ Crypto"),
             ("forlica/shielded-zk-and-custody.md", "Shielded ZK & Custody"),
             ("forlica/solidity-and-assembly.md", "Solidity (.sol) & Assembly"),
+            ("forlica/foundry-fortitude.md", "Foundry (forge · cast · anvil)"),
             ("forlica/security-and-auditing.md", "Security & Auditing"),
         ],
         "rpc" => &[

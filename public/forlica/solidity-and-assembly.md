@@ -143,3 +143,7 @@ When porting `.sol` contracts or auditing mixed `.sol`/`.for` codebases, pay clo
 | **`selfdestruct`, `extcode*`, `prevrandao`, `basefee`** | EVM-specific opcodes | **Rejected with clear diagnostics** | Fortitude has no `selfdestruct` (use `FIP-1967` `freezeImplementation()`), uses `FRC-165` `supportsInterface` instead of `extcodesize`, and uses `FIP-100` fixed resource fees. |
 | **Gas Stipends vs Deterministic Fuel** | Mutable gas forwarding in `call(g, ...)` | Deterministic host fuel metering; `gas()` returns remaining VM fuel (`gasleft()`); `gas` arg in Yul `call`/`staticcall`/`delegatecall` is accepted and bounded by host fuel | Do not depend on 2300-gas reentrancy stipends — always use Checks-Effects-Interactions (CEI) + `nonReentrant` (or `tstore`/`tload` transient locks). |
 | **Deployment Bytecode Cap** | `24,576 B` (`EIP-170`) | **`65,536 B` (`64 KiB`)** WASI P2 component & `.solid` envelope | All runtime helpers (`keccak256`, Yul memory/calls, wide shifts/bitwise) are emitted strictly on demand to stay well below `64 KiB`. |
+
+## 4. Keep Your Foundry Workflow
+
+Ethereum developers migrating `.sol` projects can continue using `forge`, `cast`, and `anvil` with Fortitude via [`foundry-fortitude`](foundry-fortitude.md) (`forge build`, `forge test --network fortitude` with shielded cheatcodes & fuzzing, `forge create`, `forge verify-contract`, `cast`, and `anvil --network fortitude`).

@@ -13,6 +13,7 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 | [ABI, Context & PQ Crypto](abi-and-crypto.md) | Canonical `FIP-4` 4-byte `SHA3-256` selectors, `abi.encode*`/`abi.decode`, `bytes.concat`/`string.concat`, `msg.sender` (`tag32`), `msg.sig`, `block.*`, `gasleft()`, `sha3`, `crypto.blake3`, `crypto.poseidon2`, `crypto.verifyMlDsa65/87`, and `crypto.verifySlhDsa` |
 | [Shielded ZK & Custody](shielded-zk-and-custody.md) | `FIP-114` Level 2 `shielded mapping`, `merkle20`, `shielded external` + `circuit { ... }`, `zk.verify`, and `FIP-115` Mode A & Mode B host-enforced shielded custody |
 | [Solidity (`.sol`) & Inline Assembly](solidity-and-assembly.md) | Compiling `.sol` files directly with `forc`, bidirectional `.for` ↔ `.sol` imports, inline Yul `assembly { ... }` lowered to Solid IR (WAT), `keccak256`, `tload`/`tstore`, and EVM vs. Fortitude IR analogies & differences |
+| [Foundry for Fortitude (`foundry-fortitude`)](foundry-fortitude.md) | Using `forge`, `cast`, and `anvil` with Forlica (`forlica-foundry-adapter`, `wasm32-wasip2` artifacts, native testing & fuzzing, Fortitude cheatcodes like `vm.dealShielded`/`vm.prankCallerTag`, Fortscan verification, and `anvil --network fortitude`) |
 | [Security & Agent Auditing](security-and-auditing.md) | Fortitude-specific auditing checklist, `tag32(0)` Mode A guards, millisecond timestamps, ZK circuit binding, `FIP-115` custody liveness, `FIP-1967` SHA3 slots, and zero-custody deployment |
 
 ## Key Design Invariants

@@ -147,3 +147,4 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
 - Learn every supported type, array, mapping, struct, and slot-packing rule in [Types & Storage](types-and-storage.md).
 - Explore modifiers, events, and custom errors in [Functions, Events & Errors](functions-and-control-flow.md).
 - Build multi-contract protocols with [Inheritance & Cross-Contract Calls](contracts-and-composability.md).
+- Prefer a full Foundry workflow (`forge build`, `forge test` with shielded cheatcodes, `forge create`, `forge verify-contract`, `cast`, and `anvil --network fortitude`)? See [Foundry for Fortitude (`foundry-fortitude`)](foundry-fortitude.md).
