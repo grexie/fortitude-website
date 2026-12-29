@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.8.3 | Privacy, PQ Crypto &amp; Lab</title>
-  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.8.3 (Chain 4314, Protocol V13 BFT): KoalaBear + Poseidon2-16 FRI ZK-STARKs, ML-KEM-768 stealth notes and P2P mesh, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
+  <title>Fortitude (FORT) v0.8.7 | Privacy, PQ Crypto &amp; Lab</title>
+  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.8.7 (Chain 4314, Protocol V14 BFT): p3-security hardened KoalaBear + Poseidon2-16 FRI ZK-STARKs (83–98 bits proven LDR / 98–116 bits conjectured), ML-KEM-768 stealth notes and P2P mesh, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/privacy/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.8.3 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
-  <meta property="og:description" content="Explore Fortitude's depth-20 KoalaBear Poseidon2 shielded pool, ML-KEM-768 stealth notes &amp; P2P mesh, NIST post-quantum primitives, and interactive client-side Privacy &amp; Determinism Lab." />
+  <meta property="og:title" content="Fortitude (FORT) v0.8.7 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
+  <meta property="og:description" content="Explore Fortitude's depth-20 KoalaBear Poseidon2 shielded pool, hardened v0.8.7 FRI parameters, explicit privacy and PQ boundaries, and interactive client-side Privacy &amp; Determinism Lab." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/privacy/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.8.3 post-quantum privacy architecture and interactive lab" />
+  <meta property="og:image:alt" content="Fortitude v0.8.7 post-quantum privacy architecture and interactive lab" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.8.3 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
-  <meta name="twitter:description" content="Depth-20 KoalaBear Poseidon2 shielded pool, ML-KEM-768 stealth notes &amp; P2P mesh, NIST FIPS 202–205 primitives, and interactive client-side Privacy &amp; Determinism Lab." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.8.7 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
+  <meta name="twitter:description" content="Depth-20 KoalaBear Poseidon2 shielded pool, hardened v0.8.7 FRI parameters, explicit privacy &amp; PQ boundaries, NIST FIPS 202–205 primitives, and interactive client-side lab." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.8.3 post-quantum privacy architecture and interactive lab" />
+  <meta name="twitter:image:alt" content="Fortitude v0.8.7 post-quantum privacy architecture and interactive lab" />
   <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
 </head>
 <body>
@@ -75,21 +75,21 @@
       <div class="section-head reveal">
         <div class="eyebrow eyebrow-gold">Post-Quantum Privacy Architecture</div>
         <h2>What happens with native shielded FORT<br />stays between you and your counterparty.</h2>
-        <p>Traditional blockchains broadcast your native balance and counterparties forever. Fortitude's native shielded <code>FORT</code> pool conceals sender, recipient, and amount using quantum-safe hash and lattice primitives. <em>Public contract calls (such as <code>FRC-20</code>) still expose visible calldata and contract-scoped linkable <code>caller_tag</code>s, while <code>FIP-114</code> Level 2 contracts (<code>FRC-34/734/3455/2634/4634</code>) prove state transitions over shielded maps with zero <code>caller-tag</code> imports; RPC nodes still observe network metadata.</em></p>
+        <p>Traditional blockchains broadcast your native balance and counterparties forever. Fortitude's native shielded <code>FORT</code> pool conceals sender, recipient, and amount using quantum-safe hash and lattice primitives. <em>Explicit Privacy Boundaries: public contract calls (<code>FRC-20</code>, <code>FRC-721</code>, <code>FRC-1155</code>, <code>FRC-4626</code>) expose calldata, events, target contracts, and contract-scoped <code>caller_tag</code>s; <code>v0.8.7</code> Grants DAO ballots are public (commit-reveal targeted for <code>v1.0.0</code>); <code>FIP-115</code> Mode B custody hides amounts while input commitment links remain visible; wallets sync via bulk <code>GET /notes</code> locally (zero per-note <code>/note-path</code> or <code>/nullifier</code> RPC probes); and network IP/timing privacy requires Tor or VPN until Dandelion++ ships.</em></p>
       </div>
 
       <div class="bento">
         <div class="bento-card span-7 reveal">
           <div>
             <div class="bento-tag">Shielded Note Pool (Depth-20 Poseidon2 KoalaBear Tree)</div>
-            <h3>Private balances &amp; real FRI ZK-STARK spends.</h3>
-            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests) inside a versioned depth-20 Merkle tree (with epoch rollover retaining archived roots). Spending generates a <strong>Plonky3 KoalaBear FRI ZK-STARK</strong> (<code>~54 KB</code> / <code>53,213–53,982 B</code> blinded leaf proof, <code>122</code>-bit classical / <code>113</code>-bit Grover-adjusted conjectured, <code>70</code>-bit proven Johnson bound, portable RFC 8439 <code>ChaCha12Rng</code>, zero trusted setup; independent PQ soundness audit pending). Live Chain <code>4314</code> Protocol V13 blocks verify individual leaf proofs plus <code>FIP-114</code> Level 2 contract proofs (<code>FTL2PF01</code>); 4-level recursive BLAKE3 outer batch seals (<code>162,940 B</code> for <code>N = 1,024</code>, <code>130</code>-bit classical / <code>120</code>-bit Grover-adjusted + <code>8</code>-bit commit PoW / <code>75</code>-bit Johnson, verified in <code>1.87–2.81 ms</code> on AWS AVX-512 / Graviton4) are implemented/benchmarked in <code>fort-zk</code> and verified via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>), with block-level consensus activation targeted at Protocol <strong>V13</strong>.</p>
+            <h3>Private balances &amp; hardened v0.8.7 FRI ZK-STARK spends.</h3>
+            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests: <code>124</code>-bit classical / <code>82.6</code>-bit quantum BHT collision resistance) inside a versioned depth-20 Merkle tree with epoch rollover. In <strong><code>v0.8.7</code></strong>, every Plonky3 KoalaBear FRI STARK layer is CI-gated against <code>p3-security</code> at <strong><code>83–98</code> bits proven Johnson LDR / <code>98–116</code> bits conjectured</strong> (zero trusted setup, portable RFC 8439 <code>ChaCha12Rng</code>; independent external PQ audit scheduled for <code>v0.9.0</code>): wallet leaves (<code>FTKOAL01</code>, <code>log_blowup=8, q=20, query_pow=20, commit_pow=12, &lt;= 128 KiB</code>), standalone AIRs (<code>Fip114L2Air</code> <code>FTL2PF02</code> / <code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> binding, <code>CustodyTransformAir</code> <code>FTCSTY01</code>, <code>KoalaSdrSealAir</code> <code>FTSEAL03</code>: <code>log_blowup=8, q=20, query_pow=20, commit_pow=12, batch_pow=18, ood_pow=12, &lt;= 256 KiB</code>), and outer BLAKE3 batch seals (<code>FTSEAL01</code>, <code>log_blowup=5, q=28, query_pow=20, commit_pow=12, batch_pow=18, ood_pow=12, lookup_pow=12</code>). Live Chain <code>4314</code> Protocol V14 blocks verify individual leaf proofs plus <code>FIP-114</code> L2 proofs while 4-level recursive BLAKE3 outer seals are accepted via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>) and Proof Network <code>POST /prover/submit-batch</code>.</p>
           </div>
           <div class="pill-list">
-            <span class="pill">note_root</span>
-            <span class="pill">nullifier_root</span>
-            <span class="pill">spend_pk Bound</span>
-            <span class="pill">Local NoteMerklePath</span>
+            <span class="pill">83–98b Proven LDR</span>
+            <span class="pill">98–116b Conjectured</span>
+            <span class="pill">FTL2ST02 Context Bound</span>
+            <span class="pill">Bulk /notes Local Sync</span>
           </div>
         </div>
 
@@ -110,12 +110,12 @@
           <div>
             <div class="bento-tag">Anonymous &amp; Shielded Contract Execution</div>
             <h3>Invoke contracts without exposing your address.</h3>
-            <p><code>solid:chain-ctx</code> omits persistent caller addresses completely. Public contracts receive an on-demand 32-byte <code>caller-tag</code> (ephemeral one-time tag, or opt-in contract-scoped pseudonym linkable within that single contract), while <code>FIP-114</code> Level 2 contracts (<code>FRC-34/734/3455/2634/4634</code>) omit <code>caller-tag</code> altogether and verify zero-knowledge state proofs over private shielded maps.</p>
+            <p><code>solid:chain-ctx</code> omits persistent caller addresses completely. Direct top-level shielded calls are unlinkable across contracts (each public contract sees only a contract-scoped <code>caller-tag</code>), while <code>FIP-114</code> Level 2 contracts (<code>FRC-34/734/3455/2634/4634</code>) omit <code>caller-tag</code> altogether. <em>Cross-contract linkability boundary (<code>PRIVACY-004</code>):</em> routing through a shared smart account (<code>FIP-4337</code> <code>AAAccount</code>), DEX router, plaintext <code>FRC-2634</code> permit handoff, or <code>FORTDEP1</code> creator-init links caller activity across touched contracts unless shielded Level 2 claim handoffs are used.</p>
           </div>
           <div class="pill-list">
             <span class="pill">FIP-114 Level 2</span>
             <span class="pill">On-Demand caller-tag</span>
-            <span class="pill">Host-Sealed Payouts</span>
+            <span class="pill">custody.emitSealedOutput</span>
           </div>
         </div>
 
@@ -148,7 +148,7 @@
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
           <span class="win-title">Fortitude Inspector (Client-Side Simulation)</span>
-          <span class="chrome-tag">v0.8.3 Lab</span>
+          <span class="chrome-tag">v0.8.7 Lab</span>
         </div>
 
         <div class="wb-tabs" role="tablist">
@@ -260,20 +260,20 @@
             <tr>
               <td><strong>Validator &amp; Governance Auth</strong></td>
               <td><code>ML-DSA-65 / ML-DSA-87</code></td>
-              <td>NIST FIPS 204</td>
-              <td>Block header signing, finality checkpoints &amp; upgrade votes (legacy public tx auth disabled at V5+)</td>
+              <td>NIST FIPS 204 (Hedged)</td>
+              <td>Hedged (32 B fresh OS entropy) block header signing, finality checkpoints &amp; upgrade votes (legacy public tx auth disabled at V5+)</td>
             </tr>
             <tr>
               <td><strong>Long-Lived Treasury</strong></td>
               <td><code>SLH-DSA (SHAKE-128f)</code></td>
-              <td>NIST FIPS 205</td>
-              <td>Stateless hash-based signatures with zero lattice assumption</td>
+              <td>NIST FIPS 205 (Hedged)</td>
+              <td>Hedged stateless hash-based signatures with zero lattice assumption</td>
             </tr>
             <tr>
               <td><strong>Stealth Notes &amp; P2P</strong></td>
               <td><code>ML-KEM-768</code></td>
               <td>NIST FIPS 203</td>
-              <td>IND-CCA2 unlinkable note encryption &amp; replay-protected P2P frames</td>
+              <td>IND-CCA2 unlinkable note encryption &amp; replay-protected P2P frames (plus hybrid <code>X25519 + ML-KEM-768</code> WalletConnect option)</td>
             </tr>
             <tr>
               <td><strong>Merkle Tries &amp; Transcripts</strong></td>
@@ -285,13 +285,19 @@
               <td><strong>Shielded Note Tree &amp; L2 Circuits</strong></td>
               <td><code>Poseidon2-16 (KoalaBear)</code></td>
               <td>Algebraic / STARK</td>
-              <td><code>248</code>-bit note commitments, depth-20 <code>note_root</code>, unlinkable nullifiers, <code>caller_tag</code> &amp; active <code>FIP-114</code> L1/L2 circuits</td>
+              <td><code>248</code>-bit note commitments (<code>82.6</code>-bit quantum BHT collision), depth-20 <code>note_root</code>, unlinkable nullifiers, <code>caller_tag</code>, <code>FIP-114</code> L1/L2 (<code>FTL2ST02</code>) &amp; 11-layer DRG+Feistel PoRep (<code>FTSEAL03</code>)</td>
             </tr>
             <tr>
               <td><strong>Outer Seals &amp; Host Fast Hash</strong></td>
               <td><code>BLAKE3</code></td>
               <td>Non-NIST</td>
               <td>Recursive outer batch-seal commitments in <code>fort-zk</code> and fuel-metered host WIT primitive (not a FIPS 202 standard)</td>
+            </tr>
+            <tr>
+              <td><strong>Browser &amp; Packaging Edges (Classical)</strong></td>
+              <td><code>P-256, TLS, Ed25519, X25519</code></td>
+              <td>Classical Edge Boundary</td>
+              <td>External browser/tool boundaries retain classical primitives today: WebAuthn P-256 Passkeys (<code>FIP-4337</code>), HTTPS/TLS, Ed25519 <code>.solid</code> signing, and legacy WalletConnect fallback alongside hybrid <code>X25519+ML-KEM-768</code>.</td>
             </tr>
           </tbody>
         </table>
@@ -330,6 +336,6 @@
     </div>
   </footer>
 
-  <script src="/app.49d146d429a9.js"></script>
+  <script src="/app.5683fdc6c5bd.js"></script>
 </body>
 </html>

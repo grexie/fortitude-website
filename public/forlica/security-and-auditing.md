@@ -6,9 +6,13 @@ Forlica shares familiar Solidity syntax, but executes inside Fortitude's **post-
 
 This guide provides concrete **vulnerable vs. safe** patterns for both human engineers and AI auditing agents.
 
-## 1. Guard Against `tag32(0)` Under `FIP-103` Mode A Sponsorship
+## 1. Guard Against `tag32(0)` Under `FIP-103` Mode A & Understand Mode B0 (`version: 4`)
 
-Under `FIP-103` Mode A (zero-note sponsored onboarding), consensus enforces `msg.sender == tag32(0)` (`0x00...00`). If a contract stores user balances or checks `owner` without rejecting `tag32(0)`, a zero-value initialization bug or Mode A sponsored call can collide with the zero slot.
+Under `FIP-103` **Mode A** (zero-note anonymous sponsored onboarding), consensus enforces `msg.sender == tag32(0)` (`0x00...00`). If a contract stores user balances or checks `owner` without rejecting `tag32(0)`, a zero-value initialization bug or Mode A sponsored call can collide with the zero slot.
+
+Under `FIP-103` **Mode B0 (`version: 4`)**, a zero-note user proves ownership of a non-zero contract-scoped `caller_tag` (`msg.sender != tag32(0)`) via a dedicated STARK proof without spending a note — valid for authenticated sponsored calls and `FORTDEP1` creator `init` when `caller_tag` matches `expected_creator_tag`. Always audit whether an entrypoint expects:
+- **Authenticated caller (`msg.sender != tag32(0)`):** satisfies Mode B0, Mode B, and self-funded calls.
+- **Anonymous Mode A onboarding (`msg.sender == tag32(0)`):** MUST authenticate the caller explicitly via domain-separated, nonce-protected `crypto.verifyMlDsa65(...)` or an `FIP-114` Level 2 `circuit { ... }` proof.
 
 ```forlica
 // VULNERABLE: accepts anonymous zero-tag callers under FIP-103 Mode A
@@ -16,15 +20,13 @@ function registerProfile(string memory handle) external {
     handles[msg.sender] = handle;
 }
 
-// SAFE: require an authenticated shielded caller tag (Mode B or self-funded)
+// SAFE: require an authenticated shielded caller tag (Mode B0, Mode B, or self-funded)
 function registerProfile(string memory handle) external {
     require(msg.sender != tag32(0), "authenticated caller required");
     require(bytes(handle).length > 0 && bytes(handle).length <= 64, "invalid handle");
     handles[msg.sender] = handle;
 }
 ```
-
-If an entrypoint **intentionally** supports Mode A zero-note onboarding (like `FRC-135`), authenticate the caller explicitly inside the function with a domain-separated, nonce-protected `crypto.verifyMlDsa65(...)` signature or a `FIP-114` Level 2 `circuit { ... }` proof.
 
 ## 2. `block.timestamp` Is Milliseconds (`uint64`), Not Seconds
 
@@ -51,58 +53,63 @@ In Fortitude, `msg.sender` (`msg.callerTag`) is a **contract-scoped pseudonym** 
 
 ## 4. `FIP-114` Level 2 Circuit & Nullifier Safety
 
-Every `shielded external` function splits into a client-proved `circuit { ... }` and an on-chain state update. Audit four mandatory invariants:
+Every `shielded external` function splits into a client-proved `circuit { ... }` and an on-chain state update. In **`v0.8.7` (`FTL2ST02` / `FTL2PF02`, `<= 256 KiB`)**, the host automatically binds `(chain_id, this.address)` into every Level 2 STARK transcript and derives contract-name-independent `verifier_id`s. Audit four mandatory invariants:
 
 1. **Bind EVERY public argument inside `circuit { ... }`** so a relayer cannot mutate outputs or recipients after proving.
-2. **Prevent arithmetic overflow in conservation equations** (`outValueA + outValueB == inValue` must stay strictly within `uint128` range).
-3. **Make nullifiers deterministic and domain-separated** from the note secret and note commitment so a single note has exactly one valid nullifier.
+2. **Use exact `uint128` addition constraints (`==` / `!=` only):** `circuit { ... }` supports `==` and `!=` (NOT `<=`); `require(inVal == outValA + outValB)` lowers to exact range-checked `U128LinearEq` conservation with zero wrap-around.
+3. **Make commitments and nullifiers domain-separated and contract-bound:** The first argument of `crypto.poseidon2(dom, ...)` inside `circuit { ... }` MUST be a raw `u32` integer literal (`< 0x7f000001`, e.g., `0x01` / `0x02`) or a built-in `DOM_*` identifier (`DOM_FRC34_ENTRY`, `DOM_FRC34_NF`, etc.)—never a user-defined `bytes32 constant`. Pass distinct domain tags and `this.address` so a single note has exactly one valid nullifier and commitments cannot collide with nullifiers.
 4. **Verify root freshness and nullifier uniqueness before mutating state:**
 
 ```forlica
-// SAFE FIP-114 Level 2 spend pattern
-shielded external function spendNote(
-    bytes32 anchorRoot,
-    bytes32 nullifier,
-    bytes32 outCmA,
-    bytes32 outCmB,
-    private uint128 inVal,
-    private bytes32 inSecret,
-    private merkle20 inPath,
-    private uint128 outValA,
-    private bytes32 outSecretA,
-    private uint128 outValB,
-    private bytes32 outSecretB,
-    bytes memory zkProof
-) {
-    circuit {
-        // 1. Strict conservation (range-bounded uint128)
-        require(outValA <= inVal);
-        require(outValB == inVal - outValA);
-        // 2. Membership in anchorRoot
-        bytes32 inCm = crypto.poseidon2Compress(bytes32(inVal), inSecret);
-        require(merkleRoot(inCm, inPath) == anchorRoot);
-        // 3. Deterministic nullifier tied to inCm and inSecret
-        require(crypto.poseidon2Compress(inCm, inSecret) == nullifier);
-        // 4. Bind every public output commitment
-        require(crypto.poseidon2Compress(bytes32(outValA), outSecretA) == outCmA);
-        require(crypto.poseidon2Compress(bytes32(outValB), outSecretB) == outCmB);
-    }
+// SAFE FIP-114 Level 2 spend pattern (verified with forc >= 0.8.7 --circuits)
+contract SpendNoteExample {
+    shielded mapping(bytes32 => bool) notes;
 
-    // On-chain checks BEFORE effects
-    require(notes.isValidRoot(anchorRoot), "unknown root");
-    require(!notes.isNullified(nullifier), "double spend");
-    notes.nullify(nullifier);
-    notes.insert(outCmA);
-    notes.insert(outCmB);
+    shielded external function spendNote(
+        bytes32 anchorRoot,
+        bytes32 nullifier,
+        bytes32 outCmA,
+        bytes32 outCmB,
+        private uint128 inVal,
+        private bytes32 inSecret,
+        private merkle20 inPath,
+        private uint128 outValA,
+        private bytes32 outSecretA,
+        private uint128 outValB,
+        private bytes32 outSecretB,
+        bytes memory zkProof
+    ) {
+        circuit {
+            // 1. Exact range-bounded 128-bit conservation (U128LinearEq; circuit supports == / !=)
+            require(inVal == outValA + outValB);
+            // 2. Domain-separated (0x01), contract-bound membership in anchorRoot
+            bytes32 inCm = crypto.poseidon2(0x01, this.address, inVal, inSecret);
+            require(merkleRoot(inCm, inPath) == anchorRoot);
+            // 3. Deterministic, domain-separated (0x02) nullifier tied to inCm and inSecret
+            require(crypto.poseidon2(0x02, this.address, inCm, inSecret) == nullifier);
+            // 4. Bind every public output commitment
+            require(crypto.poseidon2(0x01, this.address, outValA, outSecretA) == outCmA);
+            require(crypto.poseidon2(0x01, this.address, outValB, outSecretB) == outCmB);
+        }
+
+        // On-chain checks BEFORE effects
+        require(notes.isValidRoot(anchorRoot), "unknown root");
+        require(!notes.isNullified(nullifier), "double spend");
+        notes.nullify(nullifier);
+        notes.insert(outCmA);
+        notes.insert(outCmB);
+    }
 }
 ```
 
 ## 5. `FIP-115` Shielded Custody (Mode A & Mode B)
 
-- **Always call `custody.accept()`** in `payable` Mode A functions and credit ONLY the returned `received` amount.
-- **Explicit Mode B (`v0.8.3` `PUB_N = 92`):** Top-level Mode B hidden-amount deposits set `has_mode_b_deposit` in the STARK proof. Entrypoints expecting hidden deposits MUST call `custody.acceptNote(...)` explicitly; otherwise consensus reverts the transaction to prevent trapped hidden notes.
-- **Reservation liveness:** Every `custody.reserve(...)` bucket must define a reachable `release(...)` and bounded-expiry `reclaim(...)` path so escrowed FORT can never be frozen forever.
-- **Recipient checksum validation:** Validate `forts2:` (`spendPk`, `viewingEk`, 4-byte checksum) upon registration before ever invoking `custody.pushPayout(...)`.
+Forlica exposes six `custody.*` builtins (`forc >= 0.8.7`): `custody.accept() -> uint128`, `custody.balances() -> (uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`, `custody.burn(uint128 amount)` *(returns `void`)*, **`custody.emitSealedOutput(uint128 amount, bytes memory sealedEnvelope) -> bytes32`**, `custody.acceptNote() -> bytes32` *(0 args)*, and `custody.forwardNote(bytes32 noteCm, tag32 target, bytes memory payload) -> bytes memory`. Exclusive reservation bucket operations (`reserve`, `release`, `reclaim`) exist on the raw Rust WIT `solid:chain-ctx/custody@0.1.0` interface (not as Forlica builtins).
+
+- **Always call `custody.accept()`** in `payable` Mode A functions, guard `msg.sender != tag32(0)`, and credit ONLY the returned `received` amount.
+- **Audit `custody.emitSealedOutput(amount, sealedEnvelope)` (`forc >= 0.8.7`):** Verify `sealedEnvelope.length == 1332`, debit per-user balances BEFORE calling `custody.emitSealedOutput` (CEI + `nonReentrant`), track both `usedEnvelopeHashes[sha3(sealedEnvelope)]` and `usedCommitments[noteCm]` against replay, and confirm `v0.8.7` canonical `stealth_pk_hash` validation is respected. Avoid deterministic `shielded.emitNote(...)` for sensitive payouts as it leaks amounts/recipients to observers knowing the recipient's `forts2:` key.
+- **Explicit Mode B (`PUB_N = 92`) & privacy boundary:** Top-level Mode B hidden-amount deposits set `has_mode_b_deposit` in the STARK proof (bound into `FIP-103` `v5` sponsor body digests) and use `CustodyTransformAir` (`FTCSTY01` `v2` `(chain_id, genesis_hash)` binding). Entrypoints expecting hidden deposits MUST call `custody.acceptNote()` (0 args, returning `bytes32`) explicitly or consensus reverts. Note that Mode B provides **amount confidentiality**, NOT graph unlinkability (`in_note_cms` and `burn_amount` are public).
+- **Rust WIT bucket liveness:** For raw Rust WIT contracts using `solid:chain-ctx/custody@0.1.0::{reserve, release, reclaim}`, every reserved bucket must define a reachable `release` and bounded-expiry `reclaim` path so escrowed FORT can never be locked forever.
 
 ## 6. Creator-Locked Constructors (`0x00000000` / `FORTDEP1`) & `FIP-1967` Upgrades
 
@@ -114,9 +121,10 @@ shielded external function spendNote(
   ```
   Only append new storage variables at the end. Keep `--storage slots` homogeneous between proxy and implementation, and verify `sload(FIP1967_FROZEN_SLOT) == bytes32(0)` before updating `FIP1967_IMPL_SLOT`.
 
-## 7. Reentrancy, `try`/`catch` & Checked Arithmetic
+## 7. Reentrancy, `tload`/`tstore`, `try`/`catch` & Checked Arithmetic
 
-- Apply **Checks-Effects-Interactions (CEI)** and a `nonReentrant` modifier on every function that performs cross-contract `call-contract` or `custody.pushPayout`.
+- Apply **Checks-Effects-Interactions (CEI)** and a persistent storage `nonReentrant` modifier on every function that performs cross-contract `call-contract` or `custody.emitSealedOutput(...)`.
+- **CRITICAL `tload`/`tstore` Reentrancy Warning (`DOCS-001`):** Host-backed, transaction-scoped, `TxOverlay`-checkpointed `tload`/`tstore` (`solid:chain-state/slots@0.1.0`, forbidden in `static-call`) requires **`forc >= 0.8.7` AND `--storage slots`**. On **`forc < 0.8.7`** (or `--storage legacy`), Yul `tload`/`tstore` was lowered to guest-linear-memory storage that reset on every `execute()` call — **failing completely open for reentrancy locks**! Flag any transient reentrancy guard compiled with `forc < 0.8.7` or `--storage legacy` as **Critical**; prefer persistent `nonReentrant` unless the build strictly enforces `forc >= 0.8.7` + `--storage slots`.
 - When using `try ITarget(target).fn() { ... } catch { ... }`, remember that a callee revert rolls back **only the callee's overlay**. Never mutate optimistic state before `try` without restoring it in `catch`.
 - Mark all read-only external interfaces `view` or `pure` so `forc` emits host `static-call`.
 - Audit every `unchecked { ... }` block and every narrowing integer cast (`uint256 -> uint128/uint64/uint16`). Always multiply before dividing and round in favor of the protocol/vault.
@@ -137,6 +145,7 @@ shielded external function spendNote(
 - **Check `keccak256` vs `sha3`:** In `forc`, `keccak256(...)` computes bit-exact Ethereum Keccak-256 (`0x01` pad, matching V7 mapping slots) while `sha3(...)` calls host NIST SHA3-256 (`0x06` pad). Confirm off-chain tooling and on-chain checks agree on the exact hash function.
 - **Check low-level call return values:** Always inspect `ok` returned by `(bool ok, bytes memory ret) = target.call(...)` and Yul `call`/`staticcall`/`delegatecall`; propagate reverts via `revert(0, returndatasize())` when appropriate.
 - **Verify `payable` custody acceptance:** `receive() external payable` auto-accepts attached `FIP-115` disclosed value, whereas regular `payable` functions MUST invoke `custody.accept()` explicitly.
+- **Check `tload`/`tstore` compiler & storage mode:** Verify `tload`/`tstore` transient reentrancy locks are ONLY used when compiled with **`forc >= 0.8.7` AND `--storage slots`** (host-backed `solid:chain-state/slots@0.1.0::{tload, tstore}`). Flag any `tstore`/`tload` lock under `forc < 0.8.7` or `--storage legacy` as **Critical** (guest-linear-memory table resets on every reentrant `execute()` call).
 - **Check `assembly` memory bounds & `FIP-1967` slots:** Virtual EVM memory is bounded to 64 KiB; always use `FIP1967_IMPL_SLOT` / `FIP1967_ADMIN_SLOT` (`SHA3-256`) rather than Ethereum's `0x360894...` Keccak constant.
 
 ## 10. Deterministic Verification & Zero-Custody Deployment
@@ -146,4 +155,4 @@ shielded external function spendNote(
    forc build Contract.for --storage slots --solid out.solid --abi out.abi.json --layout out.layout.json
    ```
 2. Never pass private keys or seed phrases to an AI agent. Stage compiled bytecode via Fortscan MCP (`fortscan_create_deploy_intent`) so the user authorizes deployment with their **Honeypot Passkey** at `https://honeypot.grexie.com/deploy?intent=...`.
-3. Verify source immediately on Fortscan (`forc verify` with a temporary ≤30-min API key from `fortscan_create_temp_api_key`, or `fortscan_verify_contract`) and link the user directly to `https://fortscan.grexie.com/tx/<tx_hash>` and `https://fortscan.grexie.com/contract/<address>#code`.
+3. Verify source immediately on Fortscan (`forc verify` with a temporary ≤30-min API key from `fortscan_create_temp_api_key`, or `fortscan_verify_contract`) and link the user directly to `https://fortscan.grexie.com/<testnet-maranaia|mainnet>/tx/<tx_hash>` and `https://fortscan.grexie.com/<testnet-maranaia|mainnet>/contract/<address>#code`.

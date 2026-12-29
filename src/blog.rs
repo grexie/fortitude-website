@@ -8,9 +8,10 @@
 //!   with path-traversal protection and sandboxed CSP for SVG.
 //! - Supports YAML frontmatter (`title`, `date`, optional `summary`, `author`, `tags`, `image`),
 //!   syntax-highlighted fenced code blocks, LaTeX -> native HTML5 MathML (`$...$`, `$$...$$`),
-//!   safe allowlisted raw `<math>` MathML elements, and left-sidebar TOC headed by the post title.
+//!   S3-backed images, optional `index.json` manifest fast-path (avoiding per-request S3 fan-out),
+//!   and left-sidebar TOC headed by the post title. All raw HTML in Markdown is escaped as text.
 
-use crate::reader::{escape, highlight_code, render_mathml, truncate_summary};
+use crate::reader::{escape, highlight_code, is_safe_mailto, render_mathml, truncate_summary};
 use pulldown_cmark::{html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use std::collections::HashSet;
 use std::fmt::Write as _;
@@ -19,6 +20,11 @@ use std::path::Path;
 
 const MAX_POST_BYTES: usize = 512 * 1024;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
+const MAX_INDEX_BYTES: usize = 256 * 1024;
+const MAX_SCAN_POSTS: usize = 200;
+const MAX_RSS_ITEMS: usize = 20;
+const MAX_RSS_ITEM_HTML_BYTES: usize = 128 * 1024;
+const MAX_RSS_TOTAL_CONTENT_BYTES: usize = 1_536 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct BlogPostMeta {
@@ -302,7 +308,11 @@ fn resolve_blog_link_url(raw_url: &str) -> String {
     {
         return "#".into();
     }
-    if url.starts_with("https://") || url.starts_with('/') || url.starts_with('#') {
+    if url.starts_with("https://")
+        || url.starts_with('/')
+        || url.starts_with('#')
+        || is_safe_mailto(url)
+    {
         return url.into();
     }
     if url.contains(':') {
@@ -334,64 +344,315 @@ pub fn image_content_type(rel: &str) -> Option<&'static str> {
     }
 }
 
-/// Safe allowlisted raw MathML pass-through (zero script, zero event handlers, zero arbitrary HTML).
-fn is_safe_raw_mathml(fragment: &str) -> bool {
-    let trimmed = fragment.trim();
-    if !trimmed.starts_with('<') || !trimmed.ends_with('>') {
+/// Minimal zero-dependency JSON parser for optional `<blog_root>/index.json` manifests so listing
+/// pages (`/`, `/blog/`, `/sitemap.xml`) perform a single S3 read instead of N+1 full-post reads.
+fn parse_index_json(raw: &str) -> Option<Vec<BlogPostMeta>> {
+    struct JsonCursor<'a> {
+        b: &'a [u8],
+        i: usize,
+    }
+    impl<'a> JsonCursor<'a> {
+        fn skip_ws(&mut self) {
+            while self.i < self.b.len() && self.b[self.i].is_ascii_whitespace() {
+                self.i += 1;
+            }
+        }
+        fn peek(&mut self) -> Option<u8> {
+            self.skip_ws();
+            self.b.get(self.i).copied()
+        }
+        fn expect(&mut self, ch: u8) -> Option<()> {
+            self.skip_ws();
+            if self.b.get(self.i) == Some(&ch) {
+                self.i += 1;
+                Some(())
+            } else {
+                None
+            }
+        }
+        fn parse_string(&mut self) -> Option<String> {
+            self.expect(b'"')?;
+            let mut out = String::new();
+            while self.i < self.b.len() {
+                let c = self.b[self.i];
+                self.i += 1;
+                if c == b'"' {
+                    return Some(out);
+                }
+                if c == b'\\' {
+                    let esc = *self.b.get(self.i)?;
+                    self.i += 1;
+                    match esc {
+                        b'"' => out.push('"'),
+                        b'\\' => out.push('\\'),
+                        b'/' => out.push('/'),
+                        b'b' => out.push('\u{08}'),
+                        b'f' => out.push('\u{0c}'),
+                        b'n' => out.push('\n'),
+                        b'r' => out.push('\r'),
+                        b't' => out.push('\t'),
+                        b'u' => {
+                            if self.i + 4 > self.b.len() {
+                                return None;
+                            }
+                            let hex = std::str::from_utf8(&self.b[self.i..self.i + 4]).ok()?;
+                            self.i += 4;
+                            let code = u16::from_str_radix(hex, 16).ok()?;
+                            if let Some(ch) = char::from_u32(code as u32) {
+                                out.push(ch);
+                            }
+                        }
+                        _ => return None,
+                    }
+                } else {
+                    let start = self.i - 1;
+                    let s = std::str::from_utf8(&self.b[start..]).ok()?;
+                    let ch = s.chars().next()?;
+                    out.push(ch);
+                    self.i = start + ch.len_utf8();
+                }
+            }
+            None
+        }
+        fn parse_usize(&mut self) -> Option<usize> {
+            self.skip_ws();
+            let start = self.i;
+            while self.i < self.b.len() && self.b[self.i].is_ascii_digit() {
+                self.i += 1;
+            }
+            if self.i == start {
+                return None;
+            }
+            std::str::from_utf8(&self.b[start..self.i]).ok()?.parse().ok()
+        }
+        fn skip_value(&mut self, depth: usize) -> Option<()> {
+            if depth > 16 {
+                return None;
+            }
+            match self.peek()? {
+                b'"' => {
+                    self.parse_string()?;
+                    Some(())
+                }
+                b'{' => {
+                    self.i += 1;
+                    if self.peek() == Some(b'}') {
+                        self.i += 1;
+                        return Some(());
+                    }
+                    loop {
+                        self.parse_string()?;
+                        self.expect(b':')?;
+                        self.skip_value(depth + 1)?;
+                        match self.peek()? {
+                            b',' => self.i += 1,
+                            b'}' => {
+                                self.i += 1;
+                                return Some(());
+                            }
+                            _ => return None,
+                        }
+                    }
+                }
+                b'[' => {
+                    self.i += 1;
+                    if self.peek() == Some(b']') {
+                        self.i += 1;
+                        return Some(());
+                    }
+                    loop {
+                        self.skip_value(depth + 1)?;
+                        match self.peek()? {
+                            b',' => self.i += 1,
+                            b']' => {
+                                self.i += 1;
+                                return Some(());
+                            }
+                            _ => return None,
+                        }
+                    }
+                }
+                b't' if self.b[self.i..].starts_with(b"true") => {
+                    self.i += 4;
+                    Some(())
+                }
+                b'f' if self.b[self.i..].starts_with(b"false") => {
+                    self.i += 5;
+                    Some(())
+                }
+                b'n' if self.b[self.i..].starts_with(b"null") => {
+                    self.i += 4;
+                    Some(())
+                }
+                b'-' | b'0'..=b'9' => {
+                    while self.i < self.b.len()
+                        && matches!(
+                            self.b[self.i],
+                            b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9'
+                        )
+                    {
+                        self.i += 1;
+                    }
+                    Some(())
+                }
+                _ => None,
+            }
+        }
+    }
+
+    let mut cur = JsonCursor {
+        b: raw.as_bytes(),
+        i: 0,
+    };
+    cur.expect(b'[')?;
+    let mut posts = Vec::new();
+    if cur.peek() == Some(b']') {
+        return Some(posts);
+    }
+    loop {
+        cur.expect(b'{')?;
+        let mut slug = None;
+        let mut title = None;
+        let mut date = String::new();
+        let mut summary = String::new();
+        let mut author = None;
+        let mut tags = Vec::new();
+        let mut image = None;
+        let mut reading_minutes = 1usize;
+        if cur.peek() != Some(b'}') {
+            loop {
+                let key = cur.parse_string()?;
+                cur.expect(b':')?;
+                match key.as_str() {
+                    "slug" => slug = Some(cur.parse_string()?),
+                    "title" => title = Some(cur.parse_string()?),
+                    "date" => date = cur.parse_string()?,
+                    "summary" => summary = cur.parse_string()?,
+                    "author" => author = Some(cur.parse_string()?),
+                    "image" => {
+                        if cur.peek() == Some(b'n') && cur.b[cur.i..].starts_with(b"null") {
+                            cur.i += 4;
+                        } else {
+                            image = resolve_blog_image_url(&cur.parse_string()?);
+                        }
+                    }
+                    "reading_minutes" => reading_minutes = cur.parse_usize()?.max(1),
+                    "tags" => {
+                        cur.expect(b'[')?;
+                        if cur.peek() != Some(b']') {
+                            loop {
+                                let t = cur.parse_string()?;
+                                if !t.is_empty() {
+                                    tags.push(t);
+                                }
+                                match cur.peek()? {
+                                    b',' => cur.i += 1,
+                                    b']' => break,
+                                    _ => return None,
+                                }
+                            }
+                        }
+                        cur.expect(b']')?;
+                    }
+                    _ => cur.skip_value(0)?,
+                }
+                match cur.peek()? {
+                    b',' => cur.i += 1,
+                    b'}' => break,
+                    _ => return None,
+                }
+            }
+        }
+        cur.expect(b'}')?;
+        if let Some(s) = slug.filter(|s| is_valid_slug(s)) {
+            let t = title
+                .filter(|x| !x.is_empty())
+                .unwrap_or_else(|| title_from_slug(&s));
+            posts.push(BlogPostMeta {
+                slug: s,
+                title: t,
+                date,
+                summary,
+                author: author
+                    .filter(|x| !x.is_empty())
+                    .unwrap_or_else(|| "Fortitude Team".to_string()),
+                tags,
+                image,
+                reading_minutes,
+            });
+            if posts.len() >= MAX_SCAN_POSTS {
+                break;
+            }
+        }
+        match cur.peek()? {
+            b',' => cur.i += 1,
+            b']' => break,
+            _ => return None,
+        }
+    }
+    posts.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.slug.cmp(&b.slug)));
+    Some(posts)
+}
+
+fn load_index_manifest(root: &str) -> Option<Vec<BlogPostMeta>> {
+    let idx_path = Path::new(root).join("index.json");
+    let meta = fs::metadata(&idx_path).ok()?;
+    if meta.len() as usize > MAX_INDEX_BYTES {
+        return None;
+    }
+    let raw = fs::read_to_string(&idx_path).ok()?;
+    parse_index_json(&raw)
+}
+
+fn parse_post_meta_and_body<'a>(slug: &str, source: &'a str) -> (BlogPostMeta, &'a str) {
+    let (fm, body) = parse_frontmatter(source);
+    let title = fm.title.unwrap_or_else(|| title_from_slug(slug));
+    let date = fm.date.unwrap_or_default();
+    let body_clean = strip_leading_duplicate_h1(body, &title);
+    let summary = fm
+        .summary
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| extract_excerpt(body_clean));
+    let image = fm.image.and_then(|u| resolve_blog_image_url(&u));
+    let meta = BlogPostMeta {
+        slug: slug.to_string(),
+        title,
+        date,
+        summary,
+        author: fm.author.unwrap_or_else(|| "Fortitude Team".to_string()),
+        tags: fm.tags,
+        image,
+        reading_minutes: estimate_reading_minutes(body_clean),
+    };
+    (meta, body_clean)
+}
+
+/// Checks whether a valid blog post exists without scanning the entire bucket.
+pub fn post_exists(slug: &str) -> bool {
+    if !is_valid_slug(slug) {
         return false;
     }
-    let lower = trimmed.to_ascii_lowercase();
-    if lower.contains("<script")
-        || lower.contains("javascript:")
-        || lower.contains("vbscript:")
-        || lower.contains("href=")
-        || lower.contains("xlink:href")
-        || lower.contains("style=")
-        || lower.contains(" on")
-        || lower.contains("\ton")
-        || lower.contains("\non")
-    {
-        return false;
-    }
-    const ALLOWED: &[&str] = &[
-        "math", "mrow", "mi", "mn", "mo", "ms", "mtext", "mspace", "mfrac", "msqrt", "mroot",
-        "msup", "msub", "msubsup", "munder", "mover", "munderover", "mmultiscripts", "mprescripts",
-        "none", "mtable", "mtr", "mtd", "mpadded", "mphantom", "menclose", "mstyle", "merror",
-        "semantics", "annotation", "annotation-xml",
-    ];
-    let mut rest = lower.as_str();
-    let mut saw_tag = false;
-    while let Some(idx) = rest.find('<') {
-        rest = &rest[idx + 1..];
-        let Some(end) = rest.find('>') else {
-            return false;
-        };
-        let inside = rest[..end].trim();
-        rest = &rest[end + 1..];
-        if inside.is_empty() || inside.starts_with('!') || inside.starts_with('?') {
-            return false;
-        }
-        let tag_body = inside.trim_start_matches('/').trim_end_matches('/').trim();
-        let tag_name = tag_body
-            .split(|c: char| c.is_ascii_whitespace() || c == '/')
-            .next()
-            .unwrap_or("");
-        if !ALLOWED.contains(&tag_name) {
-            return false;
-        }
-        saw_tag = true;
-    }
-    saw_tag
+    let full = Path::new(&blog_root()).join(format!("{slug}.md"));
+    fs::metadata(&full)
+        .ok()
+        .is_some_and(|m| m.is_file() && (m.len() as usize) <= MAX_POST_BYTES)
 }
 
 /// Lists all valid published blog posts from the mounted S3 bucket, sorted newest-first by `date`.
+/// Uses `<blog_root>/index.json` when available to avoid N+1 S3 reads.
 pub fn list_posts() -> Vec<BlogPostMeta> {
     let root = blog_root();
+    if let Some(manifest) = load_index_manifest(&root) {
+        return manifest;
+    }
     let Ok(entries) = fs::read_dir(&root) else {
         return Vec::new();
     };
     let mut posts = Vec::new();
     for entry in entries.flatten() {
+        if posts.len() >= MAX_SCAN_POSTS {
+            break;
+        }
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
@@ -405,6 +666,12 @@ pub fn list_posts() -> Vec<BlogPostMeta> {
             continue;
         }
         let full = Path::new(&root).join(&name);
+        if fs::metadata(&full)
+            .ok()
+            .is_some_and(|m| (m.len() as usize) > MAX_POST_BYTES)
+        {
+            continue;
+        }
         let Ok(bytes) = fs::read(&full) else {
             continue;
         };
@@ -414,25 +681,8 @@ pub fn list_posts() -> Vec<BlogPostMeta> {
         let Ok(source) = String::from_utf8(bytes) else {
             continue;
         };
-        let (fm, body) = parse_frontmatter(&source);
-        let title = fm.title.unwrap_or_else(|| title_from_slug(slug));
-        let date = fm.date.unwrap_or_default();
-        let body_clean = strip_leading_duplicate_h1(body, &title);
-        let summary = fm
-            .summary
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| extract_excerpt(body_clean));
-        let image = fm.image.and_then(|u| resolve_blog_image_url(&u));
-        posts.push(BlogPostMeta {
-            slug: slug.to_string(),
-            title,
-            date,
-            summary,
-            author: fm.author.unwrap_or_else(|| "Fortitude Team".to_string()),
-            tags: fm.tags,
-            image,
-            reading_minutes: estimate_reading_minutes(body_clean),
-        });
+        let (meta, _) = parse_post_meta_and_body(slug, &source);
+        posts.push(meta);
     }
     posts.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.slug.cmp(&b.slug)));
     posts
@@ -861,21 +1111,10 @@ fn render_blog_markdown(input: &str) -> (String, String) {
             _ => {}
         }
 
+        // Escape ALL raw HTML/MathML in Markdown unconditionally as literal text (DOCS-003).
+        // Native MathML is produced solely via pulldown-cmark LaTeX `$...$` / `$$...$$` -> `render_mathml`.
         let safe = match event {
-            Event::Html(text) => {
-                if is_safe_raw_mathml(&text) {
-                    Event::Html(text)
-                } else {
-                    Event::Text(text)
-                }
-            }
-            Event::InlineHtml(text) => {
-                if is_safe_raw_mathml(&text) {
-                    Event::InlineHtml(text)
-                } else {
-                    Event::Text(text)
-                }
-            }
+            Event::Html(text) | Event::InlineHtml(text) => Event::Text(text),
             Event::InlineMath(latex) => Event::InlineHtml(render_mathml(&latex, false).into()),
             Event::DisplayMath(latex) => Event::InlineHtml(render_mathml(&latex, true).into()),
             Event::Start(Tag::Link {
@@ -885,7 +1124,7 @@ fn render_blog_markdown(input: &str) -> (String, String) {
                 id,
             }) => {
                 let resolved = resolve_blog_link_url(&dest_url);
-                if resolved.starts_with('#') {
+                if resolved.starts_with('#') || resolved.starts_with("mailto:") {
                     custom_link_stack.push(false);
                     Event::Start(Tag::Link {
                         link_type,
@@ -1124,11 +1363,25 @@ fn format_rfc2822_date(raw: &str) -> Option<String> {
     ))
 }
 
-fn render_post_body_html_for_rss(slug: &str, title: &str) -> Option<String> {
+fn absolutize_rss_html(html: String) -> String {
+    html.replace(r#"src="/blog/"#, r#"src="https://fortitude.grexie.com/blog/"#)
+        .replace(r#"href="/blog/"#, r#"href="https://fortitude.grexie.com/blog/"#)
+        .replace(r#"href="/specs/"#, r#"href="https://fortitude.grexie.com/specs/"#)
+        .replace(r#"href="/forlica/"#, r#"href="https://fortitude.grexie.com/forlica/"#)
+        .replace(r#"href="/rpc/"#, r#"href="https://fortitude.grexie.com/rpc/"#)
+}
+
+fn render_post_body_html_for_rss(root: &str, slug: &str, title: &str) -> Option<String> {
     if !is_valid_slug(slug) {
         return None;
     }
-    let full = Path::new(&blog_root()).join(format!("{slug}.md"));
+    let full = Path::new(root).join(format!("{slug}.md"));
+    if fs::metadata(&full)
+        .ok()
+        .is_some_and(|m| (m.len() as usize) > MAX_POST_BYTES)
+    {
+        return None;
+    }
     let bytes = fs::read(&full).ok()?;
     if bytes.len() > MAX_POST_BYTES {
         return None;
@@ -1137,19 +1390,11 @@ fn render_post_body_html_for_rss(slug: &str, title: &str) -> Option<String> {
     let (_, raw_body) = parse_frontmatter(&source);
     let body = strip_leading_duplicate_h1(raw_body, title);
     let (html, _) = render_blog_markdown(body);
-    // Make site-relative asset & link URLs absolute for feed readers.
-    let abs = html
-        .replace(r#"src="/blog/"#, r#"src="https://fortitude.grexie.com/blog/"#)
-        .replace(r#"href="/blog/"#, r#"href="https://fortitude.grexie.com/blog/"#)
-        .replace(r#"href="/specs/"#, r#"href="https://fortitude.grexie.com/specs/"#)
-        .replace(r#"href="/forlica/"#, r#"href="https://fortitude.grexie.com/forlica/"#)
-        .replace(r#"href="/rpc/"#, r#"href="https://fortitude.grexie.com/rpc/"#);
-    Some(abs)
+    Some(absolutize_rss_html(html))
 }
 
-/// Generates an RSS 2.0 feed (`/blog/rss.xml`) for all published S3 blog posts (HTML content, never raw `.md`).
-pub fn render_blog_rss_xml(posts: &[BlogPostMeta]) -> String {
-    let mut xml = String::with_capacity(4096 + posts.len() * 1024);
+fn render_rss_from_items(items: &[(BlogPostMeta, Option<String>)]) -> String {
+    let mut xml = String::with_capacity(4096 + items.len().min(MAX_RSS_ITEMS) * 1024);
     xml.push_str(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -1161,10 +1406,11 @@ pub fn render_blog_rss_xml(posts: &[BlogPostMeta]) -> String {
     <atom:link href="https://fortitude.grexie.com/blog/rss.xml" rel="self" type="application/rss+xml"/>
 "#,
     );
-    if let Some(latest_date) = posts.first().and_then(|p| format_rfc2822_date(&p.date)) {
+    if let Some(latest_date) = items.first().and_then(|(p, _)| format_rfc2822_date(&p.date)) {
         write!(xml, "    <lastBuildDate>{latest_date}</lastBuildDate>\n").unwrap();
     }
-    for post in posts.iter().take(50) {
+    let mut content_bytes_used = 0usize;
+    for (post, body_html) in items.iter().take(MAX_RSS_ITEMS) {
         let link = format!("https://fortitude.grexie.com/blog/{}/", escape(&post.slug));
         xml.push_str("    <item>\n");
         write!(xml, "      <title>{}</title>\n", escape(&post.title)).unwrap();
@@ -1192,16 +1438,204 @@ pub fn render_blog_rss_xml(posts: &[BlogPostMeta]) -> String {
             )
             .unwrap();
         }
-        if let Some(html) = render_post_body_html_for_rss(&post.slug, &post.title) {
-            let safe_cdata = html.replace("]]>", "]]]]><![CDATA[>");
-            write!(
-                xml,
-                "      <content:encoded><![CDATA[{safe_cdata}]]></content:encoded>\n"
-            )
-            .unwrap();
+        if let Some(html) = body_html {
+            if html.len() <= MAX_RSS_ITEM_HTML_BYTES
+                && content_bytes_used + html.len() <= MAX_RSS_TOTAL_CONTENT_BYTES
+            {
+                let safe_cdata = html.replace("]]>", "]]]]><![CDATA[>");
+                content_bytes_used += safe_cdata.len();
+                write!(
+                    xml,
+                    "      <content:encoded><![CDATA[{safe_cdata}]]></content:encoded>\n"
+                )
+                .unwrap();
+            }
         }
         xml.push_str("    </item>\n");
     }
     xml.push_str("  </channel>\n</rss>\n");
     xml
+}
+
+/// Single-pass, memory-bounded RSS 2.0 renderer reading each `.md` file at most once (DOCS-011).
+pub fn render_blog_rss_xml_from_fs() -> String {
+    render_blog_rss_xml_from_dir(&blog_root())
+}
+
+fn render_blog_rss_xml_from_dir(root: &str) -> String {
+    if let Some(manifest) = load_index_manifest(root) {
+        let mut items = Vec::with_capacity(manifest.len().min(MAX_RSS_ITEMS));
+        let mut content_bytes_used = 0usize;
+        for post in manifest.into_iter().take(MAX_RSS_ITEMS) {
+            let html = if content_bytes_used < MAX_RSS_TOTAL_CONTENT_BYTES {
+                render_post_body_html_for_rss(root, &post.slug, &post.title).filter(|h| {
+                    if h.len() <= MAX_RSS_ITEM_HTML_BYTES
+                        && content_bytes_used + h.len() <= MAX_RSS_TOTAL_CONTENT_BYTES
+                    {
+                        content_bytes_used += h.len();
+                        true
+                    } else {
+                        false
+                    }
+                })
+            } else {
+                None
+            };
+            items.push((post, html));
+        }
+        return render_rss_from_items(&items);
+    }
+
+    let Ok(entries) = fs::read_dir(root) else {
+        return render_rss_from_items(&[]);
+    };
+    let mut top: Vec<(BlogPostMeta, String)> = Vec::new();
+    let mut scanned = 0usize;
+    for entry in entries.flatten() {
+        if scanned >= MAX_SCAN_POSTS {
+            break;
+        }
+        let Ok(name) = entry.file_name().into_string() else {
+            continue;
+        };
+        if is_forbidden_rel_path(&name) {
+            continue;
+        }
+        let Some(slug) = name.strip_suffix(".md") else {
+            continue;
+        };
+        if !is_valid_slug(slug) {
+            continue;
+        }
+        let full = Path::new(root).join(&name);
+        if fs::metadata(&full)
+            .ok()
+            .is_some_and(|m| (m.len() as usize) > MAX_POST_BYTES)
+        {
+            continue;
+        }
+        let Ok(bytes) = fs::read(&full) else {
+            continue;
+        };
+        if bytes.len() > MAX_POST_BYTES {
+            continue;
+        }
+        let Ok(source) = String::from_utf8(bytes) else {
+            continue;
+        };
+        scanned += 1;
+        let (meta, body_clean) = parse_post_meta_and_body(slug, &source);
+        top.push((meta, body_clean.to_string()));
+        top.sort_by(|(a, _), (b, _)| b.date.cmp(&a.date).then_with(|| a.slug.cmp(&b.slug)));
+        if top.len() > MAX_RSS_ITEMS {
+            top.truncate(MAX_RSS_ITEMS);
+        }
+    }
+
+    let mut items = Vec::with_capacity(top.len());
+    let mut content_bytes_used = 0usize;
+    for (meta, body) in top {
+        let html = if content_bytes_used < MAX_RSS_TOTAL_CONTENT_BYTES {
+            let (rendered, _) = render_blog_markdown(&body);
+            let abs = absolutize_rss_html(rendered);
+            if abs.len() <= MAX_RSS_ITEM_HTML_BYTES
+                && content_bytes_used + abs.len() <= MAX_RSS_TOTAL_CONTENT_BYTES
+            {
+                content_bytes_used += abs.len();
+                Some(abs)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        items.push((meta, html));
+    }
+    render_rss_from_items(&items)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn raw_html_and_mathml_xss_vectors_are_escaped() {
+        let vectors = [
+            "<math/onclick=alert(1)>x</math>",
+            r#"<mi id="x"onclick=alert(1)>x</mi>"#,
+            "<math\ronload=alert(1)>x</math>",
+            r#"<math style = "background:url(javascript:alert(1))">x</math>"#,
+            r#"<math href = "javascript:alert(1)">x</math>"#,
+            r#"<annotation-xml encoding="text/html"><script>alert(1)</script></annotation-xml>"#,
+            "<script>alert(1)</script>",
+        ];
+        for payload in vectors {
+            let (html, _) = render_blog_markdown(payload);
+            assert!(
+                !html.contains("<script")
+                    && !html.contains("<math")
+                    && !html.contains("<mi ")
+                    && !html.contains("<annotation-xml"),
+                "raw tag leaked for payload `{payload}`: {html}"
+            );
+            assert!(
+                html.contains("&lt;"),
+                "expected escaped HTML entities for `{payload}`: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn native_latex_math_still_renders_safe_mathml() {
+        let (html, _) = render_blog_markdown("Inline $a < b$ and display:\n\n$$x > y$$\n");
+        assert!(html.contains("<math"), "expected native <math> output: {html}");
+        assert!(html.contains("&lt;") && html.contains("&gt;"), "expected escaped operators: {html}");
+        assert!(!html.contains("<mo><</mo>") && !html.contains("</mro>"), "malformed MathML: {html}");
+    }
+
+    #[test]
+    fn blog_links_allow_strict_mailto_and_block_dangerous_schemes() {
+        let (html, _) = render_blog_markdown("[Email](mailto:hello@grexie.com) [Bad](javascript:alert(1)) [Inject](mailto:a@b.com?body=x)");
+        assert!(html.contains(r#"href="mailto:hello@grexie.com""#), "missing mailto: {html}");
+        assert!(!html.contains(r#"href="mailto:hello@grexie.com" target="_blank""#), "mailto should not open blank tab: {html}");
+        assert!(!html.contains("javascript:"), "js URI leaked: {html}");
+        assert!(!html.contains("body=x"), "mailto query header leaked: {html}");
+    }
+
+    #[test]
+    fn index_manifest_and_bounded_rss_handle_large_archives() {
+        let dir = std::env::temp_dir().join(format!("fort_blog_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let filler = "word ".repeat(20_000);
+        for i in 0..35 {
+            let slug = format!("post-{i:02}");
+            let content = format!(
+                "---\ntitle: Post {i}\ndate: 2026-01-{:02}\nsummary: Summary {i}\n---\n\n# Post {i}\n\n<math/onclick=alert(1)>x</math>\n\n{filler}\n",
+                (i % 28) + 1
+            );
+            fs::write(dir.join(format!("{slug}.md")), content).unwrap();
+        }
+        let rss = render_blog_rss_xml_from_dir(dir.to_str().unwrap());
+        let item_count = rss.matches("<item>").count();
+        assert_eq!(item_count, MAX_RSS_ITEMS, "RSS must cap items at {MAX_RSS_ITEMS}");
+        assert!(
+            rss.len() <= MAX_RSS_TOTAL_CONTENT_BYTES + 64 * 1024,
+            "RSS exceeded bounded budget: {} bytes",
+            rss.len()
+        );
+        assert!(!rss.contains("<math/onclick"), "XSS leaked into RSS CDATA!");
+
+        let manifest = r#"[
+          {"slug":"post-01","title":"Manifest Post","date":"2026-05-01","summary":"Fast read","author":"Fortitude Team","tags":["zk","pq"],"reading_minutes":4}
+        ]"#;
+        fs::write(dir.join("index.json"), manifest).unwrap();
+        let parsed = load_index_manifest(dir.to_str().unwrap()).expect("manifest parsed");
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].slug, "post-01");
+        assert_eq!(parsed[0].tags, vec!["zk", "pq"]);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

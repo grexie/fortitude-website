@@ -2,14 +2,16 @@
 
 This walkthrough takes you from zero to compiling, deploying, and calling a Forlica smart contract on **Fortitude Testnet Maranaia** (`Chain 4314`).
 
-## 1. Install `forc` and `fort`
+## 1. Install `forc` and `fort` (`v0.8.7+`)
 
-Download the latest release bundle from [GitHub Releases](https://github.com/grexie/fortitude/releases) (includes both `fort` and `forc` for macOS ARM64, Linux x86-64, and Linux ARM64), or build from source:
+Download the **`v0.8.7`** (or newer) release bundle from [GitHub Releases](https://github.com/grexie/fortitude/releases) — prebuilt binaries for **`linux-amd64`**, **`linux-arm64`**, and **`darwin-arm64`** verified with **`SHA256SUMS.txt`** (and container image `ghcr.io/grexie/fortitude:v0.8.7`), or build from source:
 
 ```bash
 cargo install --path crates/forc
 forc --version
 ```
+
+> **Minimum Compiler Requirement (`forc >= 0.8.7`):** Use **`forc >= 0.8.7`** for `FIP-115` `custody.emitSealedOutput(...)`, host-backed `TxOverlay`-checkpointed `tload`/`tstore` (`--storage slots`), `FTL2ST02` automatic `(chain_id, this.address)` circuit domain binding, big-endian `bytes32`/`tag32`, and exact non-power-of-2 integer widths.
 
 ## 2. Write Your First Contract
 
@@ -59,7 +61,7 @@ contract Counter {
 
 ## 3. Compile with `forc`
 
-As of **`forc v0.8.3`**, `forc build` defaults to `--storage slots` (Protocol V7+ on `Chain 4314` and Mainnet), targeting `solid:chain-state/slots@0.1.0`, enabling receipt events, and writing a deterministic storage layout manifest (pass `--storage legacy` only when reproducing historical V6 KV layouts):
+`forc build` (`v0.8.7+`) defaults to `--storage slots` (Protocol V7–V14 on `Chain 4314` and Mainnet), targeting `solid:chain-state/slots@0.1.0` (including host-backed EIP-1153 `tload`/`tstore`), enabling receipt events, and writing a deterministic storage layout manifest (pass `--storage legacy` only when reproducing historical V6 KV layouts):
 
 ```bash
 forc build Counter.for \
@@ -136,7 +138,7 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
   -d '{"to":"fort1...","data_hex":"3f24a8de"}'
 
-# Historical view call at an earlier finalized block height (live on Maranaia v0.8.3)
+# Historical view call at an earlier finalized block height (Protocol V14 Archive RPC)
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
   -d '{"to":"fort1...","data_hex":"3f24a8de","height":500}'

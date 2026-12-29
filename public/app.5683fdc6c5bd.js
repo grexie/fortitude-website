@@ -83,7 +83,7 @@
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (~54 KB leaf, 120-bit PQ, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.7: 83–98 bits proven LDR / 98–116 bits conjectured, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -137,7 +137,7 @@
         "attached-value-commitment()": "0x" + randHex(32),
         "disclosed-value-le()": null,
         "gas-remaining()": 1941280,
-        "emit-shielded-output(...)": "host-sealed, FIPS 203 deterministic, balance-checked",
+        "custody.emitSealedOutput(...) / emit-shielded-output(...)": "CSPRNG off-chain-sealed (recommended, forc >= 0.8.7) or host-sealed balance-checked payout",
         "real_user_address": "<UNAVAILABLE BY DESIGN>",
       },
       null,
@@ -163,7 +163,7 @@
     i64.add))`,
       detail: `solid_core::validate_chain_wasm(...) -> Ok(())
 
-✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8-V12 binary .solid/.wasm cap)
+✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8–V14 binary .solid/.wasm cap)
 ✓ Memory bounds: 1..64 pages (4 MiB <= 16 MiB)
 ✓ Operator allow-list: strict integer-only (i32/i64), zero floats
 ✓ Proposals: threads=false, simd=false, relaxed_simd=false, gc=false
@@ -351,9 +351,9 @@
         throw new Error("The writer has not confirmed the daily limits. Try again later.");
       }
       const certLabel = Number.isInteger(status.certificates_count)
-        ? `, ${status.certificates_count} certs`
+        ? ` · ${status.certificates_count} certs`
         : "";
-      faucetStatusEl.textContent = `LIVE (Chain ${status.chain_id}, V${status.protocol_version} Shielded, #${status.finalized_height}${certLabel})`;
+      faucetStatusEl.textContent = `LIVE · Chain ${status.chain_id} · V${status.protocol_version} Shielded · #${status.finalized_height}${certLabel}`;
       faucetStatusEl.className = "badge-ok";
       if (faucetBtnEl) faucetBtnEl.disabled = false;
     } catch (err) {

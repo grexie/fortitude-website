@@ -12,25 +12,25 @@
 | `fort_getBlocks` | `GET /blocks?from=H&limit=N` | `[fromHeight, limit]` — paginated block summary range |
 
 ```bash
-# Fetch a recent block header (replace 63268 with any retained height >= history_synced_floor;
+# Fetch a recent block header (replace <height> with any retained height >= history_synced_floor;
 # pruned public RPCs return 404 for older pruned heights)
-curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/block-header/63268 | jq .
+curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/block-header/<height> | jq .
 
 # Fetch full block receipts via JSON-RPC
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
   -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"fort_getBlockReceipts","params":[63268]}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"fort_getBlockReceipts","params":[<height>]}'
 ```
 
 ## Submitting Transactions
 
-- **`fort_submitTx`** / **`POST /tx`**: Admits a signed/proved shielded `TxEnvelope` into the mempool after verifying its KoalaBear STARK proof, non-zero `gas_price`, fee floor (`50B` base minimum), and nullifier freshness. Returns HTTP `202 Accepted` with `{tx_hash, mempool_len}`.
-- **`POST /system-tx`**: Admits validator/prover system transactions (e.g., `FIP-106` PoRep storage proofs, `FIP-114` verifier descriptor registrations, PoS committee registrations).
+- **`fort_submitTx`** / **`POST /tx`**: Admits a proved shielded `TxEnvelope` (`{ "body": { ... }, "witness": { ... } }`) into the mempool after verifying its KoalaBear STARK proof, non-zero `gas_price`, fee floor (`50B` base minimum), and nullifier freshness. Returns HTTP `202 Accepted` (REST) / JSON-RPC result with **`{"tx_hash": "<hex>", "relayed": bool, "status": "pending"}`**.
+- **`POST /system-tx`**: Admits validator/prover system transactions (e.g., `FIP-106` `FTSEAL03` PoRep storage proofs, `FIP-114` verifier descriptor registrations, PoS committee registrations).
 
 ```bash
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
   -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"fort_submitTx","params":[{ "tx": { ... }, "witness": { "Shielded": { "version": 3, "stark_proof": [...] } } }]}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"fort_submitTx","params":[{ "body": { ... }, "witness": { "Shielded": { "version": 3, "stark_proof": [...] } } }]}'
 ```
 
 ## Transaction, Receipt & Mempool Inspection
@@ -39,7 +39,7 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
 |---|---|---|
 | `fort_getTransactionByHash` | `GET /tx/{hash}` | Returns the finalized (or mempool) transaction envelope, block height, and index |
 | `fort_getTransactionByBlockAndIndex` | — | Fetches transaction at `[blockHeight, txIndex]` |
-| `fort_getReceipt` / `fort_getTransactionReceipt` | `GET /receipt/{hash}` | Finalized receipt including `status`, `gas_used`, `output_hex`, `revert_reason`, and decoded `events` |
+| `fort_getReceipt` / `fort_getTransactionReceipt` | `GET /receipt/{hash}` | Finalized `TxReceipt`: `tx_hash`, `block_height`, `tx_index`, `success` (bool), `status` (string — holds revert/error text when `!success`), `fuel_consumed`, `gas_paid`, `base_fee_burned`, `priority_tip`, `deployed_contract`, `output` (hex bytes), and `events` (array of raw hex event bytes; use `fort_getLogs` for decoded event objects) |
 | `fort_getTxStatus` | `GET /tx-status/{hash}` | Lifecycle status: `pending`, `finalized` (with height & block hash), or `unknown` |
 | `fort_getMempoolInfo` | `GET /mempool` | Current mempool transaction count and pending hashes |
 

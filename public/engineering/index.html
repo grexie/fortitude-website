@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.8.3 | Engineering Overview</title>
-  <meta name="description" content="Fortitude (FORT) v0.8.3 (Chain 4314, Protocol V13) engineering documentation covering privacy architecture, multi-arch Docker RPC deployment, testnet faucet, FIP/FRC standards, sustained-QPS and AWS prover benchmarks, and Rust workspace crates." />
+  <title>Fortitude (FORT) v0.8.7 | Engineering Overview</title>
+  <meta name="description" content="Fortitude (FORT) v0.8.7 (Chain 4314, Protocol V14) engineering documentation covering privacy architecture, multi-arch Docker RPC and GitHub Release binaries, testnet faucet, FIP/FRC standards, measured benchmarks, and Rust workspace crates." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.8.3 | Engineering Overview" />
-  <meta property="og:description" content="Fortitude v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314, Protocol V13–V14): 4-validator multi-AZ BFT consensus over live ML-KEM-768 P2P, FIP-115 shielded custody, creator-only 0x00000000 init &amp; contract cloning, FIP-104 certified supply, multi-arch Docker RPC, and KoalaBear + Poseidon2 FRI ZK-STARK privacy." />
+  <meta property="og:title" content="Fortitude (FORT) v0.8.7 | Engineering Overview" />
+  <meta property="og:description" content="Fortitude v0.8.7 (Maranaia Chain 4314, Protocol V14 BFT): hardened KoalaBear FRI STARKs (83–98 bits proven LDR / 98–116 bits conjectured), 11-layer DRG+Feistel PoRep (FTSEAL03), FIP-115 custody &amp; emitSealedOutput, host-backed tload/tstore, and multi-arch Docker RPC." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.8.3 post-quantum shielded-only Layer 1 engineering portal" />
+  <meta property="og:image:alt" content="Fortitude v0.8.7 post-quantum shielded-only Layer 1 engineering portal" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.8.3 | Engineering Overview" />
-  <meta name="twitter:description" content="Fortitude v0.8.3 Pre-v0.9 Freeze (Live Maranaia Chain 4314, Protocol V13–V14): 4-validator multi-AZ BFT over ML-KEM-768 P2P, FIP-115 shielded custody, creator-only 0x00000000 init &amp; contract cloning, FIP-104 certified supply, multi-arch Docker RPC, and KoalaBear + Poseidon2 FRI ZK-STARK privacy." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.8.7 | Engineering Overview" />
+  <meta name="twitter:description" content="Fortitude v0.8.7 (Maranaia Chain 4314, Protocol V14 BFT): hardened KoalaBear FRI STARKs, 11-layer DRG+Feistel PoRep (FTSEAL03), FIP-115 custody, host-backed tload/tstore, and multi-arch Docker RPC." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.8.3 post-quantum shielded-only Layer 1 engineering portal" />
+  <meta name="twitter:image:alt" content="Fortitude v0.8.7 post-quantum shielded-only Layer 1 engineering portal" />
   <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
 </head>
 <body>
@@ -67,7 +67,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.8.3 Pre-v0.9 Freeze (Maranaia Chain 4314): BFT, FIP-115 Custody, Creator-Only Init &amp; Docker RPC</span>
+        <span>v0.8.7 Pre-v0.9 Security Hardening (Maranaia Chain 4314 · Protocol V14): Hardened FRI, FTSEAL03 PoRep &amp; Docker RPC</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -86,18 +86,18 @@
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.8.3: shielded-only KoalaBear ZK-STARK wallet, L2 prover &amp; multi-arch BFT/RPC node</span>
-          <span class="chrome-tag">v0.8.3 / chain 4314 / V13–V14</span>
+          <span class="win-title">fort v0.8.7: shielded-only KoalaBear ZK-STARK wallet, L2 prover, forc &gt;= 0.8.7 &amp; multi-arch BFT/RPC node</span>
+          <span class="chrome-tag">v0.8.7 · chain 4314 · V14</span>
         </div>
         <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
 <span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
-<span class="tok-ok">✓ Shielded Address: forts2:... / forts1:... (never published on-chain)</span>
+<span class="tok-ok">✓ Shielded Address: forts2:... (1,634 chars, checksummed, never published on-chain)</span>
 
-<span class="tok-dim"># 2. Send a shielded native FORT transfer (Plonky3 KoalaBear + Poseidon2-16 FRI ZK-STARK)</span>
+<span class="tok-dim"># 2. Send a shielded native FORT transfer (v0.8.7 p3-security hardened Plonky3 KoalaBear FRI ZK-STARK)</span>
 <span class="tok-cmd">fort shielded-send</span> <span class="tok-arg">--wallet alice.wallet.json --to-address bob.pub.json --leaf-index 0 --amount 1250000</span>
-<span class="tok-ok">✓ ~54 KB KoalaBear + Poseidon2-16 FRI ZK-STARK (122-bit classical / 113-bit Grover-adjusted / 70-bit Johnson; audit pending) + ML-KEM-768 note</span>
+<span class="tok-ok">✓ KoalaBear + Poseidon2-16 FRI ZK-STARK (83–98 bits proven LDR / 98–116 bits conjectured; v0.9.0 external audit scheduled) + ML-KEM-768 note</span>
 
-<span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (or prove an FIP-114 L2 private FRC call)</span>
+<span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (or prove an FIP-114 L2 FTL2ST02 private FRC call)</span>
 <span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 3b1f033a...</span>
 <span class="tok-ok">✓ Certified by 3-of-4 BFT quorum (certificates_complete from Block 1), atomic SQLite commit</span></pre>
       </div>
@@ -146,7 +146,7 @@
           <div>
             <div class="card-icon">02</div>
             <h3>Testnet Faucet &amp; Live Contracts</h3>
-            <p>Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub Gist verification on Chain 4314 (Protocol V13 BFT) and inspect live FRC-20, FIP-115 Custody Vault &amp; FRC-34/734/3455/2634/4634 deployments.</p>
+            <p>Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub Gist verification on Chain 4314 (Protocol V14 BFT) and inspect Chain 4314 reference contracts &amp; prover provenance.</p>
           </div>
           <span class="hub-card-cta">Open Testnet Faucet →</span>
         </a>
@@ -194,19 +194,19 @@
   <section id="docker-rpc" class="section section-dark">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">Official Multi-Arch Container (linux/amd64 &amp; linux/arm64)</div>
-        <h2>Run an independent Fortitude RPC node.</h2>
-        <p>The official multi-arch <strong><code>ghcr.io/grexie/fortitude:v0.8.3</code></strong> (and <code>:latest</code>) container supports both <strong>Standard (pruned)</strong> and <strong>Archive (full Block-1 history)</strong> RPC modes out of the box on <code>linux/amd64</code> and <code>linux/arm64</code>. Bootstrap configs and Compose profiles live in <a href="https://github.com/grexie/fortitude/tree/main/deploy/docker" target="_blank" rel="noopener"><code>deploy/docker/</code></a> (<a href="https://github.com/grexie/fortitude/blob/main/docs/OPERATORS.md" target="_blank" rel="noopener"><code>docs/OPERATORS.md</code></a>).</p>
+        <div class="eyebrow eyebrow-gold">Official Multi-Arch Container &amp; Release Binaries (v0.8.7)</div>
+        <h2>Run an independent Fortitude RPC node or install <code>forc &gt;= 0.8.7</code>.</h2>
+        <p>The official multi-arch <strong><code>ghcr.io/grexie/fortitude:v0.8.7</code></strong> (and <code>:latest</code>) container supports both <strong>Standard (pruned)</strong> and <strong>Archive (full Block-1 history)</strong> RPC modes on <code>linux/amd64</code> and <code>linux/arm64</code>. Prebuilt <code>fort</code> and <code>forc</code> CLI archives with <code>SHA256SUMS.txt</code> are published on <a href="https://github.com/grexie/fortitude/releases" target="_blank" rel="noopener">GitHub Releases (<code>v0.8.7</code>)</a> for <code>linux-amd64</code>, <code>linux-arm64</code>, and <code>darwin-arm64</code>. Compose profiles live in <a href="https://github.com/grexie/fortitude/tree/main/deploy/docker" target="_blank" rel="noopener"><code>deploy/docker/</code></a> (<a href="https://github.com/grexie/fortitude/blob/main/docs/OPERATORS.md" target="_blank" rel="noopener"><code>docs/OPERATORS.md</code></a>).</p>
       </div>
 
       <div class="grid-3 mb-28">
         <article class="dark-feature reveal">
-          <div class="df-badge">Public Registry</div>
-          <h3>Multi-Arch Official Image</h3>
+          <div class="df-badge">Public Registry &amp; Binaries</div>
+          <h3>Official Image &amp; Release Tarballs</h3>
           <ul>
-            <li><strong>Image:</strong> <code>ghcr.io/grexie/fortitude:v0.8.3</code> (also <code>:0.8.3</code>, <code>:latest</code>)</li>
-            <li><strong>Architectures:</strong> <code>linux/amd64</code> and <code>linux/arm64</code> (~52 MB slim Debian runtime, non-root UID <code>65532</code>)</li>
-            <li><strong>Public P2P DNS Seeds &amp; Observer Mode:</strong> <code>seed1.testnet-maranaia.fortitude.grexie.com:9665</code> and <code>seed.testnet-maranaia.fortitude.grexie.com:9665</code> (DoS-isolated sentry relay, pure-Rust HTTPS bootstrap sync, plus <code>--role observer</code> standby validator pre-sync)</li>
+            <li><strong>Image:</strong> <code>ghcr.io/grexie/fortitude:v0.8.7</code> (also <code>:0.8.7</code>, <code>:latest</code>; <code>linux/amd64</code> &amp; <code>linux/arm64</code>, non-root UID <code>65532</code>)</li>
+            <li><strong>GitHub Releases:</strong> Prebuilt <code>fort</code> + <code>forc &gt;= 0.8.7</code> binaries for <code>linux-amd64</code>, <code>linux-arm64</code>, and <code>darwin-arm64</code> verified via <code>SHA256SUMS.txt</code></li>
+            <li><strong>Public P2P DNS Seeds &amp; Observer Mode:</strong> <code>seed1.testnet-maranaia.fortitude.grexie.com:9665</code> and <code>seed.testnet-maranaia.fortitude.grexie.com:9665</code> (DoS-isolated sentry relay, plus <code>--role observer</code> standby validator pre-sync)</li>
           </ul>
         </article>
         <article class="dark-feature reveal">
@@ -223,7 +223,7 @@
           <h3>Full Block-1 History &amp; FORTAR02</h3>
           <ul>
             <li><strong>Flags:</strong> <code>--role rpc --serve-history true --sync-bind 0.0.0.0:9090</code></li>
-            <li><strong>Retention:</strong> Full historical blocks, receipts, finality certificates, and note commitments from Block 1 + arbitrary-height historical contract state queries (<code>v0.8.3+</code>) + read-only <code>FORTAR02</code>/<code>FORTAR01</code> serving</li>
+            <li><strong>Retention:</strong> Full historical blocks, receipts, finality certificates, and note commitments from Block 1 + arbitrary-height historical contract state queries + read-only <code>FORTAR02</code>/<code>FORTAR01</code> serving</li>
             <li><strong>Cold restore:</strong> Public Requester-Pays S3 archive <code>s3://testnet-maranaia/testnet-maranaia</code> (<code>eu-west-2</code>)</li>
           </ul>
         </article>
@@ -232,11 +232,11 @@
       <div class="hero-terminal reveal" aria-label="Independent RPC Node Docker Quickstart">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">deploy/docker/docker-compose.rpc.yml (Chain 4314, Protocol V13, Standard &amp; Archive RPC)</span>
+          <span class="win-title">deploy/docker/docker-compose.rpc.yml (Chain 4314, Protocol V14, Standard &amp; Archive RPC)</span>
           <span class="chrome-tag">linux/amd64, linux/arm64</span>
         </div>
         <pre><span class="tok-dim"># 1. Pull the official public multi-arch image</span>
-<span class="tok-cmd">docker pull</span> <span class="tok-arg">ghcr.io/grexie/fortitude:v0.8.3</span>
+<span class="tok-cmd">docker pull</span> <span class="tok-arg">ghcr.io/grexie/fortitude:v0.8.7</span>
 
 <span class="tok-dim"># 2. Configure Chain 4314 bootstrap (pinned 4-validator BFT roster + S3 Requester-Pays archive)</span>
 <span class="tok-cmd">cp</span> <span class="tok-arg">deploy/docker/rpc.env.example deploy/docker/rpc.env</span>
@@ -272,13 +272,13 @@
         </article>
         <article class="card reveal">
           <div class="card-icon">02</div>
-          <h3>Post-Quantum First</h3>
-          <p>Classical <code>secp256k1</code> and <code>ed25519</code> are replaced end-to-end with NIST-standardized <strong>ML-DSA-65/87</strong> (FIPS 204), <strong>SLH-DSA</strong> (FIPS 205), <strong>ML-KEM-768</strong> (FIPS 203), and <strong>SHA3-256 / SHAKE256</strong> (FIPS 202), alongside optional non-NIST <strong>BLAKE3</strong>.</p>
+          <h3>Post-Quantum Core (Classical Edges Disclosed)</h3>
+          <p>Core L1 consensus, shielded notes, and validator P2P use NIST-standardized hedged <strong>ML-DSA-65/87</strong> (FIPS 204), hedged <strong>SLH-DSA</strong> (FIPS 205), <strong>ML-KEM-768</strong> (FIPS 203), and <strong>SHA3-256 / SHAKE256</strong> (FIPS 202), plus <strong>BLAKE3</strong> outer seals. Browser edges (WebAuthn P-256 Passkeys, HTTPS/TLS, Ed25519 <code>.solid</code> signing, and WalletConnect legacy fallback alongside hybrid <code>X25519+ML-KEM-768</code>) remain classical today.</p>
         </article>
         <article class="card reveal">
           <div class="card-icon">03</div>
-          <h3>Unlinkable Privacy</h3>
-          <p>Native balances live in shielded note commitments bound to <code>spend_pk</code>, with zero public addresses or reused signing keys in native transfers. Public contract calls such as <code>FRC-20</code> still expose calldata and contract-scoped <code>caller_tag</code>s; <code>FIP-114</code> Level 2 contracts hide wallet addresses completely (see <a href="/engineering/privacy/">Privacy &amp; Lab</a>).</p>
+          <h3>Unlinkable Privacy (Scoped Boundaries)</h3>
+          <p>Native balances live in shielded note commitments bound to <code>spend_pk</code>, synced via bulk <code>GET /notes</code> with local Merkle path reconstruction (no per-note RPC probes). Public contract calls (<code>FRC-20</code>) and <code>v0.8.7</code> Grants DAO ballots remain visible; <code>FIP-114</code> Level 2 contracts hide wallet addresses completely (see <a href="/engineering/privacy/">Privacy &amp; Lab</a>).</p>
         </article>
         <article class="card reveal">
           <div class="card-icon">04</div>
@@ -292,8 +292,8 @@
         </article>
         <article class="card reveal">
           <div class="card-icon">06</div>
-          <h3>Low-Gas Local Fee Markets</h3>
-          <p>Native transfers skip the Wasm VM entirely. EIP-1559-style congestion pricing tracks per-contract hotspots strictly in <code>u128</code> integer arithmetic with fee-priority mempool selection and hard per-slot gas budgets.</p>
+          <h3>Fixed Resource Fees &amp; Hotspot Markets</h3>
+          <p>Native transfers skip the Wasm VM entirely under <code>FIP-100</code> deterministic fixed resource fees (<code>fixed-fort-v1</code>), reconciled with bounded <code>FIP-1559</code> local hotspot congestion pricing in <code>u128</code> integer arithmetic and hard per-slot gas budgets.</p>
         </article>
       </div>
     </div>
@@ -331,6 +331,6 @@
     </div>
   </footer>
 
-  <script src="/app.49d146d429a9.js"></script>
+  <script src="/app.5683fdc6c5bd.js"></script>
 </body>
 </html>

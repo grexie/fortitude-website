@@ -41,6 +41,7 @@ let busy = false;
 let wsStatus = 'connecting';
 let unsubscribeWs = null;
 let refreshQueued = false;
+let queuedForeground = null;
 let rows = [];
 
 const currentNet = () => NETWORKS[activeNetKey];
@@ -80,7 +81,7 @@ function buildRows() {
     element('code', addrLine, fund.to);
     if (liveMode) {
       const expLink = element('a', element('p', more), 'View on Fortscan ↗');
-      expLink.href = net.explorerOrigin + '/address/' + fund.to;
+      expLink.href = net.explorerOrigin + (net.explorerPathPrefix || '') + '/address/' + fund.to;
       expLink.target = '_blank';
       expLink.rel = 'noopener noreferrer';
     }
@@ -257,28 +258,42 @@ async function checkReceipt(force = false) {
   announce('Finalized at block ' + tx.height + ': ' + amount(tx.released, true) + ' FORT released (' + hash + ').');
 }
 
-async function run(action, { preserveHead = false } = {}) {
+async function run(action, { preserveHead = false, background = false } = {}) {
   if (busy) {
-    refreshQueued = true;
+    if (background) {
+      refreshQueued = true;
+    } else {
+      // Never discard foreground user actions (connect, sign release, manual refresh) during a WS tick (DOCS-010).
+      queuedForeground = { action, preserveHead };
+    }
     return;
   }
   busy = true;
   draw();
   try {
     await action();
-  } catch {
+  } catch (err) {
     if (!preserveHead) head = null;
-    announce(pending
-      ? 'Awaiting verification (' + pending.hash + ').'
-      : (preserveHead && head
-        ? 'Reconnecting to Chain ' + currentNet().chainId + ' (showing last verified block ' + head.height + ').'
-        : 'Could not verify the public network or wallet. Check Honeypot activity before retrying.'));
+    const msg = err && typeof err.message === 'string' ? err.message : '';
+    if (msg === 'Honeypot disconnected.') {
+      announce('Honeypot disconnected. Reconnect to authorize further releases.');
+    } else {
+      announce(pending
+        ? 'Awaiting verification (' + pending.hash + ').'
+        : (preserveHead && head
+          ? 'Reconnecting to Chain ' + currentNet().chainId + ' (showing last verified block ' + head.height + ').'
+          : 'Could not verify the public network or wallet. Check Honeypot activity before retrying.'));
+    }
   } finally {
     busy = false;
     draw();
-    if (refreshQueued) {
+    if (queuedForeground) {
+      const next = queuedForeground;
+      queuedForeground = null;
+      void run(next.action, { preserveHead: next.preserveHead, background: false });
+    } else if (refreshQueued) {
       refreshQueued = false;
-      void run(() => refresh({ preserveHead: true }), { preserveHead: true });
+      void run(() => refresh({ preserveHead: true }), { preserveHead: true, background: true });
     }
   }
 }
@@ -293,10 +308,11 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
   }
   const expectedKey = activeNetKey;
   const activeSession = session;
-  const [nextHead, nextDaoAccess] = await Promise.all([
-    snapshot(net.pin, undefined, net.funds),
-    activeSession ? fetchDaoAccess(net.pin, activeSession).catch(() => null) : Promise.resolve(null),
-  ]);
+  const nextHead = await snapshot(net.pin, undefined, net.funds);
+  if (activeNetKey !== expectedKey) return;
+  const nextDaoAccess = activeSession
+    ? await fetchDaoAccess(net.pin, activeSession, undefined, nextHead).catch(() => null)
+    : null;
   if (activeNetKey !== expectedKey) return;
   head = nextHead;
   if (session === activeSession) daoAccess = nextDaoAccess;
@@ -333,7 +349,8 @@ function attachStream() {
     },
     onHead: ev => {
       if (activeNetKey !== scopeKey) return;
-      const nextHeight = Math.max(ev.height, ev.finalizedHeight);
+      if (ev.finalizedHeight !== ev.height) return;
+      const nextHeight = ev.finalizedHeight;
       if (head && nextHeight <= head.height && ev.stateRoot === head.stateRoot) return;
       if (debounceTimer !== null) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
@@ -346,10 +363,10 @@ function attachStream() {
           void run(async () => {
             const next = await advanceIdleHead(head, ev, activeNet.pin, undefined, activeNet.funds);
             if (activeNetKey === scopeKey) head = next;
-          }, { preserveHead: true });
+          }, { preserveHead: true, background: true });
           return;
         }
-        void run(() => refresh({ preserveHead: true }), { preserveHead: true });
+        void run(() => refresh({ preserveHead: true }), { preserveHead: true, background: true });
       }, 250);
     },
   });
@@ -437,7 +454,19 @@ byId('connect').onclick = () => run(async () => {
   announce('Approve the connection in Honeypot, then return here.');
   let opened = false;
   try {
-    session = await pair(url => { tab.location.replace(url); opened = true; }, net.pin, net.funds);
+    session = await pair(
+      url => { tab.location.replace(url); opened = true; },
+      net.pin,
+      net.funds,
+      {
+        onDisconnect: () => {
+          session = null;
+          daoAccess = null;
+          draw();
+          announce('Honeypot disconnected.');
+        },
+      }
+    );
     await refresh({ preserveHead: true });
   } finally { if (!opened) tab.close(); }
 }, { preserveHead: true });
@@ -445,7 +474,7 @@ byId('connect').onclick = () => run(async () => {
 byId('cancel').onclick = () => dialog.close();
 byId('sign').onclick = () => {
   if (!dialog.open || !reviewed || reviewed.session !== session || reviewed.netKey !== activeNetKey) return;
-  const { index, paid } = reviewed;
+  const { index, paid, session: expectedSession, netKey } = reviewed;
   const net = currentNet();
   if (!canTriggerFund(net.funds[index], session, daoAccess)) {
     dialog.close();
@@ -454,7 +483,8 @@ byId('sign').onclick = () => {
   }
   dialog.close();
   reviewed = null;
-  run(async () => {
+  void run(async () => {
+    if (session !== expectedSession || activeNetKey !== netKey) return;
     head = await snapshot(net.pin, undefined, net.funds);
     const row = head.rows[index];
     if (row.released !== paid || !isReleasable(row.due, row.released, net.funds[index].cap)) {
@@ -465,7 +495,7 @@ byId('sign').onclick = () => {
     const hash = await session.release(index);
     pending = { hash, index, paid, afterHeight: head.height, prevStateRoot: head.stateRoot };
     announce('Submitted (' + hash + '). Waiting for finalized receipt over WebSocket.');
-  }, { preserveHead: true });
+  }, { preserveHead: true, background: false });
 };
 
 buildRows();

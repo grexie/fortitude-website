@@ -2,25 +2,27 @@
 
 ## Shielded Note Scanning & Merkle Witnesses
 
-Wallets scan encrypted shielded notes locally using their ML-KEM-768 viewing key and fetch depth-20 KoalaBear Poseidon2 Merkle authentication paths before constructing client-side STARK proofs.
+Wallets scan encrypted shielded notes locally using their ML-KEM-768 viewing key and reconstruct depth-20 KoalaBear Poseidon2 Merkle authentication paths locally before constructing client-side STARK proofs.
+
+> **RPC Privacy Best Practice (`PRIVACY-001`):** Production wallets (including Honeypot) MUST sync notes in bulk via **`GET /notes?from=...&limit=1000`** (and `/notes/epoch/{epoch}`) and compute depth-20 Merkle paths locally (`computeLocalNoteMerklePath`), checking spent status against synced block nullifiers. Calling per-note `GET /note-path/{leaf_index}` or `GET /nullifier/{nullifier_hex}` against an untrusted public RPC reveals which specific notes belong to your IP/session! Use per-note/nullifier lookups only against your own self-hosted RPC node, and route public RPC traffic through Tor or a VPN for network-layer privacy.
 
 | JSON-RPC Method | REST Equivalent | Description |
 |---|---|---|
-| `fort_listNotes` | `GET /notes?from=0&limit=100` | Paginated JSON array of encrypted notes in the active depth-20 note-tree epoch (default `limit=100`, max `500`) |
-| `fort_getNotePath` | `GET /note-path/{leaf_index}` | Returns `{height, note_root, path: {leaf_index, siblings}}` for an active-epoch note |
+| `fort_listNotes` | `GET /notes?from=0&limit=100` | Paginated JSON array of encrypted notes in the active depth-20 note-tree epoch (default `limit=100`, **max `1000`**; optional `?compact=1` and `?envelope=1`) |
+| `fort_getNotePath` | `GET /note-path/{leaf_index}` | Returns `{height, note_root, path: {leaf_index, siblings}}` for an active-epoch note *(self-hosted RPC recommended; leaks leaf index if queried on untrusted RPC)* |
 | `fort_getEpochNotes` | `GET /notes/epoch/{epoch}?from=0&limit=100` | Scans archived notes from a prior rolled-over note-tree epoch (`[A07]`) |
-| `fort_getHistoricalNotePath` | `GET /note-path/epoch/{epoch}/{local_index}` | Reconstructs the exact `(NoteMerklePath, archived_epoch_root)` for spending a note from any prior epoch |
-| `fort_getNullifier` | `GET /nullifier/{nullifier_hex}` | Returns `{nullifier, spent: true \| false}` to check whether a note has been spent |
+| `fort_getHistoricalNotePath` | `GET /note-path/epoch/{epoch}/{local_index}` | Reconstructs the exact `(NoteMerklePath, archived_epoch_root)` for spending a note from any prior epoch *(self-hosted RPC recommended)* |
+| `fort_getNullifier` | `GET /nullifier/{nullifier_hex}` | Returns `{nullifier, spent: true \| false}` to check whether a note has been spent *(self-hosted RPC recommended; leaks wallet linkability if queried on untrusted RPC)* |
 
 ```bash
-# Scan notes 0..99 (returns a JSON array of encrypted note records)
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/notes?from=0&limit=100" | jq '{count: length, first_index: .[0].leaf_index}'
+# Bulk-scan up to 1,000 notes locally (recommended privacy-preserving wallet sync)
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/notes?from=0&limit=1000&compact=1" | jq '{count: length, first_index: .[0].leaf_index}'
 
-# Fetch depth-20 Merkle proof for leaf 42
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/note-path/42" | jq '{height, note_root, leaf_index: .path.leaf_index}'
+# Self-hosted RPC only: fetch depth-20 Merkle proof for leaf 42
+curl -sS "http://127.0.0.1:8545/note-path/42" | jq '{height, note_root, leaf_index: .path.leaf_index}'
 
-# Check if a nullifier is already spent
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/nullifier/0x<nullifier_hex>"
+# Self-hosted RPC only: check if a nullifier is already spent
+curl -sS "http://127.0.0.1:8545/nullifier/0x<nullifier_hex>"
 ```
 
 ## Cryptographic BFT Finality Certificates

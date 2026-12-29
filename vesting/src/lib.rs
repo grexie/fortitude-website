@@ -179,7 +179,7 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 200,
                 "application/json",
                 "no-store",
-                br#"{"status":"ok","service":"fortitude-vesting"}"#,
+                br#"{"status":"ok","service":"fortitude-vesting","version":"0.8.7"}"#,
             ),
             _ => (404, "text/plain", "no-store", b"Not found"),
         };
@@ -235,6 +235,10 @@ fn send_response(
     let _ = headers.set(
         &"permissions-policy".to_string(),
         &[b"camera=(), microphone=(), geolocation=()".to_vec()],
+    );
+    let _ = headers.set(
+        &"cross-origin-opener-policy".to_string(),
+        &[b"same-origin-allow-popups".to_vec()],
     );
     let _ = headers.set(
         &"strict-transport-security".to_string(),

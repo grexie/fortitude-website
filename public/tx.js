@@ -65,7 +65,11 @@
   }
 
   async function fetchJson(url) {
-    const resp = await fetch(url, { cache: "no-store", credentials: "omit" });
+    const opts = { cache: "no-store", credentials: "omit", redirect: "error" };
+    if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+      opts.signal = AbortSignal.timeout(10000);
+    }
+    const resp = await fetch(url, opts);
     if (resp.status === 404) return { ok: false, status: 404, data: null };
     const data = await resp.json().catch(() => null);
     return { ok: resp.ok, status: resp.status, data };
@@ -158,8 +162,12 @@
         if (receipt.deployed_contract) {
           addRow(summaryList, "Deployed Contract", String(receipt.deployed_contract));
         }
-        if (receipt.error) {
-          addRow(summaryList, "Revert Reason", String(receipt.error));
+        if (!receipt.success && receipt.status) {
+          addRow(summaryList, "Revert / Error Status", String(receipt.status));
+        }
+        if (receipt.output) {
+          const outHex = toHex(receipt.output);
+          if (outHex) addRow(summaryList, "Return Output", `0x${outHex}`);
         }
       }
 

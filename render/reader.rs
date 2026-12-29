@@ -11,7 +11,41 @@ pub(crate) fn escape(s: &str) -> String {
         .replace('\'', "&#39;")
 }
 
-// Only published links, local references and HTTPS URLs. Render source HTML literally.
+/// Strictly validates a plain `mailto:<local>@<domain>` URI (no query headers, whitespace, or control chars).
+pub(crate) fn is_safe_mailto(url: &str) -> bool {
+    let Some(addr) = url.strip_prefix("mailto:") else {
+        return false;
+    };
+    if addr.is_empty() || addr.len() > 254 {
+        return false;
+    }
+    let Some((local, domain)) = addr.split_once('@') else {
+        return false;
+    };
+    if local.is_empty()
+        || domain.is_empty()
+        || domain.contains('@')
+        || !domain.contains('.')
+        || domain.starts_with('.')
+        || domain.ends_with('.')
+    {
+        return false;
+    }
+    let local_ok = local
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'+' | b'-'));
+    let domain_ok = domain.split('.').all(|label| {
+        !label.is_empty()
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    });
+    local_ok && domain_ok
+}
+
+// Only published links, local references, strict mailto: addresses, and HTTPS URLs. Render source HTML literally.
 fn href(url: &str, section_root: &str) -> String {
     if url
         .chars()
@@ -20,7 +54,11 @@ fn href(url: &str, section_root: &str) -> String {
     {
         return "#".into();
     }
-    if url.starts_with("https://") || url.starts_with('/') || url.starts_with('#') {
+    if url.starts_with("https://")
+        || url.starts_with('/')
+        || url.starts_with('#')
+        || is_safe_mailto(url)
+    {
         return url.into();
     }
     if url.contains(':') {
@@ -443,6 +481,50 @@ fn extract_description(body: &str, fallback: &str) -> String {
     truncate_summary(&chosen, 195)
 }
 
+/// Repairs known `latex2mathml` 0.2.x malformed output: unescaped `<` / `>` inside `<mo>` elements
+/// (e.g. `<mo><</mo>`, `<mo>></mo>`) and truncated closing tag `</mro>` -> `</mo>`
+/// (emitted by `latex2mathml 0.2.3` in `<mrow><mo maxsize=...>{1}</mro></mrow>`).
+fn repair_mathml(mml: &str) -> String {
+    let fixed = mml.replace("</mro>", "</mo>");
+    let mut out = String::with_capacity(fixed.len() + 16);
+    let mut rest = fixed.as_str();
+    while let Some(idx) = rest.find("<mo") {
+        let after_mo = &rest[idx + 3..];
+        let next_ch = after_mo.as_bytes().first().copied();
+        if !matches!(next_ch, Some(b'>') | Some(b' ') | Some(b'\t') | Some(b'\n')) {
+            out.push_str(&rest[..idx + 3]);
+            rest = after_mo;
+            continue;
+        }
+        out.push_str(&rest[..idx]);
+        let Some(open_end) = rest[idx..].find('>') else {
+            out.push_str(&rest[idx..]);
+            rest = "";
+            break;
+        };
+        let open_end = idx + open_end + 1;
+        out.push_str(&rest[idx..open_end]);
+        rest = &rest[open_end..];
+        let Some(close_idx) = rest.find("</mo>") else {
+            out.push_str(rest);
+            rest = "";
+            break;
+        };
+        let inner = &rest[..close_idx];
+        for ch in inner.chars() {
+            match ch {
+                '<' => out.push_str("&lt;"),
+                '>' => out.push_str("&gt;"),
+                _ => out.push(ch),
+            }
+        }
+        out.push_str("</mo>");
+        rest = &rest[close_idx + 5..];
+    }
+    out.push_str(rest);
+    out
+}
+
 pub(crate) fn render_mathml(raw_latex: &str, display: bool) -> String {
     // Normalize common LaTeX numeric/text escapes (`{,}`, `\,`, `\_`) so `latex2mathml` renders
     // crisp native MathML across all FIP/FRC specifications with zero client-side JavaScript.
@@ -460,7 +542,7 @@ pub(crate) fn render_mathml(raw_latex: &str, display: bool) -> String {
     };
     match latex2mathml::latex_to_mathml(&normalized, style) {
         Ok(mml) if !mml.contains("[PARSE ERROR") => {
-            let restored = mml.replace(UNDERSCORE_SENTINEL, "_");
+            let restored = repair_mathml(&mml.replace(UNDERSCORE_SENTINEL, "_"));
             if display {
                 format!("<span class=\"math-display\">{restored}</span>")
             } else {
@@ -934,4 +1016,48 @@ fn highlight_config(code: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mailto_links_strictly_validated() {
+        assert_eq!(href("mailto:hello@grexie.com", "/specs/"), "mailto:hello@grexie.com");
+        assert_eq!(href("mailto:security@grexie.com", "/"), "mailto:security@grexie.com");
+        assert_eq!(href("mailto:bad?subject=x@grexie.com", "/"), "#");
+        assert_eq!(href("mailto:a@b.com?body=evil", "/"), "#");
+        assert_eq!(href("javascript:alert(1)", "/"), "#");
+        assert_eq!(href("data:text/html,<script>", "/"), "#");
+        assert_eq!(href("https://fortitude.grexie.com/specs/", "/"), "https://fortitude.grexie.com/specs/");
+    }
+
+    #[test]
+    fn mathml_escapes_inequalities_and_fixes_mro() {
+        let rendered = render_mathml("a < b", false);
+        assert!(rendered.contains("&lt;"), "expected &lt; in {rendered}");
+        assert!(!rendered.contains("<mo><</mo>"), "raw < inside <mo> in {rendered}");
+        assert!(!rendered.contains("</mro>"), "truncated </mro> in {rendered}");
+
+        let gt = render_mathml("x > y", false);
+        assert!(gt.contains("&gt;"), "expected &gt; in {gt}");
+        assert!(!gt.contains("<mo>></mo>"), "raw > inside <mo> in {gt}");
+
+        let repaired = repair_mathml("<math><mrow><mo><</mo><mo stretchy=\"false\">></mro></mrow></math>");
+        assert_eq!(
+            repaired,
+            "<math><mrow><mo>&lt;</mo><mo stretchy=\"false\">&gt;</mo></mrow></math>"
+        );
+
+        let big = render_mathml(r"\big( a + b \big)", false);
+        assert!(!big.contains("</mro>"), "truncated </mro> in {big}");
+        assert!(!big.contains("&lt;/mrow&gt;"), "corrupted escaped </mrow> in {big}");
+        let open_mo = big.matches("<mo").count();
+        let close_mo = big.matches("</mo>").count();
+        assert_eq!(open_mo, close_mo, "unbalanced <mo> in {big}");
+        let open_mrow = big.matches("<mrow").count();
+        let close_mrow = big.matches("</mrow>").count();
+        assert_eq!(open_mrow, close_mrow, "unbalanced <mrow> in {big}");
+    }
 }

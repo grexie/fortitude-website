@@ -75,19 +75,19 @@
         <div class="facts">
           <div>
             <div class="fact-val">Private</div>
-            <div class="fact-label">Native payments and shielded contracts hide addresses, balances, and amounts.</div>
+            <div class="fact-label">Native FORT transfers and FIP-114 shielded contracts hide addresses, balances, and amounts.</div>
           </div>
           <div>
-            <div class="fact-val">Post-quantum</div>
-            <div class="fact-label">Built on ML-KEM-768, ML-DSA-65, and KoalaBear FRI STARKs with zero trusted setup.</div>
+            <div class="fact-val">Post-quantum L1</div>
+            <div class="fact-label">ML-KEM-768, hedged ML-DSA-65, and KoalaBear FRI STARKs on L1 (classical browser edges remain today).</div>
           </div>
           <div>
-            <div class="fact-val">1,113 TPS</div>
-            <div class="fact-label">Measured global finality across 5 continents on 4-vCPU ARM64 validators.</div>
+            <div class="fact-val">1,113 TPS burst</div>
+            <div class="fact-label">Historical v0.8.3 29s pre-sealed multi-region burst across 10 ARM64 validators (v0.8.7 WAN benchmarks pending v0.9.0).</div>
           </div>
           <div>
-            <div class="fact-val">&lt; 5 GB / 1M tx</div>
-            <div class="fact-label">Compact batched history keeps full node verification accessible on modest hardware.</div>
+            <div class="fact-val">2.9–4.6 KB / tx</div>
+            <div class="fact-label">Batched archive target (~3–5 GB / 1M tx) with Proof Network sealing; live leaf-proof mode is larger.</div>
           </div>
         </div>
       </div>
@@ -98,7 +98,7 @@
         <div>
           <div class="kicker">Built-in privacy</div>
           <h2 id="private-title">What can others see?</h2>
-          <p class="hero-lead">Whether you are sending a payment, casting a vote, investing in a vault, or moving shielded tokens, you see the full details in your wallet. Everyone else sees only that a valid transaction settled.</p>
+          <p class="hero-lead">For native FORT payments and FIP-114 shielded contracts, you see the full details in your wallet while public observers see only that a valid proof settled. Standard public contracts (such as FRC-20) and v0.8.7 Grants DAO ballots remain publicly visible on-chain.</p>
           <div class="switch" role="group" aria-label="Example payment view" hidden>
             <button data-view="wallet" aria-pressed="true">Your wallet</button>
             <button data-view="public" aria-pressed="false">Public view</button>
@@ -165,8 +165,8 @@
           </article>
           <article class="card">
             <div class="card-code">FIP-114</div>
-            <h3>Private voting and custom apps</h3>
-            <p>Build confidential governance or custom shielded contracts in Forlica with built-in shielded maps and zero wallet addresses exposed on-chain.</p>
+            <h3>Shielded voting and custom apps</h3>
+            <p>Build confidential voting or custom shielded contracts in Forlica with built-in shielded maps and zero wallet addresses exposed on-chain. (Note: the v0.8.7 Grants DAO currently uses public ballots, with commit-reveal targeted for v1.0.0.)</p>
             <a class="text-link" href="/specs/FIP-114.md">Read FIP-114</a>
           </article>
           <article class="card">
@@ -205,32 +205,32 @@
           <article class="card">
             <div class="card-metric">0.00000005 FORT</div>
             <h3>Deterministic base transfer fee</h3>
-            <p>FIP-100 fixed resource fees are live on Chain 4314 at 0.00000005 FORT per native transfer and 0.0000001 FORT per simple contract call (0.05 FORT per million transfers).</p>
+            <p>FIP-100 fixed resource fees are live on Chain 4314 at 0.00000005 FORT per native transfer and 0.0000001 FORT per simple contract call (0.05 FORT per million transfers), paired with FIP-1559 local hotspot congestion pricing for busy contracts.</p>
           </article>
           <article class="card">
-            <div class="card-metric">1,113 TPS global</div>
+            <div class="card-metric">1,113 TPS (v0.8.3 burst)</div>
             <h3>Horizontally scalable proving</h3>
-            <p>Measured at 1,113 finalized TPS (2,097 peak) across 5 continents on 4-vCPU ARM64 validators, with elastic Tier-64 burst headroom to 19.8k TPS by scaling independent proving workers.</p>
+            <p>Historical v0.8.3 Chaos VII measured 1,113.3 finalized TPS during a 29-second pre-sealed pure-shielded burst across 10 ARM64 validators. Re-benchmarking sustained WAN throughput under hardened v0.8.7 FRI parameters is scheduled for v0.9.0.</p>
           </article>
           <article class="card">
-            <div class="card-metric">1.87 to 2.81 ms</div>
+            <div class="card-metric">1.87–2.81 ms warm</div>
             <h3>Fast batch verification</h3>
-            <p>Proof Network outer seals verify 1,024 bundled transactions in under three milliseconds on AWS AVX-512 and Graviton4, keeping validator hardware requirements modest.</p>
+            <p>Measured warm-cached Proof Network outer seal verification for 1,024 bundled transactions under v0.8.3 parameters; uncached cold verification and hardened v0.8.7 FRI timings are documented on the Benchmarks page.</p>
           </article>
           <article class="card">
-            <div class="card-metric">&lt; 5 GB / 1M tx</div>
-            <h3>Compact verifiable history</h3>
-            <p>With Proof Network batch sealing enabled, full genesis-to-tip verifiable history targets 2.9 to 4.6 KB per private, quantum-safe transaction.</p>
+            <div class="card-metric">~3–5 GB / 1M tx target</div>
+            <h3>Compact batched history</h3>
+            <p>Batched Proof Network sealing targets 2.9 to 4.6 KB per transaction once block-level batch sealing activates; live Chain 4314 currently stores individual leaf proofs.</p>
           </article>
         </div>
 
         <div class="table-wrap">
           <table class="cmp-table">
-            <caption>Network comparison (indicative public ranges and measured Fortitude v0.8.3 benchmarks)</caption>
+            <caption>Network comparison (indicative public ranges and Fortitude v0.8.7 design targets / historical v0.8.3 burst runs)</caption>
             <thead>
               <tr>
                 <th scope="col">Network</th>
-                <th scope="col">Typical throughput</th>
+                <th scope="col">Throughput (scope noted)</th>
                 <th scope="col">Size per transaction</th>
                 <th scope="col">1M transactions / day</th>
                 <th scope="col">Privacy and quantum readiness</th>
@@ -266,17 +266,17 @@
                 <td>Private shielded transfers (Classical)</td>
               </tr>
               <tr class="is-fort">
-                <td><strong>Fortitude</strong> <span class="sub">v0.8.3, Protocol V14</span></td>
-                <td><strong>1,113 TPS global</strong> <span class="sub">19.8k burst, horizontal provers</span></td>
-                <td><strong>~2.9 to 4.6 KB</strong> <span class="sub">batched binary archive</span></td>
-                <td><strong>~3.0 to 4.6 GB / day</strong> <span class="sub">under 5 GB per 1M tx</span></td>
-                <td><strong>Private payments, voting, and apps (Post-quantum)</strong></td>
+                <td><strong>Fortitude</strong> <span class="sub">v0.8.7, Protocol V14</span></td>
+                <td><strong>1,113 TPS burst</strong> <span class="sub">v0.8.3 29s pre-sealed WAN test; v0.8.7 sustained WAN TBD</span></td>
+                <td><strong>~2.9 to 4.6 KB</strong> <span class="sub">batched archive target (leaf mode larger)</span></td>
+                <td><strong>~3.0 to 4.6 GB / day</strong> <span class="sub">batched archive design target</span></td>
+                <td><strong>Shielded L1 &amp; FIP-114 apps (PQ core; classical browser edges)</strong></td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <p class="footnote">Bitcoin, Ethereum, Base, and Zcash figures are indicative public ranges. Fortitude v0.8.3 Protocol V14 benchmarks measured 1,113.3 finalized TPS (2,097.3 peak, 5.26 s median lag, 0 forks) across 10 ARM64 validators in 11 AWS regions (Chaos VII) and 19,787.4 TPS peak burst with a 64,512-transaction single block on 4 NVMe validators in us-east-2 (Planetary V), using real KoalaBear and Poseidon2 recursive STARKs. Independent external cryptographic, consensus, and contract security audits remain required before mainnet.</p>
+        <p class="footnote">Bitcoin, Ethereum, Base, and Zcash figures are indicative public ranges. Fortitude’s v0.8.7 release hardens FRI soundness (83–98 bits proven Johnson LDR / 98–116 bits conjectured under <code>p3-security</code>). The 1,113.3 TPS Chaos VII figure (10 ARM64 validators across 11 AWS regions, 5.26 s median lag, 0 forks) and 1,914.5 TPS Planetary V regional figure (846.0 TPS real 64-vCPU folding across 8 nodes) were historical v0.8.3 pre-sealed pure-shielded burst runs over direct HTTP broadcast—not sustained continuous WAN throughput. Earlier v0.8.3 single-block burst extrapolations are retired. Independent external security review and fresh v0.8.7+ multi-host WAN benchmarks are scheduled for v0.9.0 ahead of mainnet.</p>
         <a class="text-link" href="/engineering/benchmarks/">View Planetary V, Chaos VII, and hardware benchmarks</a>
       </div>
     </section>
@@ -287,7 +287,7 @@
           <div class="kicker">Post-quantum protection</div>
           <h2 id="future-title">Built for decades, not just today.</h2>
           <p class="hero-lead">Encrypted ledger records can be archived today and attacked years later. A sufficiently capable quantum computer could break elliptic-curve signatures and key exchanges used by older networks.</p>
-          <p class="body-copy">Fortitude uses NIST-standardized post-quantum cryptography and hash-based zero-knowledge proofs with no trusted setup. Independent external security audits are scheduled ahead of mainnet.</p>
+          <p class="body-copy">Core L1 consensus, shielded notes, validator P2P, and KoalaBear FRI STARKs (83–98 bits proven Johnson LDR / 98–116 bits conjectured in v0.8.7, zero trusted setup) use NIST-standardized post-quantum primitives. External browser edges—WebAuthn P-256 Passkeys, HTTPS/TLS, Ed25519 package signing, and WalletConnect legacy fallback alongside hybrid X25519 + ML-KEM-768—retain classical cryptography until browser PQ standards ship. Independent security review is scheduled for v0.9.0 ahead of mainnet.</p>
           <a class="text-link" href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography">Read the NIST post-quantum guide</a>
         </div>
 
@@ -298,19 +298,19 @@
           </div>
           <div class="pq-row">
             <dt>Consensus signatures</dt>
-            <dd>ML-DSA-65 (FIPS 204)</dd>
+            <dd>Hedged ML-DSA-65 (FIPS 204)</dd>
           </div>
           <div class="pq-row">
             <dt>Zero-knowledge proofs</dt>
-            <dd>KoalaBear FRI STARK</dd>
+            <dd>KoalaBear FRI STARK (83–98b LDR / 98–116b conj)</dd>
           </div>
           <div class="pq-row">
             <dt>Hash and commitments</dt>
-            <dd>Poseidon2-16, SHA3-256</dd>
+            <dd>Poseidon2-16 (248b), SHA3-256</dd>
           </div>
           <div class="pq-row">
-            <dt>Trusted setup</dt>
-            <dd>None required</dd>
+            <dt>Classical browser edges</dt>
+            <dd>Passkey P-256, TLS, Ed25519 pkg</dd>
           </div>
         </dl>
       </div>
@@ -365,11 +365,11 @@
           </details>
           <details>
             <summary>Why does the faucet ask for a GitHub gist?</summary>
-            <p>GitHub verification prevents automated faucet abuse. You post a one-time challenge code in a public gist so the faucet can rate-limit repeat claims.</p>
+            <p>GitHub verification prevents automated faucet abuse. You post a one-time challenge code in a public gist so the faucet can rate-limit repeat claims. Because public gists are visible on GitHub, publishing a claim gist links your GitHub handle to the submitted testnet address—use a dedicated testnet wallet and delete the gist after claiming.</p>
           </details>
           <details>
             <summary>Does everything stay private?</summary>
-            <p>Native FORT payments hide wallet addresses and amounts by default. Contracts built on Fortitude's shielded standards (FIP-114, FRC-34, FRC-734, FRC-3455, FRC-2634, and FRC-4634) also keep balances and amounts private. Opt-in public contracts such as FRC-20 expose call arguments and contract-scoped caller tags.</p>
+            <p>Native FORT payments hide wallet addresses and amounts by default, and FIP-114 Level 2 contracts (FRC-34, FRC-734, FRC-3455, FRC-2634, and FRC-4634) keep balances and amounts shielded. Public contracts (such as FRC-20) expose call arguments, target addresses, events, and contract-scoped pseudonymous caller tags; v0.8.7 Grants DAO ballots are public (commit-reveal is targeted for v1.0.0); and FIP-115 Mode B custody hides amounts while keeping input-note links public. Wallets sync notes via bulk <code>/notes</code> downloads locally without probing per-note RPC endpoints, and network IP/timing privacy requires Tor or a VPN.</p>
           </details>
           <details>
             <summary>Are transaction fees expensive?</summary>

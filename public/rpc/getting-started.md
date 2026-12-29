@@ -12,7 +12,7 @@ curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/readyz
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/status | jq '{version, chain_id, protocol_version, height, finalized_height, history_synced_floor, earliest_historical_state_height}'
 ```
 
-> **Live on Maranaia (`v0.8.3` / Protocol `V14`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply`, and `POST /prover/submit-batch` are all live on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
+> **Live on Maranaia (`v0.8.7` / Protocol `V14`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply`, and `POST /prover/submit-batch` are active on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
 
 ## 2. JSON-RPC 2.0 vs REST Conventions
 
@@ -56,7 +56,7 @@ Most read endpoints have direct REST equivalents (`GET /status`, `GET /block/123
 
 - **Addresses:** Accepted in either canonical Bech32m (`fort1...`) or 32-byte hex (`0x` + 64 hex chars). Responses return Bech32m (and `address_hex` where applicable).
 - **Hashes & Keys:** 32-byte lowercase hex, with or without `0x` prefix.
-- **Block Height Tags (`height` / `block`, `v0.8.3+`):**
+- **Block Height Tags (`height` / `block`, `v0.8.3+` / `v0.8.7`):**
   - `"latest"`, `"finalized"`, `"safe"`, or omitted → latest finalized block
   - `"earliest"` → height `0` (genesis)
   - Decimal integer (`1200`), decimal string (`"1200"`), or hex string (`"0x4b0"`) → exact finalized block height `1200`

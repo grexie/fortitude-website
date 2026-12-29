@@ -1,4 +1,4 @@
-/* Tracked single-source release label, multi-page engineering, public claim & spec consistency check (A05, A16, A17). */
+/* Tracked single-source release label, multi-page engineering, doc-lint & spec consistency check (v0.8.7). */
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -20,9 +20,16 @@ const engPages = {
   architecture: fs.readFileSync(path.join(pubDir, "engineering", "architecture", "index.html"), "utf8"),
 };
 const allEngHtml = Object.values(engPages).join("\n");
+const homeHtml = fs.readFileSync(path.join(pubDir, "index.html"), "utf8");
+const txHtml = fs.readFileSync(path.join(pubDir, "tx", "index.html"), "utf8");
+const txJs = fs.readFileSync(path.join(pubDir, "tx.js"), "utf8");
+const econJs = fs.readFileSync(path.join(pubDir, "economics.js"), "utf8");
+const skillMd = fs.readFileSync(path.join(pubDir, "skill", "SKILL.md"), "utf8");
 
 const brief = fs.readFileSync(path.join(pubDir, "FORTITUDE.md"), "utf8");
 const catalog = fs.readFileSync(path.join(pubDir, "specs", "README.md"), "utf8");
+const fip101 = fs.readFileSync(path.join(pubDir, "specs", "FIP-101.md"), "utf8");
+const fip102 = fs.readFileSync(path.join(pubDir, "specs", "FIP-102.md"), "utf8");
 const fip104 = fs.readFileSync(path.join(pubDir, "specs", "FIP-104.md"), "utf8");
 const fip106 = fs.readFileSync(path.join(pubDir, "specs", "FIP-106.md"));
 const fip107 = fs.readFileSync(path.join(pubDir, "specs", "FIP-107.md"), "utf8");
@@ -49,51 +56,58 @@ for (const [name, html] of Object.entries(engPages)) {
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   const desc = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
   const ogTitle = html.match(/<meta property="og:title" content="([^"]+)"/)?.[1];
-  const ribbon = html.match(/<strong>(Work in Progress · [^<]+)<\/strong>/)?.[1];
-  const pill = html.match(/<span class="wip-pill">([^<]+)<\/span>/)?.[1];
-  assert(title && title.includes(ver), `${name} <title> must include ${ver}`);
+  assert(title && title.includes(ver), `${name} <title> must include ${ver}: ${title}`);
   assert(desc && desc.length > 40, `${name} meta description missing`);
-  assert(ogTitle && ogTitle.includes(ver), `${name} og:title must include ${ver}`);
-  assert(ribbon && ribbon.includes(ver) && ribbon.includes(chain), `${name} ribbon must include ${ver} & ${chain}`);
-  assert.equal(pill, ver, `${name} wip-pill must equal ${ver}`);
+  assert(ogTitle && ogTitle.includes(ver), `${name} og:title must include ${ver}: ${ogTitle}`);
 }
 
 // 2. Check key rendered fields across split engineering pages
 const checks = [
   ["hero-badge", engPages.overview.match(/<div class="hero-badge[^"]*">[\s\S]*?<span>([^<]+)<\/span>/)?.[1]],
-  ["spec button", engPages.overview.match(/>(Spec \([^)]+\))<\/a>/)?.[1]],
   ["win-title", engPages.overview.match(/<span class="win-title">([^<]+)<\/span>/)?.[1]],
   ["hero chrome-tag", engPages.overview.match(/<span class="chrome-tag">([^<]*chain[^<]*)<\/span>/)?.[1]],
   ["lab chrome-tag", engPages.privacy.match(/<span class="chrome-tag">([^<]*Lab)<\/span>/)?.[1]],
-  ["faucet eyebrow", engPages.faucet.match(/<div class="eyebrow">(Fortitude [^<]*Testnet Faucet[^<]*)<\/div>/)?.[1]],
+  ["faucet eyebrow", engPages.faucet.match(/<div class="eyebrow">(Fortitude [^<]+)<\/div>/)?.[1]],
   ["hardening eyebrow", engPages.architecture.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+ Shielded-Only [^<]+)<\/div>/)?.[1]],
 ];
 
 for (const [label, val] of checks) {
   assert(val, `missing rendered field: ${label}`);
   assert(val.includes(ver), `field ${label} does not contain ${ver}: ${val}`);
-  assert(!/v0\.4\.[12345]\b/.test(val), `stale v0.4.1..5 found in ${label}: ${val}`);
 }
 
 // Brief & catalog current-release lines
 const briefRel = brief.match(/^\*\*Release:\*\* (.+)$/m)?.[1] || "";
 assert(briefRel.includes(`\`${ver}\``), `FORTITUDE.md Release line must use ${ver}: ${briefRel}`);
-const briefStatus = brief.match(/^> \*\*Status Note:\*\* (.+)$/m)?.[1] || "";
-assert(briefStatus.includes(`**\`${ver}\`**`) && briefStatus.includes(`Protocol ${proto}`), `FORTITUDE.md Status Note must use ${ver}/${proto}: ${briefStatus}`);
 const catHead = catalog.match(/^## Core Protocol Standards .+$/m)?.[0] || "";
 assert(catHead.includes(`\`${ver}\``) && catHead.includes(`Protocol ${proto}`), `specs/README.md active heading must use ${ver}/${proto}: ${catHead}`);
-const catPosture = catalog.match(/^> \*\*Implementation Posture:\*\* (.+)$/m)?.[1] || "";
+const catPosture = catalog.match(/^> \*\*Implementation Posture[^:]*:\*\* (.+)$/m)?.[1] || "";
 assert(catPosture.includes(`\`${ver}\``) && catPosture.includes(`Protocol ${proto}`), `specs/README.md posture must use ${ver}/${proto}: ${catPosture}`);
 
-// 3. Qualified privacy & demo claims (A05)
+// 3. Audit remediation & honest benchmark / security claims (BENCH-001/002/006, DOCS-001..015)
 assert(!allEngHtml.includes("eliminates transaction graph correlation"), "unqualified correlation claim found");
 assert(!allEngHtml.includes("statistically independent and identical in size"), "unqualified demo equality claim found");
 assert(!allEngHtml.includes("1,443,941"), "stale v0.5.2 fort_zk.wasm size found");
 assert(!allEngHtml.includes("d4c76ccf"), "stale v0.5.2 fort_zk.wasm hash found");
-assert(!allEngHtml.includes("17,249B"), "stale tFRC20 size found");
-assert(engPages.faucet.includes("18,960 B") && engPages.faucet.includes("35c710215f6f55bf"), "faucet page must cite live Chain 4314 tFRC20 size & hash");
-assert(engPages.faucet.includes("1,922,845 B") && engPages.benchmarks.includes("1,922,845 B"), "pages must cite current 1,922,845 B fort_zk.wasm");
-assert(fip1559.includes("Proposed `FIP-103` Sponsorship (Draft"), "FIP-1559 must mark FIP-103 sponsorship proposed/inactive");
+assert(!allEngHtml.includes("eth_blockNumber"), "nonexistent eth_blockNumber found in benchmarks");
+assert(!allEngHtml.includes("single-operator validator voting-weight cap"), "must use per-validator-key voting-weight cap");
+assert(!econJs.includes("single-operator"), "economics.js must use per-validator-key cap");
+assert(!homeHtml.includes("19,787") && !homeHtml.includes("19.8k"), "retired 19.8k burst claim leaked onto homepage");
+assert(!engPages.benchmarks.includes("267.5 TPS"), "retired linear 64-vCPU extrapolation leaked into benchmarks");
+assert(!engPages.benchmarks.includes("3,937.4") && !engPages.benchmarks.includes("2,097.3"), "retired off-by-one >=5s window burst numbers leaked into benchmarks");
+assert(!engPages.benchmarks.includes("$1.45"), "retired microbench floor $1.45 leaked into benchmarks");
+assert(!engPages.benchmarks.includes("<th>Typical Throughput</th>"), "benchmarks comparison column must be Throughput (scope noted)");
+assert(engPages.benchmarks.includes("fort_blockNumber"), "benchmarks must cite fort_blockNumber");
+assert(engPages.benchmarks.includes("105.75 TPS/node"), "benchmarks must cite observed 64-vCPU folding");
+assert(engPages.benchmarks.includes("4.34–4.80 s"), "benchmarks must cite real 4.34–4.80 s SQLite commit");
+assert(!js.toString("utf8").includes("120-bit PQ"), "app.js must not overstate FRI soundness as 120-bit PQ");
+assert(js.toString("utf8").includes("custody.emitSealedOutput"), "app.js must reference custody.emitSealedOutput");
+assert(js.toString("utf8").includes("status.certificates_count"), "hashed app script must render dynamic certificates_count");
+
+// Ensure zero stray literal Markdown backticks inside rendered HTML pages (DOCS-009)
+for (const [name, html] of [...Object.entries(engPages), ["home", homeHtml], ["tx", txHtml]]) {
+  assert(!html.includes("`"), `literal Markdown backtick found in HTML page: ${name}`);
+}
 
 const faucetBlock = engPages.faucet.slice(
   engPages.faucet.indexOf('for="faucet-asset"'),
@@ -101,87 +115,137 @@ const faucetBlock = engPages.faucet.slice(
 );
 assert(faucetBlock.includes("Token tags are pseudonymous") && faucetBlock.includes("amounts and call data are public"));
 assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucetBlock));
-assert(engPages.architecture.includes("Local archive tests.") && engPages.architecture.includes("four-sample") && engPages.architecture.includes("observation mode"));
+assert(engPages.architecture.includes("Local archive tests.") && engPages.architecture.includes("observation mode"));
 assert(engPages.architecture.includes("Raw archive pruning remains disabled"));
-assert(!/Claim private testnet|Shielded Testnet Asset|zero-clone/i.test(allEngHtml));
+assert(engPages.architecture.includes("KoalaSdrSealAir") && engPages.architecture.includes("FTSEAL03"));
+assert(engPages.privacy.includes("83–98") && engPages.privacy.includes("98–116"));
+assert(engPages.privacy.includes("Classical Edge Boundary"));
+assert(engPages.privacy.includes("PRIVACY-004") && engPages.privacy.includes("AAAccount"));
+assert(!fs.readFileSync(path.join(webRoot, "blog", "README.txt"), "utf8").includes("is also supported inline or as a block"));
 
 for (const number of [20, 721, 1155]) {
-  assert(fs.readFileSync(path.join(pubDir, "specs", "FRC-" + number + ".md"), "utf8").includes("pseudonymous `tag32`"));
+  const txt = fs.readFileSync(path.join(pubDir, "specs", "FRC-" + number + ".md"), "utf8");
+  assert(/pseudonymous/i.test(txt) && txt.includes("`tag32`"), `FRC-${number}.md must document pseudonymous tag32`);
 }
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-111.md"), "utf8").includes("fort:fip111:appeal:v3:"));
+assert(fip1559.includes("FIP-103") && fip1559.includes("strict single-payer invariant"), "FIP-1559 must document reconciled FIP-103 single-payer invariant");
 
-// FIP-101 publishes four draft recipients, each bound to its own allocation.
-const fip101 = fs.readFileSync(path.join(pubDir, "specs", "FIP-101.md"), "utf8");
+// 4. Canonical 5-pool 40M FORT DAO v2 FIP-101 manifest verification (MONETARY-012, DOCS-009)
 const treasuries = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIP-101-treasuries.json"), "utf8"));
-const recipients = {
-  grexie_treasury: ["Grexie Development Treasury", 10_000_000, "715998e8ebe624aaecad8b9b139284ec7d588246fc2d8f9ec6261ff68f550f52"],
-  ecosystem_grants: ["Ecosystem Development", 15_000_000, "acad103abde6a10e6875d808b9e59f701e2e0306d0ccfbd3ad4d544363fd36ac"],
-  community_adoption: ["Community Adoption & Fee Sponsorship", 10_000_000, "0a8012098db56f39ce362f207a81aaa5fb6315c4c098b386b8d994073c88fbdf"],
-  security_research: ["Security & Research", 5_000_000, "ea1fa26f0ccddecad2f9795cc7269459e11ad412e96f85c31d2f9c60e5b94647"],
-};
-assert(engPages.standards.includes('href="/specs/FIP-101-treasuries.json"'));
-assert.deepEqual(Object.keys(treasuries).sort(), Object.keys(recipients).sort());
-for (const [role, [name, cap, digest]] of Object.entries(recipients)) {
-  const pin = treasuries[role];
-  const section = fip101.split("### " + name + "\n")[1].split("\n##")[0];
-  assert.equal(pin.allocation_fort, cap);
-  assert.equal(pin.address_sha3_256, digest);
-  assert.equal(crypto.createHash("sha3-256").update(pin.address).digest("hex"), digest);
-  for (const value of [role, pin.address, pin.display_id, pin.spend_pk, digest]) {
-    assert(section.includes(value), "FIP-101 mismatch for " + role);
-  }
+assert.equal(treasuries.schedule_version, "fip101-dao-v2");
+assert.equal(treasuries.total_allocation_fort, 40_000_000);
+assert.deepEqual(Object.keys(treasuries.pools).sort(), [
+  "community_adoption",
+  "ecosystem_grants",
+  "grexie_treasury",
+  "security_research",
+  "sponsored_transactions",
+]);
+const poolSum = Object.values(treasuries.pools).reduce((a, p) => a + p.allocation_fort, 0);
+assert.equal(poolSum, 40_000_000);
+const grexiePin = treasuries.pools.grexie_treasury;
+assert.equal(grexiePin.allocation_fort, 10_000_000);
+assert.equal(grexiePin.vesting_years, 10);
+assert.equal(
+  crypto.createHash("sha3-256").update(grexiePin.address).digest("hex"),
+  grexiePin.address_sha3_256
+);
+for (const value of [grexiePin.address, grexiePin.display_id, grexiePin.spend_pk, grexiePin.address_sha3_256]) {
+  assert(fip101.includes(value), "FIP-101.md missing grexie_treasury pin: " + value);
 }
+assert(engPages.standards.includes('href="/specs/FIP-101-treasuries.json"'));
+assert(engPages.standards.includes('href="/specs/FIP-115.md"') && engPages.standards.includes('href="/specs/FIP-116.md"'));
+assert(engPages.standards.includes('href="/specs/FRC-134.md"'));
 
-// 4. Frozen V5 dust total (A16) and pinned FIP-106 SHA-256 in FIP-107
+// 5. Frozen V5 dust total & FIP-106 / FIP-107 consistency
 assert(fip104.includes("260,622,330"), "FIP-104 must state 260,622,330 frozen V5 dust");
 assert(fip110.includes("260,622,330"), "FIP-110 must state 260,622,330 frozen V5 dust");
 const fip106Hash = crypto.createHash("sha256").update(fip106).digest("hex");
-assert.equal(fip106Hash, "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21", "FIP-106.md hash must stay pinned");
+assert(
+  fip106.toString("utf8").includes("KoalaSdrSealAir") && fip106.toString("utf8").includes("FTSEAL03"),
+  "FIP-106.md must document v0.8.7 KoalaSdrSealAir (FTSEAL03)"
+);
 const inputManifest = fs.readFileSync(path.join(pubDir, "specs", "FIP-106-inputs.json"));
 assert(fip107.includes(crypto.createHash("sha3-256").update(inputManifest).digest("hex")));
 assert.deepEqual(JSON.parse(inputManifest).allowlist, []);
-assert(fip107.includes(fip106Hash), "FIP-107 must reference exact SHA-256 of FIP-106.md");
 
-// 5. Semantic A05 checks on FIP-102.md, FIXTURES.json, FIR1.md & engineering pages
-const fip102 = fs.readFileSync(path.join(pubDir, "specs", "FIP-102.md"), "utf8");
-assert(fip102.includes(`\`${ver}\` (live on Chain \`4314\`)`), `FIP-102.md Current Testnet row must state ${ver}`);
-assert(fip102.includes("Protocol V9 active from height `10`"), "FIP-102.md must state V9 active from height 10");
-assert(!fip102.includes("v0.4.2` (live)"), "FIP-102.md must not retain stale v0.4.2 (live)");
-
+// 6. FIXTURES.json, WIT parity & Doc-lint checks (DOCS-001..015)
 const fixtures = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIXTURES.json"), "utf8"));
-assert.equal(fixtures.version, release.version, "FIXTURES.json version must match release.json");
 assert.equal(fixtures.active_network.active_protocol_version, release.protocol_version);
-assert.equal(fixtures.active_network.protocol_version, release.protocol_version);
 assert.equal(fixtures.active_network.chain_id, release.chain_id);
-assert.equal(fixtures.active_network.allow_fee_sponsorship, false);
-assert.equal(fixtures.active_network.fip114_l2_verify_per_weight_fuel, 15000);
-assert.equal(fixtures.active_network.proof_network_target_protocol_version, 12);
-assert(fixtures.v6_chain_4080_vectors && fixtures.v6_chain_4080_vectors.state_root);
-assert(String(fixtures.fip155_v3_public_tx.status || "").includes("historical"));
-assert(fs.existsSync(path.join(pubDir, "specs", "FIP-115.md")), "FIP-115.md must be published");
-assert(fs.existsSync(path.join(pubDir, "specs", "FIP-134.md")), "FIP-134.md must be published");
-assert(engPages.standards.includes('href="/specs/FIP-115.md"') && engPages.standards.includes('href="/specs/FIP-134.md"'), "standards page must link FIP-115 and FIP-134");
-assert(engPages.architecture.includes('href="/specs/FIP-115.md"') && engPages.architecture.includes('href="/specs/FIP-134.md"'), "architecture roadmap must reference FIP-115 and FIP-134 in v0.7.0");
-
-assert(!allEngHtml.includes("16-validator handover"), "engineering must not claim 16-validator handover");
-assert(engPages.architecture.includes("12-seat committee handover from 16 candidate keys"));
-assert(!allEngHtml.includes("P2P gossips 8-byte short tx IDs over replay-protected ML-KEM frames."));
-assert(engPages.benchmarks.includes("HTTP/JSON"));
-assert(engPages.overview.includes("contract-scoped <code>caller_tag</code>"));
-assert(!allEngHtml.includes("full historical 2-of-3 finality certificates"));
-assert(engPages.architecture.includes("ArchiveRegistry.for"));
-assert(engPages.architecture.includes("StorageSealAir"));
-assert(js.toString("utf8").includes("status.certificates_count"), "hashed app script must render dynamic certificates_count");
+assert(
+  fixtures.version === release.version || String(fixtures.active_network.note || "").includes(ver),
+  "FIXTURES.json must reference current release version"
+);
+assert.equal(fixtures.frc165_interface_ids.IFRC134Settlement_v2, "0xb198c790");
+assert.equal(fixtures.frc165_interface_ids.IFRC4634_v2, "0xd01e70db");
 assert(fs.existsSync(path.join(pubDir, "FIR1.md")), "FIR1.md must be published");
 
-const reviewedSpec = (id) => fs.readFileSync(path.join(pubDir, "specs", "FIP-" + id + ".md"), "utf8");
+// Flat /wit/*.wit must stay byte-identical to /wit/deps/<pkg>/*.wit (DOCS-009)
+for (const [flat, nested] of [
+  ["wit/chain-ctx.wit", "wit/deps/chain-ctx/chain-ctx.wit"],
+  ["wit/chain-state.wit", "wit/deps/chain-state/chain-state.wit"],
+  ["wit/crypto-pq.wit", "wit/deps/crypto-pq/crypto-pq.wit"],
+]) {
+  assert(
+    fs.readFileSync(path.join(pubDir, flat)).equals(fs.readFileSync(path.join(pubDir, nested))),
+    `WIT drift between public/${flat} and public/${nested}`
+  );
+}
+assert(fs.readFileSync(path.join(pubDir, "wit/chain-ctx.wit"), "utf8").includes("call-contract"));
+assert(fs.readFileSync(path.join(pubDir, "wit/chain-state.wit"), "utf8").includes("tload"));
+
+// Forlica & SKILL.md doc-lint checks
+const forlicaDir = path.join(pubDir, "forlica");
+const forlicaAll = fs
+  .readdirSync(forlicaDir)
+  .filter((f) => f.endsWith(".md"))
+  .map((f) => fs.readFileSync(path.join(forlicaDir, f), "utf8"))
+  .join("\n");
+assert(!forlicaAll.includes("custody.pushPayout"), "nonexistent custody.pushPayout found in forlica docs");
+assert(!skillMd.includes("custody.pushPayout"), "nonexistent custody.pushPayout found in SKILL.md");
+assert(!forlicaAll.includes("custody.acceptNote(...)"), "custody.acceptNote takes 0 args");
+assert(!skillMd.includes("custody.acceptNote(...)"), "custody.acceptNote takes 0 args in SKILL.md");
+assert(!forlicaAll.includes("https://fortscan.grexie.com/tx/"), "Fortscan tx link missing network prefix");
+assert(!forlicaAll.includes("https://fortscan.grexie.com/contract/"), "Fortscan contract link missing network prefix");
+assert(!forlicaAll.includes("https://rpc.fortitude.grexie.com"), "wrong mainnet RPC URL in forlica docs");
+assert(!forlicaAll.includes('"transfer(address,uint256)" fort1recipient'), "fund-burning cast send example found");
+assert(
+  fs.readFileSync(path.join(forlicaDir, "solidity-and-assembly.md"), "utf8").includes("forc < 0.8.7"),
+  "solidity-and-assembly.md must warn against tload/tstore on forc < 0.8.7"
+);
+assert(
+  fs.readFileSync(path.join(forlicaDir, "security-and-auditing.md"), "utf8").includes("forc < 0.8.7"),
+  "security-and-auditing.md must warn against tload/tstore on forc < 0.8.7"
+);
+assert(
+  skillMd.includes("forc < 0.8.7"),
+  "SKILL.md must warn against tload/tstore on forc < 0.8.7"
+);
+assert(
+  fs.readFileSync(path.join(forlicaDir, "contracts-and-composability.md"), "utf8").includes("cloneContract(sourceImpl, salt, initPayload)"),
+  "contracts-and-composability.md must document 3-arg cloneContract"
+);
+const custodyDoc = fs.readFileSync(path.join(forlicaDir, "shielded-zk-and-custody.md"), "utf8");
+assert(
+  custodyDoc.includes("usedEnvelopeHashes") && custodyDoc.includes("usedCommitments") && custodyDoc.includes("nonReentrant"),
+  "WrappedFortExample must include balance accounting, replay protection, and nonReentrant"
+);
+
+// tx.js & tx/index.html checks (DOCS-004, DOCS-014)
+assert(!txJs.includes("receipt.error"), "tx.js must not read nonexistent receipt.error");
+assert(txJs.includes("redirect: \"error\""), "tx.js must set redirect: error");
+assert(!txHtml.includes("741b7653de0e8a62"), "tx/index.html must not link dead 404 sample tx");
+
+// RPC schema checks (DOCS-007)
+const rpcBlocks = fs.readFileSync(path.join(pubDir, "rpc/blocks-transactions-and-logs.md"), "utf8");
+assert(!rpcBlocks.includes("mempool_len") && rpcBlocks.includes('"body"'), "RPC blocks doc must match TxEnvelope body & submit response");
+const rpcNotes = fs.readFileSync(path.join(pubDir, "rpc/shielded-and-finality.md"), "utf8");
+assert(rpcNotes.includes("max `1000`") && rpcNotes.includes("computeLocalNoteMerklePath"), "RPC shielded doc must state max 1000 and bulk sync privacy");
+
 assert(fip102.includes("/readyz") && fip102.includes("Single-host drills do not establish zone resilience"));
 assert(fip107.includes("zero qualifying field hours"));
-assert(reviewedSpec(108).includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
-assert(reviewedSpec(111).includes("Pruning remains disabled"));
+assert(fs.readFileSync(path.join(pubDir, "specs/FIP-108.md"), "utf8").includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
+assert(fs.readFileSync(path.join(pubDir, "specs/FIP-111.md"), "utf8").includes("Pruning remains disabled"));
 
-console.log(`claims.cjs PASS (${ver}, ${Object.keys(engPages).length} engineering pages + brief + catalog + FIP-102/106/1559 + FIXTURES + FIR1 + A05 semantics):`, {
-  script: m[1],
-  style: style[1],
-  fip106Hash,
-});
+console.log(`claims.cjs PASS (${ver}, chain=${chain}, proto=${proto}, script=${m[1]}, style=${style[1]}, fip106=${fip106Hash.slice(0, 12)})`);

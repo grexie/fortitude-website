@@ -1,10 +1,10 @@
 # Contracts, Historical Archive State, Custody & Proofs
 
-Fortitude **`v0.8.3`** (live on Maranaia Chain `4314`) supports **arbitrary-height historical archive state queries** directly on archive/full nodes — with full EVM parity for `fort_call`, `fort_getStorageAt`, `fort_getAccount`, `fort_getCode`, and `GET /custody` at any historical finalized block height `H` (from `earliest_historical_state_height` up to `finalized_height`).
+Fortitude **`v0.8.7`** (Protocol V14 on Maranaia Chain `4314`) supports **arbitrary-height historical archive state queries** directly on archive/full nodes — with full EVM parity for `fort_call`, `fort_getStorageAt`, `fort_getAccount`, `fort_getCode`, and `GET /custody` at any historical finalized block height `H` (from `earliest_historical_state_height` up to `finalized_height`).
 
 ## Read-Only Contract Calls (`fort_call` / `POST /call`)
 
-Executes a contract call inside `FortVm` without mutating ledger state. When a historical block height is provided on a `v0.8.3+` node, `FortVm` executes against a read-only `HistoricalStateView` pinned to block `H` (matching block `H`'s `block.number`, `block.timestamp`, active protocol version, cross-contract calls, and `FIP-115` custody state).
+Executes a contract call inside `FortVm` without mutating ledger state. When a historical block height is provided, `FortVm` executes against a read-only `HistoricalStateView` pinned to block `H` (matching block `H`'s `block.number`, `block.timestamp`, active protocol version, cross-contract calls, and `FIP-115` custody state).
 
 ### JSON-RPC (`fort_call`)
 
@@ -67,8 +67,9 @@ curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/code/fort1..." | jq 
 | `fort_getBucket` | `GET /custody/{contract}/bucket/{bucket_id}[?height=H]` | Returns exclusive reservation bucket state (`exists`, `balance`, `encumbered_balance`, `acceptance_expiry`, `final_reclaim_height`, `effective_state`) |
 
 ```bash
-# Latest or historical custody info on live Maranaia (append ?height=H for any height >= earliest_historical_state_height)
-curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/custody/fort10r974ha5q907yassnjg7uqend2jyam8vrsxvcl297ryea4ysuwqqkffa4v" | jq .
+# Latest or historical custody info (replace <contract_address> with any deployed FIP-115 contract;
+# append ?height=H for any height >= earliest_historical_state_height)
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/custody/<contract_address>" | jq .
 ```
 
 ## Sparse Merkle State Proofs (`fort_getProof`)
@@ -87,4 +88,4 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
 
 ## `FIP-103` Fee-Sponsor Budgets
 
-- **`fort_getSponsorBudget`** / **`GET /sponsor/{sponsor_id_hex}`**: Inspects a registered gas-sponsor's remaining per-epoch budget and replay-protection nonce status.
+- **`fort_getSponsorBudget`** / **`GET /sponsor/{sponsor_id_hex}`**: Inspects a registered gas-sponsor's budget accounting, returning `{sponsor_id, remaining_budget, max_fee_per_tx, max_spend_per_epoch, epoch_spent, current_epoch, last_epoch}` (sponsor replay protection uses transaction nullifiers/nonces inside the sponsor envelope rather than a separate nonce field on this endpoint).

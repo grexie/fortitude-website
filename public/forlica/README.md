@@ -27,14 +27,14 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 ## `forc` CLI Quick Reference
 
 ```bash
-# Compile a contract (defaults to V7+ --storage slots in forc v0.8.3+)
+# Compile a contract (defaults to V7+ --storage slots in forc v0.8.7+)
 forc build Counter.for \
   --out counter.wasm \
   --solid counter.solid \
   --abi counter.abi.json \
   --layout counter.layout.json
 
-# Compile a FIP-114 Level 2 shielded ZK contract + circuit manifest
+# Compile a FIP-114 Level 2 shielded ZK contract + FTL2ST02 circuit manifest
 forc build PrivateToken.for \
   --out token.wasm \
   --solid token.solid \

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) | Chain 4314 Testnet Transaction Inspector</title>
-  <meta name="description" content="Inspect live Chain 4314 testnet transactions, finality status, shielded note commitments, nullifiers, and fort:rcpt:v3: contract events on Fortitude v0.8.3 (Live Maranaia Chain 4314, Protocol V13)." />
+  <meta name="description" content="Inspect live Chain 4314 testnet transactions, finality status, shielded note commitments, nullifiers, and fort:rcpt:v3: contract events on Fortitude v0.8.7 (Maranaia Chain 4314, Protocol V14)." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/tx/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -51,7 +51,7 @@
       <div class="page-breadcrumb">
         <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Transaction Inspector</span>
       </div>
-      <div class="eyebrow">Fortitude v0.8.3 (Maranaia Chain 4314, Protocol V13–V14)</div>
+      <div class="eyebrow">Fortitude v0.8.7 (Maranaia Chain 4314, Protocol V14)</div>
       <h1>Inspect a Chain 4314 transaction.</h1>
       <p>Native <code>FORT</code> senders, recipients, and amounts are shielded at consensus. Enter any 64-character hex transaction hash to inspect its finalized block, quorum certificate status, fuel accounting, cryptographic nullifiers, note commitments, and public contract receipts directly from <code>rpc.testnet-maranaia.fortitude.grexie.com</code>.</p>
     </div>
@@ -66,14 +66,13 @@
         </div>
         <form id="tx-form" class="faucet-form" novalidate>
           <label class="f-label" for="tx-input">Transaction Hash (64-character hex, optional 0x prefix)</label>
-          <input id="tx-input" class="f-input" type="text" placeholder="741b7653de0e8a62d74c9ca2183e4ee473c7ae8a5c0cd52cb0cc7571f467aba0" maxlength="66" autocomplete="off" spellcheck="false" />
+          <input id="tx-input" class="f-input" type="text" placeholder="Enter any 64-character hexadecimal Chain 4314 transaction hash" maxlength="66" autocomplete="off" spellcheck="false" />
           <div class="faucet-actions">
             <button class="btn btn-primary" id="tx-submit" type="submit">Inspect transaction</button>
-            <a class="btn btn-secondary" href="/tx/741b7653de0e8a62d74c9ca2183e4ee473c7ae8a5c0cd52cb0cc7571f467aba0">Sample: FRC-34 Deploy</a>
-            <a class="btn btn-secondary" href="/tx/3f53b3b9846f451c4d35f199008088cb4e5404b105376fa2c82f1f5975d3e2ba">Sample: tFRC20 Deploy</a>
+            <a class="btn btn-secondary" href="https://fortscan.grexie.com/testnet-maranaia" target="_blank" rel="noopener noreferrer">Browse live Chain 4314 transactions on Fortscan</a>
           </div>
         </form>
-        <p class="faucet-sub" id="tx-message">Paste a Chain 4314 transaction hash above or pick a live sample transaction.</p>
+        <p class="faucet-sub" id="tx-message">Paste a Chain 4314 transaction hash above or copy a live transaction hash from Fortscan.</p>
       </div>
 
       <div id="tx-details" class="arch-grid mt-24" hidden>
@@ -89,7 +88,7 @@
         <div class="arch-card">
           <div class="wit-header">
             <h3>Shielded Pool &amp; Contract Metadata</h3>
-            <span class="wit-pill" id="tx-kind-pill">Shielded V12</span>
+            <span class="wit-pill" id="tx-kind-pill">Shielded V14</span>
           </div>
           <p class="faucet-sub">Sender wallet, recipient wallet, and native FORT amounts stay private inside the KoalaBear FRI ZK-STARK proof and ML-KEM-768 encrypted notes.</p>
           <ul class="crate-list" id="tx-crypto-list"></ul>

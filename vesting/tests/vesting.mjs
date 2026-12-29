@@ -4,8 +4,12 @@ import {readFileSync} from 'node:fs';
 import {createHash, randomBytes, createCipheriv, createDecipheriv, hkdfSync} from 'node:crypto';
 import {
   NETWORK,
+  NETWORKS,
   MARANAIA_NETWORK,
+  MAINNET_DAO_CONTRACT,
   MAINNET_DAO_ADDRESS_HEX,
+  MARANAIA_DAO_CONTRACT,
+  MARANAIA_DAO_ADDRESS_HEX,
   funds,
   maranaiaFunds,
   UNIT,
@@ -16,6 +20,7 @@ import {
   KOALABEAR_PRIME,
   isReleasable,
   isCanonicalKoalaSpendPk,
+  decodeFort1Hex,
   canTriggerFund,
   fetchDaoAccess,
   SEL_GRANT_AUTHORITY,
@@ -30,6 +35,7 @@ import {
 import {pair} from '../public/wallet.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../../public/specs/FIP-101-treasuries.json', import.meta.url)));
+const grexieManifest = manifest.pools?.grexie_treasury ?? manifest.grexie_treasury;
 const pin = {
   chainId: 4134,
   genesisHash: '12'.repeat(32),
@@ -89,7 +95,7 @@ function makeRead(activePin = pin, roster = funds, elapsedMs = TERM_10Y / 2n) {
     const cfg = Buffer.alloc(1225);
     cfg[0] = fund.role;
     cfg.writeBigUInt64LE(BigInt(activePin.genesisMs), 1);
-    Buffer.from(manifest.grexie_treasury.address.slice(7), 'base64url').copy(cfg, 9, 0, 1216);
+    Buffer.from(grexieManifest.address.slice(7), 'base64url').copy(cfg, 9, 0, 1216);
     return { ...h, value_hex: cfg.toString('hex') };
   };
 }
@@ -123,7 +129,9 @@ test('mainnet preview stays offline and follows the exact 10y Grexie + 20y DAO f
     funds.map(f => f.cap),
     [10_000_000n, 15_000_000n, 5_000_000n, 5_000_000n, 5_000_000n].map(x => x * UNIT)
   );
-  assert.equal(funds[0].cap, BigInt(manifest.grexie_treasury.allocation_fort) * UNIT);
+  assert.equal(funds[0].cap, BigInt(grexieManifest.allocation_fort) * UNIT);
+  assert.equal(NETWORKS.maranaia.explorerPathPrefix, '/testnet-maranaia');
+  assert.equal(NETWORKS.mainnet.explorerPathPrefix, '/mainnet');
 });
 
 test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor', async () => {
@@ -179,6 +187,26 @@ test('verify all five contracts (1225B Grexie shielded + 42B DAO feeds) at one f
   assert.equal(advanced.height, mData.height + 1);
   assert.ok(advanced.rows[0].due > mData.rows[0].due);
   assert.equal(advanced.rows[0].released, mData.rows[0].released);
+
+  // DOCS-010: advanceIdleHead must reject unfinalized height mismatch and timestamp regression
+  await assert.rejects(
+    advanceIdleHead(
+      mData,
+      { height: mData.height + 2, finalizedHeight: mData.height + 1, stateRoot: mData.stateRoot, txCount: 0 },
+      mPin,
+      () => { throw new Error('must reject before fetching'); },
+      maranaiaFunds
+    )
+  );
+  await assert.rejects(
+    advanceIdleHead(
+      mData,
+      { height: mData.height + 1, finalizedHeight: mData.height + 1, stateRoot: mData.stateRoot, txCount: 0 },
+      mPin,
+      () => ({ chain_id: 4314, height: mData.height + 1, state_root: Array(32).fill(171), timestamp_ms: mData.time - 1 }),
+      maranaiaFunds
+    )
+  );
 
   // Tamper checks (fail-closed)
   for (const [path, change] of [
@@ -373,7 +401,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, proposal, stage = 0, deleteMsg, stage2Resp, validResp;
+  let sent, key, session, proposal, stage = 0, stage1Resp, stage2Resp, validResp;
   const pollCursors = [];
   const ackedSks = [];
   const wallet = 'https://honeypot.grexie.com';
@@ -391,7 +419,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
         if (body.type === 'wc_session_request') {
           stage++;
           if (stage === 1) {
-            deleteMsg = pack(session, row.topic, { type: 'wc_session_delete', reason: 'peer' }, '200', 'outer-del-1');
+            stage1Resp = pack(session, row.topic, { type: 'wc_session_response', id: body.id, error: { message: 'rejected' } }, '200', 'outer-err-1');
           } else if (stage === 2) {
             stage2Resp = pack(session, row.topic, { type: 'wc_session_response', id: body.id, result: 'ee'.repeat(32) }, '180', 'outer-resp-2');
             validResp = stage2Resp;
@@ -415,9 +443,9 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
         });
       }
       pollCursors.push(row.afterSk ?? null);
-      if (stage === 1) return Response.json({ messages: [deleteMsg] });
+      if (stage === 1) return Response.json({ messages: [stage1Resp] });
       if (stage === 2) {
-        const mutatedReplay = { ...deleteMsg, id: 'mutated-outer-id-999', sk: '150' };
+        const mutatedReplay = { ...stage1Resp, id: 'mutated-outer-id-999', sk: '150' };
         return Response.json({ messages: [mutatedReplay, validResp] });
       }
       const mutatedRespReplay = { ...stage2Resp, id: 'mutated-resp-id-999', sk: '120' };
@@ -428,12 +456,71 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
     return Response.json({});
   };
   const wc = await pair(launch, pin);
-  await assert.rejects(wc.release(0), /Honeypot disconnected/);
+  await assert.rejects(wc.release(0), /Honeypot declined/);
   assert.equal(await wc.release(0), 'ee'.repeat(32));
   assert.equal(await wc.release(1), 'ff'.repeat(32));
   assert.deepEqual(pollCursors, [null, '200', '200']);
   assert.ok(!ackedSks.includes('150') && !ackedSks.includes('120'), 'mutated-row.id replays must never be re-acked');
   await wc.disconnect();
+});
+
+test('peer wc_session_delete immediately deactivates session and triggers onDisconnect (DOCS-010)', async t => {
+  const old = global.fetch;
+  global.location = { origin: 'https://vesting.fortitude.grexie.com' };
+  t.after(() => { global.fetch = old; delete global.location; });
+  let sent, key, session, proposal, deleteMsg, fetchCountAfterDelete = 0, deleted = false, onDisconnectCalls = 0;
+  const wallet = 'https://honeypot.grexie.com';
+  const launch = link => {
+    const uri = new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
+    key = Buffer.from(new URLSearchParams(uri.split('?')[1]).get('symKey'), 'hex');
+    proposal = unpack(key, sent);
+  };
+  global.fetch = async (url, opts) => {
+    if (deleted) fetchCountAfterDelete++;
+    const row = JSON.parse(opts.body);
+    if (url.endsWith('/publish')) {
+      sent = row;
+      if (session && row.topic === hash(session)) {
+        const body = unpack(session, row);
+        if (body.type === 'wc_session_request') {
+          deleteMsg = pack(session, row.topic, { type: 'wc_session_delete', reason: 'peer' }, '300', 'del-1');
+        }
+      }
+    } else if (url.endsWith('/poll')) {
+      if (row.topic === hash(key)) {
+        const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
+        const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
+        const secret = await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, peer.privateKey, 256);
+        session = Buffer.from(hkdfSync('sha256', Buffer.from(secret), Buffer.alloc(32), 'honeypot:wc:e2e:v2', 32));
+        return Response.json({
+          messages: [pack(key, row.topic, {
+            type: 'wc_session_settle', proposalId: proposal.id,
+            responderPublicKey: Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex'),
+            accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
+          }, '10', 'settle-1')]
+        });
+      }
+      return Response.json({ messages: [deleteMsg] });
+    }
+    return Response.json({});
+  };
+  const wc = await pair(launch, pin, funds, { onDisconnect: () => { onDisconnectCalls++; } });
+  await assert.rejects(wc.release(0), /Honeypot disconnected/);
+  assert.equal(onDisconnectCalls, 1);
+  deleted = true;
+  await assert.rejects(wc.release(0), /Unable to verify/);
+  assert.equal(fetchCountAfterDelete, 0, 'inactive session must fail locally without network calls');
+});
+
+test('decodeFort1Hex enforces full Bech32m checksum and rejects mixed case (DOCS-010)', () => {
+  assert.equal(decodeFort1Hex(MAINNET_DAO_CONTRACT), MAINNET_DAO_ADDRESS_HEX);
+  assert.equal(decodeFort1Hex(MARANAIA_DAO_CONTRACT), MARANAIA_DAO_ADDRESS_HEX);
+  assert.equal(decodeFort1Hex(MARANAIA_DAO_CONTRACT.toUpperCase()), MARANAIA_DAO_ADDRESS_HEX);
+  // Single-character mutation must fail Bech32m checksum
+  const mutated = MARANAIA_DAO_CONTRACT.slice(0, -1) + (MARANAIA_DAO_CONTRACT.endsWith('h') ? 'q' : 'h');
+  assert.equal(decodeFort1Hex(mutated), null);
+  // Mixed case must fail BIP-350
+  assert.equal(decodeFort1Hex('Fort1' + MARANAIA_DAO_CONTRACT.slice(5)), null);
 });
 
 test('Withdraw and Release to DAO are visible to Grexie Development, and Release to DAO also to DAO authority/voters', async () => {
@@ -503,4 +590,26 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
     maranaiaFunds.map(f => canTriggerFund(f, voterSess, voterDao)),
     [false, true, true, true, true]
   );
+
+  // 6. DOCS-010: fetchDaoAccess fails closed on split-head OR omitted height/state_root when expectedHead is provided
+  const verifiedHead = { height: 500, stateRoot: 'ab'.repeat(32) };
+  await assert.rejects(
+    fetchDaoAccess(
+      MARANAIA_NETWORK,
+      daoAuthSess,
+      (p, b) => ({ ...mockDaoRead(p, b), height: 501, state_root: 'cd'.repeat(32) }),
+      verifiedHead
+    )
+  );
+  await assert.rejects(
+    fetchDaoAccess(MARANAIA_NETWORK, daoAuthSess, mockDaoRead, verifiedHead),
+    'omitted height/state_root must fail closed when expectedHead is provided'
+  );
+  const pinnedDao = await fetchDaoAccess(
+    MARANAIA_NETWORK,
+    daoAuthSess,
+    (p, b) => ({ ...mockDaoRead(p, b), height: 500, state_root: 'ab'.repeat(32) }),
+    verifiedHead
+  );
+  assert.equal(pinnedDao.isGrantAuthority, true);
 });

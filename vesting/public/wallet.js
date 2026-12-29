@@ -1,4 +1,6 @@
 // Honeypot's WalletConnect v2 relay profile. All pairing state is ephemeral.
+// Note (PQ boundary): Browser WebCrypto currently provides classical X25519 + HKDF ("honeypot:wc:e2e:v2"),
+// compatible with Honeypot's responder fallback alongside its hybrid X25519+ML-KEM-768 ("pq-v3") mode.
 import {NETWORK, funds, hex, unhex, digest, requireValid} from './chain.js';
 const wallet = 'https://honeypot.grexie.com';
 const defaultRpcUrl = 'https://rpc.mainnet.fortitude.grexie.com';
@@ -81,7 +83,12 @@ async function seal(key, topic, senderId, payload) {
   return toBase64Url(combined);
 }
 async function open(key, topic, senderId, ciphertext) {
-  requireValid(typeof ciphertext === 'string' && ciphertext.length < 65536);
+  requireValid(
+    typeof ciphertext === 'string' &&
+    ciphertext.length > 0 &&
+    ciphertext.length < 65536 &&
+    /^[A-Za-z0-9_-]+$/.test(ciphertext)
+  );
   const pad = ciphertext.length % 4 === 0 ? '' : '='.repeat(4 - (ciphertext.length % 4));
   const bytes = Uint8Array.from(atob(ciphertext.replaceAll('-','+').replaceAll('_','/') + pad), c=>c.charCodeAt(0));
   requireValid(bytes.length >= 29 && bytes[0] === 1);
@@ -106,7 +113,7 @@ async function publish({key,topic,auth}, data) {
   const ts = Date.now();
   await relay('publish',{id:id(),topic,sender,auth,ts,ciphertext:await seal(key,topic,sender,{...data,ts})});
 }
-async function receive(chan, matches) {
+async function receive(chan, matches, onDelete) {
   const {key,topic,auth} = chan;
   const end = Date.now()+120000;
   while (Date.now()<end) {
@@ -129,7 +136,10 @@ async function receive(chan, matches) {
         if (!(matches(body) || body.type === 'wc_session_delete')) continue;
         rememberMessageId(chan, replayKey);
         if (row.sk) await relay('ack',{topic,auth,sks:[row.sk]}).catch(()=>{});
-        if (body.type === 'wc_session_delete') throw new Error('Honeypot disconnected.');
+        if (body.type === 'wc_session_delete') {
+          onDelete?.();
+          throw new Error('Honeypot disconnected.');
+        }
         return body;
       }
       const nextSk = typeof res?.nextSk === 'string' && res.nextSk.length > 0 ? res.nextSk : undefined;
@@ -149,7 +159,7 @@ async function channel(bytes) {
     seenMessageIds: new Set(),
   };
 }
-export async function pair(launch, pin = NETWORK, roster = funds) {
+export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect } = {}) {
   // Bind the wallet call to the exact reviewed genesis and chain ID used for RPC reads.
   const genesis_hash = pin?.genesisHash;
   unhex(genesis_hash,32);
@@ -218,7 +228,11 @@ export async function pair(launch, pin = NETWORK, roster = funds) {
       const requestId = id();
       const params = [{to:roster[index].to,data:[33,173,3,9],value:'0',gas_limit:2000000,chain_id:chainId,genesis_hash,rpc_url:rpcUrl}];
       await publish(session,{type:'wc_session_request',id:requestId,chainId:chain,method,params});
-      const reply = await receive(session,b=>b.type==='wc_session_response' && b.id===requestId);
+      const reply = await receive(
+        session,
+        b=>b.type==='wc_session_response' && b.id===requestId,
+        () => { active = false; onDisconnect?.(); }
+      );
       if (reply.error) throw new Error('Honeypot declined or could not complete the call.');
       requireValid(typeof reply.result === 'string' && /^(?:0x)?[a-f0-9]{64}$/i.test(reply.result));
       return reply.result.toLowerCase().replace(/^0x/,'');

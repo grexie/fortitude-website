@@ -64,8 +64,8 @@ HOW TO CREATE A BLOG POST
    \text{fuel} = 65{,}000 + 15{,}000 \cdot 2^{\text{log\_rows} - 8}
    $$
 
-   Raw standard MathML (`<math xmlns="http://www.w3.org/1998/Math/MathML">...</math>`)
-   is also supported inline or as a block.
+   All raw HTML (including raw `<math>` tags) is escaped as literal text for
+   XSS safety — write all mathematical formulas using LaTeX (`$...$` / `$$...$$`).
 
 HOW TO ADD IMAGES
 -----------------

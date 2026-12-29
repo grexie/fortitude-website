@@ -177,6 +177,7 @@ export const NETWORKS = Object.freeze({
     funds: maranaiaFunds,
     daoContract: MARANAIA_DAO_CONTRACT,
     explorerOrigin: 'https://fortscan.grexie.com',
+    explorerPathPrefix: '/testnet-maranaia',
   }),
   mainnet: Object.freeze({
     id: 'mainnet',
@@ -187,6 +188,7 @@ export const NETWORKS = Object.freeze({
     funds,
     daoContract: MAINNET_DAO_CONTRACT,
     explorerOrigin: 'https://fortscan.grexie.com',
+    explorerPathPrefix: '/mainnet',
   }),
 });
 
@@ -331,14 +333,20 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
 export async function advanceIdleHead(prevHead, ev, pin = NETWORK, read, roster = funds) {
   requireValid(prevHead && ev && pin && prevHead.stateRoot === ev.stateRoot && ev.txCount === 0);
   const expectedChain = pin.chainId ?? 4134;
-  const targetHeight = Math.max(ev.height, ev.finalizedHeight);
-  requireValid(Number.isSafeInteger(targetHeight) && targetHeight > prevHead.height);
+  // Require strict finality parity — never advance UI state on unfinalized heights (DOCS-010).
+  requireValid(
+    Number.isSafeInteger(ev.height) &&
+    Number.isSafeInteger(ev.finalizedHeight) &&
+    ev.finalizedHeight === ev.height
+  );
+  const targetHeight = ev.finalizedHeight;
+  requireValid(targetHeight > prevHead.height);
   const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
   const block = await fetcher('block-header/' + targetHeight);
   const time = block.timestamp_ms;
   requireValid(block.chain_id === expectedChain && block.height === targetHeight &&
     asHex(block.state_root, 32) === prevHead.stateRoot && Number.isSafeInteger(time) &&
-    time >= pin.genesisMs);
+    time >= pin.genesisMs && time >= prevHead.time);
   const maxAge = pin.maxBlockAgeMs === undefined ? 300000 : pin.maxBlockAgeMs;
   if (time - Date.now() > 300000 || (maxAge !== null && Date.now() - time > maxAge)) {
     throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
@@ -369,9 +377,35 @@ export async function receipt(hash, pin = NETWORK, read) {
 }
 
 const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const BECH32M_CONST = 0x2bc830a3;
+const BECH32_GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+
+function bech32Polymod(values) {
+  let chk = 1;
+  for (const v of values) {
+    const top = chk >>> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ v;
+    for (let i = 0; i < 5; i++) {
+      if ((top >>> i) & 1) chk ^= BECH32_GEN[i];
+    }
+  }
+  return chk >>> 0;
+}
+
+function bech32HrpExpand(hrp) {
+  const out = [];
+  for (let i = 0; i < hrp.length; i++) out.push(hrp.charCodeAt(i) >>> 5);
+  out.push(0);
+  for (let i = 0; i < hrp.length; i++) out.push(hrp.charCodeAt(i) & 31);
+  return out;
+}
+
 export function decodeFort1Hex(address) {
   if (typeof address !== 'string') return null;
-  const lower = address.trim().toLowerCase();
+  const trimmed = address.trim();
+  // Reject mixed-case Bech32m strings per BIP-350.
+  if (trimmed !== trimmed.toLowerCase() && trimmed !== trimmed.toUpperCase()) return null;
+  const lower = trimmed.toLowerCase();
   const sep = lower.lastIndexOf('1');
   if (sep < 1 || lower.slice(0, sep) !== 'fort' || sep + 7 > lower.length) return null;
   const data = [];
@@ -380,6 +414,8 @@ export function decodeFort1Hex(address) {
     if (v < 0) return null;
     data.push(v);
   }
+  // Full Bech32m checksum verification (DOCS-010).
+  if (bech32Polymod([...bech32HrpExpand('fort'), ...data]) !== BECH32M_CONST) return null;
   const payload = data.slice(0, -6);
   let acc = 0, bits = 0;
   const out = [];
@@ -398,15 +434,31 @@ export function decodeFort1Hex(address) {
 /**
  * Inspects FortitudeGrantsDAO on-chain authority and connected account voting power so the UI
  * reveals `Release to DAO` strictly to the DAO grant authority or active DAO voters.
+ * When `expectedHead` is supplied, every RPC response carrying `height`/`state_root` MUST match
+ * the verified `expectedHead` (DOCS-010).
  */
-export async function fetchDaoAccess(pin, session, read) {
+export async function fetchDaoAccess(pin, session, read, expectedHead = null) {
   if (!pin?.daoContract || !session) return null;
   const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
   const dao = pin.daoContract;
+  const checkHead = res => {
+    if (!expectedHead) return;
+    // Fail closed unconditionally when expectedHead is provided: omitting height or state_root MUST reject (DOCS-010).
+    requireValid(
+      Boolean(res) &&
+      res.height === expectedHead.height &&
+      asHex(res.state_root, 32) === expectedHead.stateRoot
+    );
+  };
   const [authCall, bootCall] = await Promise.all([
     fetcher('call', { to: dao, data_hex: SEL_GRANT_AUTHORITY }),
     fetcher('call', { to: dao, data_hex: SEL_BOOTSTRAP_MODE }),
   ]);
+  checkHead(authCall);
+  checkHead(bootCall);
+  if (authCall.height !== undefined && bootCall.height !== undefined) {
+    requireValid(authCall.height === bootCall.height && asHex(authCall.state_root, 32) === asHex(bootCall.state_root, 32));
+  }
   const grantAuthority = asHex(authCall.output_hex, 32);
   const bootstrapMode = unhex(bootCall.output_hex, 1)[0] !== 0;
 
@@ -418,6 +470,7 @@ export async function fetchDaoAccess(pin, session, read) {
     if (addrHex) {
       try {
         const tagCall = await fetcher('call', { to: dao, data_hex: SEL_TAG_BY_DISPLAY_ADDR + addrHex });
+        checkHead(tagCall);
         const resolved = asHex(tagCall.output_hex, 32);
         if (!/^0+$/.test(resolved)) callerTag = resolved;
       } catch {}
@@ -429,6 +482,7 @@ export async function fetchDaoAccess(pin, session, read) {
   if (callerTag && !isGrantAuthority) {
     try {
       const vpCall = await fetcher('call', { to: dao, data_hex: SEL_EFFECTIVE_VOTING_POWER + callerTag });
+      checkHead(vpCall);
       votingPower = amount(vpCall.output_hex);
     } catch {}
   }
@@ -540,10 +594,11 @@ export function subscribeHead(pin, { onHead, onStatus } = {}) {
       if (!ev || ev.chain_id !== expectedChain ||
         !Number.isSafeInteger(ev.height) || ev.height <= 0 ||
         !Number.isSafeInteger(ev.finalized_height) ||
+        ev.finalized_height !== ev.height ||
         typeof ev.state_root !== 'string') return;
       backoffMs = 1000;
       setStatus('live');
-      const h = Math.max(ev.height, ev.finalized_height);
+      const h = ev.finalized_height;
       if (h > lastHeight || (h === lastHeight && ev.state_root !== lastStateRoot)) {
         lastHeight = h;
         lastStateRoot = ev.state_root;

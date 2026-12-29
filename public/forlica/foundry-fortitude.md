@@ -19,7 +19,7 @@ Unlike EVM-only external compiler shims, `foundry-fortitude` extends Foundry's e
 
 ## 1. Installation
 
-Install Fortitude `v0.8.4+` (`fort` and `forc` from [GitHub Releases](https://github.com/grexie/fortitude/releases)), then build or install `foundry-fortitude` (Rust `1.100+`):
+Install Fortitude **`v0.8.7+`** (`fort` and `forc >= 0.8.7` from [GitHub Releases](https://github.com/grexie/fortitude/releases) — prebuilt tarballs for `linux-amd64`, `linux-arm64`, and `darwin-arm64` with `SHA256SUMS.txt`), then build or install `foundry-fortitude` (Rust `1.100+`):
 
 ```bash
 git clone https://github.com/grexie/foundry-fortitude.git
@@ -68,7 +68,7 @@ maranaia = "https://rpc.testnet-maranaia.fortitude.grexie.com"
 local = "http://127.0.0.1:8545"
 ```
 
-Built-in RPC aliases `maranaia` (`https://rpc.testnet-maranaia.fortitude.grexie.com`), `testnet-maranaia`, `fortitude-testnet`, and `fortitude` (`https://rpc.fortitude.grexie.com`) work out of the box even without `[rpc_endpoints]`.
+Built-in RPC aliases `maranaia` (`https://rpc.testnet-maranaia.fortitude.grexie.com`), `testnet-maranaia`, `fortitude-testnet`, and `fortitude` (`https://rpc.mainnet.fortitude.grexie.com`) work out of the box even without `[rpc_endpoints]`.
 
 ## 3. Compiling & Formatting (`forge build`, `forge fmt`)
 
@@ -205,7 +205,9 @@ cast sig --network fortitude "transfer(tag32,uint256)"
 cast call fort1... "totalSupply()(uint256)" --rpc-url maranaia
 
 # State-mutating shielded contract call (via ~/.fortitude/wallets/deployer.json or local Anvil)
-cast send fort1... "transfer(address,uint256)" fort1recipient... 1000 \
+# IMPORTANT: FRC-20 balances are keyed by 32-byte contract-scoped `tag32` (NOT raw `fort1...` display addresses!).
+# Passing a raw `fort1...` display address to `FRC-20.transfer` permanently burns tokens into an unspendable tag.
+cast send fort1... "transfer(tag32,uint256)" 0x<recipient_contract_scoped_tag32> 1000 \
   --network fortitude \
   --rpc-url maranaia \
   --wallet deployer \
@@ -221,4 +223,4 @@ Launch a local Fortitude devnet backed by the same in-process WASI Preview 2 VM 
 anvil --network fortitude --port 8545
 ```
 
-Local `anvil --network fortitude` serves `/healthz`, `/status`, `/call`, `/deploy`, `/tx`, `/code/<addr>`, `/receipt/<hash>`, `/storage/<addr>/<slot>`, `/nullifier/<hex>`, and JSON-RPC helpers (`fort_chainId`, `fort_blockNumber`, `fort_stateRoot`, `fort_advanceEpoch`, `fort_dealShielded`, `anvil_nodeInfo`), allowing `forge create --rpc-url http://127.0.0.1:8545 --broadcast`, `cast call`, `cast send`, and `cast receipt` to run completely offline against local WASI P2 state.
+Local `anvil --network fortitude` serves `/healthz`, `/status`, `/call`, `/deploy`, `/tx`, `/code/<addr>`, `/receipt/<hash>`, `/storage/<addr>/<slot>`, `/nullifier/<hex>`, and JSON-RPC helpers (`fort_chainId`, `fort_blockNumber`, `fort_stateRoot`, `fort_advanceEpoch`, `fort_dealShielded`, `anvil_nodeInfo`), allowing `forge create --rpc-url http://127.0.0.1:8545 --broadcast`, `cast call`, `cast send`, and `cast receipt` to run completely offline against local WASI P2 state. *(Note: `anvil --network fortitude` is a local single-node devnet simulation — its reported finalized heights do not carry multi-validator ML-DSA-65 BFT quorum certificates.)*

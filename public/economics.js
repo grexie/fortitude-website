@@ -8,7 +8,7 @@
   const ERA_0_TOTAL_FORT = 30_000_000;
   const ERA_DAYS = 1_460; // 4 nominal years (35,040 hourly epochs)
   const SECONDS_PER_DAY = 86_400;
-  const VALIDATOR_OPERATOR_WEIGHT_CAP = 0.10; // Protocol V13 single-operator committee voting-weight cap
+  const VALIDATOR_KEY_WEIGHT_CAP = 0.10; // FIP-109 per-validator-key committee voting-weight cap (not Sybil-resistant against multi-key operators)
 
   const ERAS = [
     { label: 'Era 0, Years 0–4', short: 'Years 0–4' },
@@ -123,8 +123,8 @@
       unitPlural: 'prover workers',
       computeModel(tps, era, nodeCount) {
         const eraPool = (ERA_0_TOTAL_FORT / Math.pow(2, era)) / ERA_DAYS;
-        // Measured c7a.4xlarge Spot capacity from AWS table below: 66.9 TPS, $1.45 / 1M tx
-        const workerMaxTps = 66.9;
+        // Calibrated to observed Planetary V 64-vCPU folding (105.75 TPS on c7a.16xlarge => ~26.4 TPS per 16-vCPU c7a.4xlarge, ~$3.65 / 1M tx Spot under v0.8.3 q=13 params)
+        const workerMaxTps = 26.4;
         const provedNetworkTps = Math.min(tps, nodeCount * workerMaxTps);
         const workerTps = provedNetworkTps / nodeCount;
         const utilization = Math.min(1, workerTps / workerMaxTps);
@@ -135,9 +135,9 @@
         const dailyPoolFort = eraPool * 0.20 * usefulFactor + proverFeeFort;
         const dailyFort = dailyPoolFort / nodeCount;
 
-        // c7a.4xlarge Spot: $1.45 / 1M tx at 100% load ($8.38/day) + $1.40 standby + $0.40 NVMe/net
+        // c7a.4xlarge Spot calibrated to observed 64-vCPU folding (~$3.65 / 1M tx) + $1.40 standby + $0.40 NVMe/net
         const txProvedDay = workerTps * SECONDS_PER_DAY;
-        const proveComputeDay = (txProvedDay / 1e6) * 1.45;
+        const proveComputeDay = (txProvedDay / 1e6) * 3.65;
         const dailyCost = 1.80 + proveComputeDay;
         const utilPct = Math.round(utilization * 100);
 
@@ -145,7 +145,7 @@
           dailyFort,
           dailyCost,
           tierDesc: `c7a.4xlarge Spot, ${utilPct}% load`,
-          infraSub: `${nodeCount} workers, ${utilPct}% of 66.9 TPS/node`,
+          infraSub: `${nodeCount} workers, ${utilPct}% of 26.4 TPS/node (obs. 64-vCPU scaled)`,
           pillDesc: `20% Proof Network, c7a.4xlarge Spot`,
         };
       },
@@ -404,11 +404,11 @@
     const physicalShare = ownedCount / nodeCount;
     const isValidator = currentRole === 'validator';
     const eligibleShare = isValidator
-      ? Math.min(physicalShare, VALIDATOR_OPERATOR_WEIGHT_CAP)
+      ? Math.min(physicalShare, VALIDATOR_KEY_WEIGHT_CAP)
       : physicalShare;
-    const isCapped = isValidator && physicalShare > VALIDATOR_OPERATOR_WEIGHT_CAP + 1e-9;
+    const isCapped = isValidator && physicalShare > VALIDATOR_KEY_WEIGHT_CAP + 1e-9;
 
-    // Physical nodes always incur infrastructure cost; Validator rewards are capped at 10% V13 voting weight
+    // Physical nodes always incur infrastructure cost; Validator key weight is capped at 10% per validator key (FIP-109)
     const networkRoleDailyFort = model.dailyFort * nodeCount;
     const dailyFort = networkRoleDailyFort * eligibleShare;
     const dailyCost = model.dailyCost * ownedCount;
@@ -418,7 +418,7 @@
     const netAtSelected = grossAtSelected - dailyCost;
 
     // Update control labels & readouts
-    rolePill.textContent = isValidator ? `${model.pillDesc}, 10% op cap` : model.pillDesc;
+    rolePill.textContent = isValidator ? `${model.pillDesc}, 10% key cap` : model.pillDesc;
 
     const txPerDayM = (tps * SECONDS_PER_DAY) / 1e6;
     tpsValEl.textContent = fmtTps(tps);
@@ -436,9 +436,9 @@
     ownedValEl.textContent = `${ownedCount} ${ownedCount === 1 ? role.unitSingular : role.unitPlural}`;
     ownedSubEl.classList.toggle('econ-cap-warn', isCapped);
     if (isCapped) {
-      ownedSubEl.textContent = `${physStr}% physical, capped at 10% V13 voting weight`;
+      ownedSubEl.textContent = `${physStr}% physical, capped at 10% per-validator-key weight`;
     } else if (isValidator) {
-      ownedSubEl.textContent = `${physStr}% physical & voting weight (10% V13 cap)`;
+      ownedSubEl.textContent = `${physStr}% physical & voting weight (10% per-key cap)`;
     } else {
       ownedSubEl.textContent = `${physStr}% of network supply`;
     }

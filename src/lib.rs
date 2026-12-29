@@ -149,7 +149,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 "text/html; charset=utf-8",
                 false,
                 is_head,
-                "private, no-store, must-revalidate",
+                "public, max-age=60, stale-while-revalidate=300",
                 rendered.as_bytes(),
                 None,
                 None,
@@ -163,8 +163,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         }
 
         if path == "/blog/rss.xml" {
-            let posts = blog::list_posts();
-            let xml = blog::render_blog_rss_xml(&posts);
+            let xml = blog::render_blog_rss_xml_from_fs();
             send_response(
                 response_out,
                 200,
@@ -193,7 +192,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 "text/html; charset=utf-8",
                 false,
                 is_head,
-                "private, no-store, must-revalidate",
+                "public, max-age=60, stale-while-revalidate=300",
                 html.as_bytes(),
                 None,
                 None,
@@ -499,7 +498,7 @@ fn handle_blog_subpath(rest: &str, is_head: bool, out: ResponseOutparam) {
 
     // 1. Canonical blog post route: `/blog/<slug>/`
     if let Some(slug) = rest.strip_suffix('/') {
-        if !slug.contains('/') && blog::is_valid_slug(slug) {
+        if !slug.contains('/') && blog::is_valid_slug(slug) && blog::post_exists(slug) {
             let posts = blog::list_posts();
             if let Some(html) = blog::render_blog_post_html(slug, &posts) {
                 send_response(
@@ -508,7 +507,7 @@ fn handle_blog_subpath(rest: &str, is_head: bool, out: ResponseOutparam) {
                     "text/html; charset=utf-8",
                     false,
                     is_head,
-                    "private, no-store, must-revalidate",
+                    "public, max-age=60, stale-while-revalidate=300",
                     html.as_bytes(),
                     None,
                     None,
@@ -521,12 +520,9 @@ fn handle_blog_subpath(rest: &str, is_head: bool, out: ResponseOutparam) {
     }
 
     // 2. Non-trailing-slash slug (`/blog/<slug>`): redirect 301 to `/blog/<slug>/` if valid post exists
-    if !rest.contains('/') && blog::is_valid_slug(rest) {
-        let posts = blog::list_posts();
-        if posts.iter().any(|p| p.slug == rest) {
-            send_redirect(out, 301, &format!("/blog/{rest}/"), is_head);
-            return;
-        }
+    if !rest.contains('/') && blog::post_exists(rest) {
+        send_redirect(out, 301, &format!("/blog/{rest}/"), is_head);
+        return;
     }
 
     // 3. Allowlisted S3-backed blog image asset (`/blog/images/...` or `/blog/<slug>/foo.png`)
@@ -646,6 +642,10 @@ fn send_response(
     let _ = headers.set(
         &"permissions-policy".to_string(),
         &[b"camera=(), microphone=(), geolocation=()".to_vec()],
+    );
+    let _ = headers.set(
+        &"cross-origin-opener-policy".to_string(),
+        &[b"same-origin".to_vec()],
     );
     let _ = headers.set(
         &"strict-transport-security".to_string(),
