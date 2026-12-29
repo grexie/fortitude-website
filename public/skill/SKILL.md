@@ -51,8 +51,8 @@ This skill is the single entry point for AI agents helping users **build, audit,
 
 | Network | Chain ID | Status | Public RPC Endpoint | Explorer |
 |---|---|---|---|---|
-| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.8.3`, Protocol V14 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com` |
-| **Fortitude Mainnet** | `4134` | Coming Soon (post-`v0.9.0` external audits) | `https://rpc.mainnet.fortitude.grexie.com` | `https://fortscan.grexie.com` |
+| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.8.3`, Protocol V14 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com/testnet-maranaia` |
+| **Fortitude Mainnet** | `4134` | Coming Soon (Expected March–April 2027) | `https://rpc.mainnet.fortitude.grexie.com` | `https://fortscan.grexie.com/mainnet` |
 
 - **Maranaia Genesis Hash (`Chain 4314`):** `79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd`
 - **Live Testnet `tFRC20` Faucet Contract (`FRC-20`):** `fort1dqcqq93c6x6ur2eyl4g7kmj5vzmh9exnwtx8wevajg2v9mjy576q4zrwv9`
@@ -134,7 +134,7 @@ When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to tes
 
 5. **Confirm on Fortscan & clean up the temporary Gist:**
    - Immediately give the user the clickable Fortscan transaction link:
-     `https://fortscan.grexie.com/tx/<tx_hash>`
+     `https://fortscan.grexie.com/testnet-maranaia/tx/<tx_hash>`
    - Remind the user (or offer to run `gh gist delete <gist_id> --yes` with their confirmation) that the temporary Gist can be deleted right away, and their new shielded note will appear automatically in Honeypot Wallet once finalized (~1–3s).
 
 ---
@@ -162,8 +162,8 @@ When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to tes
    - Mint a short-lived CLI key via `fortscan_create_temp_api_key` (max 2 active, ≤30 min, shared per-account limits, max 5 verifications/min) and run `forc verify` / `fort deploy --verify` or call `fortscan_verify_contract`.
    - Always revoke the temporary key once done (`fortscan_revoke_temp_api_key`).
    - **Always give the user direct clickable links** to both:
-     - Transaction: `https://fortscan.grexie.com/tx/<tx_hash>`
-     - Verified Contract: `https://fortscan.grexie.com/contract/<contract_address>#code`
+     - Transaction: `https://fortscan.grexie.com/<testnet-maranaia|mainnet>/tx/<tx_hash>`
+     - Verified Contract: `https://fortscan.grexie.com/<testnet-maranaia|mainnet>/contract/<contract_address>#code`
 6. **Optional — Apply for Grants or Pool 4 Gas Sponsorship (`FIP-103`):**
    - Load `https://grants.fortitude.grexie.com/skill/SKILL.md` and use `grants_create_proposal_link` to draft a prefilled Pool 1–4 application for the user to review and sign in Honeypot.
 
