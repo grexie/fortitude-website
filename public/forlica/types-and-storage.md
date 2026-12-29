@@ -12,7 +12,7 @@ Forlica is strictly **integer-only**. Every value type has an exact deterministi
 | `uint128`, `int128` | 16 bytes | Little-endian | Wide 128-bit arithmetic |
 | `uint256` (`uint`), `int256` (`int`) | 32 bytes | Little-endian (`[u64; 4]`) | Default DeFi/token precision |
 | `bytes1` .. `bytes32` | 1–32 bytes | Raw big-endian bytes | Fixed-size byte arrays (`bytes4` selectors, `bytes32` hashes) |
-| `tag32` (`address`) | 32 bytes | 32 raw bytes | Contract-scoped caller tag or contract address |
+| `tag32` (`address`) | 32 bytes | 32 raw bytes | Contract-scoped caller tag or contract address. Casting `uint256(tag32)` or `uint256(bytes32)` interprets the 32 raw bytes in **little-endian** (`[u64; 4]`) order (so off-chain token sorting matching `uint256(tokenA) < uint256(tokenB)` must compare little-endian, reversing byte order relative to lexicographical hex). |
 
 Floating-point types (`f32`, `f64`, `float`, `double`, `fixed`) and decimal literals (`1.5`) are **compile-time errors**.
 
