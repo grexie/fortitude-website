@@ -654,15 +654,10 @@ pub fn render_blog_post_html(slug: &str, all_posts: &[BlogPostMeta]) -> Option<S
     };
 
     let mut posts_nav = String::new();
-    for p in all_posts.iter().take(12) {
-        let cur = if p.slug == slug {
-            r#" aria-current="page""#
-        } else {
-            ""
-        };
+    for p in all_posts.iter().filter(|p| p.slug != slug).take(12) {
         write!(
             posts_nav,
-            r#"<a href="/blog/{}/"{cur}>{}</a>"#,
+            r#"<a href="/blog/{}/">{}</a>"#,
             escape(&p.slug),
             escape(&p.title)
         )
