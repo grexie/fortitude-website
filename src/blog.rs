@@ -582,7 +582,7 @@ pub fn render_blog_index_html(posts: &[BlogPostMeta]) -> String {
         items_html.push_str("</div>");
     }
 
-    let rss_link = r#"<a class="back" href="/blog/rss.xml">RSS Feed</a>"#;
+    let rss_link = r#"<a class="back rss-link" href="/blog/rss.xml"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg><span>RSS Feed</span></a>"#;
     let sidebar_nav = if sidebar_links.is_empty() {
         rss_link.to_string()
     } else {
@@ -984,7 +984,7 @@ fn render_blog_shell(
   <link rel="canonical" href="https://fortitude.grexie.com/{canonical_path}">
   <link rel="alternate" type="application/rss+xml" title="Fortitude Blog" href="https://fortitude.grexie.com/blog/rss.xml">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/reader.css?v=8">
+  <link rel="stylesheet" href="/reader.css?v=9">
   <script defer src="/reader.js?v=2"></script>
 </head>
 <body class="reader blog-page">

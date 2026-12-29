@@ -271,6 +271,16 @@
   margin-top: 10px;
 }
 
+.reader .back.rss-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reader .back.rss-link svg {
+  flex: none;
+}
+
 .reader .back:hover { color: #111113; }
 
 .reader article {
