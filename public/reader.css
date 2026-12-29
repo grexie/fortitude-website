@@ -259,11 +259,16 @@
 }
 
 .reader .back {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   margin-top: 20px;
   font-size: 13.5px;
   font-weight: 600;
   color: #52525b;
+}
+
+.reader .back + .back {
+  margin-top: 10px;
 }
 
 .reader .back:hover { color: #111113; }
