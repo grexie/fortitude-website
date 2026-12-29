@@ -69,19 +69,28 @@ Ideal for escrows, DEX pools, settlements (`FRC-134`), and protocol treasuries:
 
 - **`custody.accept()`**: Credits the caller's disclosed attached `FORT` (`msg.disclosedValue`) into the contract's host-owned custody balance.
 - **`custody.balances()`**: Returns `(uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`.
-- **`custody.reserve(...)` / `custody.release(...)` / `custody.reclaim(...)`**: Locks funds in deterministic exclusive buckets with explicit acceptance expiry and final reclaim heights.
-- **`custody.pushPayout(recipientCiphertext, amount)`**: Issues a brand-new shielded `FORT` note to the recipient without exposing their identity on-chain.
+- **`custody.emitSealedOutput(uint128 amount, bytes memory sealedEnvelope) -> bytes32`**: Debits `amount` atomic `FORT` (`10^-18` units) from free custody balance and emits a CSPRNG off-chain-sealed shielded `FORT` note (`solid:chain-ctx/custody@0.1.0::emit-sealed-output`), returning the 32-byte `noteCommitment`.
+  - **`sealedEnvelope` canonical fixed layout (1,332 bytes):** `stealth_pk_hash[32] || blinding[32] || kem_ciphertext[1088] || ephemeral_tag[4] || mac[32] || ciphertext[144]`.
+  - Construct client-side with `libfortitude`'s `encodeCustodySealedEnvelope(recipient, amount)` (which seals a fresh ML-KEM-768 note bound to the exact `amount` and returns `{ envelope, noteCommitment }`). The host recomputes `compute_note_commitment(amount, stealth_pk_hash, NATIVE_FORT_ASSET_ID, blinding)` so any amount/envelope mismatch reverts or renders the note unopenable; contracts like `WFORT` should also track used commitments to prevent envelope replay.
 - **`custody.burn(amount)`**: Permanently burns `amount` atomic `FORT` from free custody balance (reflected in `GET /supply`).
 
 ```forlica
-contract EscrowVault {
+contract WrappedFortExample {
     event Deposited(tag32 indexed depositor, uint128 amount);
+    event Withdrawn(tag32 indexed caller, uint128 amount, bytes32 noteCommitment);
 
     function deposit() external payable returns (uint128) {
         uint128 received = custody.accept();
         require(received > 0, "no value attached");
         emit Deposited(msg.sender, received);
         return received;
+    }
+
+    function withdraw(uint128 amount, bytes memory sealedEnvelope) external returns (bytes32) {
+        require(amount > 0, "zero amount");
+        bytes32 noteCm = custody.emitSealedOutput(amount, sealedEnvelope);
+        emit Withdrawn(msg.sender, amount, noteCm);
+        return noteCm;
     }
 
     function vaultAccounting()
