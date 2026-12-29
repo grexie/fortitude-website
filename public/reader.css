@@ -309,6 +309,13 @@
 }
 
 .reader article p { margin: 0.75em 0 1.2em; }
+.reader article > p,
+.reader article li,
+.reader article blockquote p {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
 .reader article strong { color: #111113; font-weight: 650; }
 .reader article :is(ul, ol) { padding-left: 1.4em; }
 .reader article li { margin: 0.4em 0; }

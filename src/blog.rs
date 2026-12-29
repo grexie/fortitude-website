@@ -961,7 +961,7 @@ fn render_blog_shell(
   <link rel="canonical" href="https://fortitude.grexie.com/{canonical_path}">
   <link rel="alternate" type="application/rss+xml" title="Fortitude Blog" href="https://fortitude.grexie.com/blog/rss.xml">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/reader.css?v=6">
+  <link rel="stylesheet" href="/reader.css?v=7">
   <script defer src="/reader.js?v=2"></script>
 </head>
 <body class="reader blog-page">
