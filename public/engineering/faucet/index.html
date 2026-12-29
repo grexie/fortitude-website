@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) v0.8.3 | Testnet Faucet &amp; Live Contracts</title>
-  <meta name="description" content="Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub Gist verification on Fortitude Maranaia Testnet (Chain 4314, Protocol V13 Multi-Operator BFT) and inspect live FRC-20, FIP-115 Custody Vault, FORTCLN1 clone, and initialized FIP-114 Level 2 private FRC deployments." />
+  <meta name="description" content="Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub Gist verification on Fortitude Maranaia Testnet (Chain 4314, Protocol V14 Multi-Operator BFT) and inspect live FRC-20, FIP-115 Custody Vault, FORTCLN1 clone, and initialized FIP-114 Level 2 private FRC deployments." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/faucet/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
   <meta property="og:title" content="Fortitude (FORT) v0.8.3 | Testnet Faucet &amp; Live Chain 4314 Contracts" />
-  <meta property="og:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.8.3 Maranaia Chain 4314 (Protocol V13 BFT) and inspect live tFRC20, FIP-115 Custody Vault, and FRC-34/734/3455/2634/4634 contracts." />
+  <meta property="og:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.8.3 Maranaia Chain 4314 (Protocol V14 BFT) and inspect live tFRC20, FIP-115 Custody Vault, and FRC-34/734/3455/2634/4634 contracts." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/faucet/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
@@ -22,7 +22,7 @@
   <meta property="og:image:alt" content="Fortitude v0.8.3 Maranaia Chain 4314 faucet and live contract deployments" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Fortitude (FORT) v0.8.3 | Testnet Faucet &amp; Live Chain 4314 Contracts" />
-  <meta name="twitter:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.8.3 Maranaia Chain 4314 (Protocol V13 BFT) and inspect live tFRC20, FIP-115 Custody Vault, and FRC-34/734/3455/2634/4634 contracts." />
+  <meta name="twitter:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.8.3 Maranaia Chain 4314 (Protocol V14 BFT) and inspect live tFRC20, FIP-115 Custody Vault, and FRC-34/734/3455/2634/4634 contracts." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.8.3 Maranaia Chain 4314 faucet and live contract deployments" />
   <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
@@ -36,6 +36,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a class="active" href="/engineering/">Engineering</a>
+        <a href="/blog/">Blog</a>
         <a href="/specs/">Docs</a>
         <a href="https://fortscan.grexie.com">Explorer</a>
         <a href="https://grants.fortitude.grexie.com">Grants</a>
@@ -61,9 +62,9 @@
       <div class="page-breadcrumb">
         <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Testnet Faucet</span>
       </div>
-      <div class="eyebrow">Fortitude v0.8.3 (Maranaia Chain 4314, Protocol V13–V14)</div>
+      <div class="eyebrow">Fortitude v0.8.3 (Maranaia Chain 4314, Protocol V14)</div>
       <h1>Get shielded FORT or testnet FRC-20.</h1>
-      <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V13 Multi-Operator BFT KoalaBear + Poseidon2 shielded-only) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code>: <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors) from <code>rpc.testnet-maranaia.fortitude.grexie.com</code>, or launch the self-custodial wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
+      <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V14 Multi-Operator BFT KoalaBear + Poseidon2 shielded-only) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code>: <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors) from <code>rpc.testnet-maranaia.fortitude.grexie.com</code>, or launch the self-custodial wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
     </div>
   </section>
 
@@ -75,9 +76,9 @@
             <h3>Testnet Faucet &amp; Network Identity</h3>
             <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
           </div>
-          <p class="faucet-sub"><strong>Chain 4314 Maranaia Testnet (Protocol V13 BFT):</strong> Clean 4-validator multi-AZ BFT committee (<code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <code>ML-KEM-768</code> P2P mesh, with active <strong><code>FIP-115</code></strong> shielded contract custody, creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> contract cloning, <strong><code>FIP-104</code></strong> certified <code>/supply</code>, <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits, and five initialized live zero-address-exposure private FRC contracts.</p>
+          <p class="faucet-sub"><strong>Chain 4314 Maranaia Testnet (Protocol V14 BFT):</strong> Clean 4-validator multi-AZ BFT committee (<code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <code>ML-KEM-768</code> P2P mesh, with active <strong><code>FIP-115</code></strong> shielded contract custody, creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> contract cloning, <strong><code>FIP-104</code></strong> certified <code>/supply</code>, <strong><code>FIP-114</code> Level 2</strong> programmable <code>shielded external</code> circuits, and five initialized live zero-address-exposure private FRC contracts.</p>
           <div class="faucet-form">
-            <label class="f-label" for="faucet-asset">Testnet asset (Protocol V13 BFT, native FORT is shielded only)</label>
+            <label class="f-label" for="faucet-asset">Testnet asset (Protocol V14 BFT, native FORT is shielded only)</label>
             <select id="faucet-asset" class="f-input">
               <option value="FORT_SHIELDED" selected>Shielded Native FORT (0.5 FORT, forts2:… / forts1:…)</option>
               <option value="FRC20">FRC-20 Test Token: tFRC20 (10 tFRC20, pseudonymous 64-char hex tag32)</option>
@@ -186,6 +187,7 @@
         <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314)</span>
       </div>
       <div class="footer-links">
+        <a href="/blog/">Blog</a>
         <a href="/specs/">Docs</a>
         <a href="https://fortscan.grexie.com">Explorer</a>
         <a href="https://grants.fortitude.grexie.com">Grants</a>

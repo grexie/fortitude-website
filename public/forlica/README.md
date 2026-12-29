@@ -60,4 +60,4 @@ forc abi Counter.for
 - [FIP-114.md](/specs/FIP-114.md) — Recursive STARKs, Level 2 `circuit` blocks, and Level 3 cross-contract composability
 - [FIP-115.md](/specs/FIP-115.md) — Host-enforced shielded contract custody (Mode A & Mode B)
 - [RPC Reference](/rpc/) — Deploying, calling, and inspecting contracts via Fortitude RPC
-- [Overarching Fortitude Agent Skill](/skill/SKILL.md) — Ecosystem skill directory (Fortscan, Honeypot, Grants MCP), testnet faucet assistance, and Forlica agent auditing guidelines
+- [Fortitude Agent Skill](/skill/SKILL.md) — Ecosystem skill directory (Fortscan, Honeypot, Grants MCP), testnet faucet assistance, and Forlica agent auditing guidelines

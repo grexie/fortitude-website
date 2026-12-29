@@ -1,111 +1,37 @@
-#![no_std]
-
 //! Fortitude (FORT) Website Server — built on Solid (`wasi:http/incoming-handler`).
 //!
-//! Ultra-compact `no_std` WASI Preview 2 component embedding gzip-compressed static assets
-//! and crisp Fortitude brand PNGs into a single portable `.solid` artifact.
-//!
-//! Security hardening:
-//! - Per-request bump allocator reset (zero heap exhaustion across pooled invocations)
-//! - Full security headers (`CSP`, `HSTS`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Vary`)
-//! - Strict `GET` / `HEAD` method allow-list (`405 Method Not Allowed` with `Allow: GET, HEAD`)
+//! Portable WASI Preview 2 component serving:
+//! - Embedded pre-gzipped landing, engineering, and compiled spec/Forlica/RPC pages
+//! - Live S3-backed Blog (`solid-storage` VFS at `/blog`) rendered strictly as HTML
+//!   with YAML frontmatter (`title`, `date`), syntax-highlighted code blocks, native MathML,
+//!   S3-backed images, and left-sidebar TOC (strictly blocking dotfiles, `README.txt`, & `.md`)
+//! - Dynamic `/sitemap.xml` covering all static pages and all live S3 blog posts
+//! - Home page dynamically featuring up to 2 most recent blog posts
 
-extern crate alloc;
+mod blog;
 mod negotiation;
+#[path = "../render/reader.rs"]
+#[allow(dead_code)]
+mod reader;
 
-use alloc::alloc::{GlobalAlloc, Layout};
-use alloc::string::ToString;
-use core::cell::UnsafeCell;
 use wasi::http::types::{
     Fields, IncomingRequest, Method, OutgoingBody, OutgoingResponse, ResponseOutparam,
 };
 
-struct BumpAlloc<const N: usize> {
-    heap: UnsafeCell<[u8; N]>,
-    offset: UnsafeCell<usize>,
-}
-
-unsafe impl<const N: usize> Sync for BumpAlloc<N> {}
-
-impl<const N: usize> BumpAlloc<N> {
-    /// Resets bump cursor at the beginning of each single-threaded WASI HTTP invocation
-    /// so pooled Wasmtime instances never exhaust linear memory (`[S-04]`).
-    #[inline]
-    unsafe fn reset(&self) {
-        *self.offset.get() = 0;
-    }
-}
-
-unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let off = &mut *self.offset.get();
-        let align = layout.align().max(8);
-        let start = (*off + align - 1) & !(align - 1);
-        let end = start.saturating_add(layout.size());
-        if end > N {
-            return core::ptr::null_mut();
-        }
-        *off = end;
-        (*self.heap.get()).as_mut_ptr().add(start)
-    }
-
-    unsafe fn dealloc(&self, _ptr: *mut u8, _layout: Layout) {}
-}
-
-#[global_allocator]
-static ALLOC: BumpAlloc<{ 1024 * 1024 }> = BumpAlloc {
-    heap: UnsafeCell::new([0u8; 1024 * 1024]),
-    offset: UnsafeCell::new(0),
-};
-
-#[panic_handler]
-fn panic(_info: &core::panic::PanicInfo) -> ! {
-    core::arch::wasm32::unreachable()
-}
-
-#[allow(suspicious_runtime_symbol_definitions)]
-#[no_mangle]
-pub unsafe extern "C" fn memcmp(s1: *const u8, s2: *const u8, n: usize) -> i32 {
-    for i in 0..n {
-        let a = *s1.add(i);
-        let b = *s2.add(i);
-        if a != b {
-            return (a as i32) - (b as i32);
-        }
-    }
-    0
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn cabi_realloc(
-    old_ptr: *mut u8,
-    old_size: usize,
-    align: usize,
-    new_size: usize,
-) -> *mut u8 {
-    use alloc::alloc::{alloc, realloc};
-    if new_size == 0 {
-        return align as *mut u8;
-    }
-    let layout = Layout::from_size_align_unchecked(new_size, align.max(1));
-    if old_size == 0 {
-        alloc(layout)
-    } else {
-        let old_layout = Layout::from_size_align_unchecked(old_size, align.max(1));
-        realloc(old_ptr, old_layout, new_size)
-    }
-}
-
-const INDEX_HTML_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/index.html.gz"));
+const INDEX_HTML_RAW: &str = include_str!("../public/index.html");
 const STYLES_CSS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/styles.css.gz"));
 const APP_JS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/app.js.gz"));
 const TFRC20_SVG_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/tokens/tfrc20.svg.gz"));
-const FIXTURES_JSON_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIXTURES.json.gz"));
-const CONTRACT_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/contract.wit.gz"));
-const CHAIN_CTX_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-ctx.wit.gz"));
+const FIXTURES_JSON_GZ: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIXTURES.json.gz"));
+const CONTRACT_WIT_GZ: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/contract.wit.gz"));
+const CHAIN_CTX_WIT_GZ: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-ctx.wit.gz"));
 const CHAIN_STATE_WIT_GZ: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/chain-state.wit.gz"));
-const CRYPTO_PQ_WIT_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/crypto-pq.wit.gz"));
+const CRYPTO_PQ_WIT_GZ: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/gz/wit/crypto-pq.wit.gz"));
 
 const LOGO_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/logo.png"));
 const FAVICON_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/raw/favicon.png"));
@@ -122,17 +48,16 @@ const CHAOS7_CHART_PNG: &[u8] = include_bytes!(concat!(
     "/raw/engineering/benchmarks/chaos7_dual_axis_chart.png"
 ));
 
+const SITEMAP_STATIC_URLS: &[&str] = include!(concat!(env!("OUT_DIR"), "/sitemap_static.rs"));
+
+const NOT_FOUND_HTML: &[u8] = b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=icon href='/favicon.ico' sizes=any><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>";
+
 struct FortitudeWebsiteServer;
 
 wasi::http::proxy::export!(FortitudeWebsiteServer);
 
 impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
-        // SAFETY: Wasm32 is single-threaded; no live allocations survive between HTTP invocations.
-        unsafe {
-            ALLOC.reset();
-        }
-
         let method = request.method();
         let is_head = matches!(method, Method::Head);
         if !matches!(method, Method::Get | Method::Head) {
@@ -144,12 +69,20 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 "no-store",
                 b"Method Not Allowed",
+                None,
+                None,
             );
             return;
         }
 
         let raw_path = request.path_with_query().unwrap_or_else(|| "/".to_string());
         let (path, query) = raw_path.split_once('?').unwrap_or((&raw_path, ""));
+
+        // Never serve dotfiles or README.txt anywhere on the site
+        if path_contains_forbidden_segment(path) {
+            send_not_found(response_out, is_head);
+            return;
+        }
 
         if path == "/healthz" {
             send_response(
@@ -159,9 +92,116 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 false,
                 is_head,
                 "no-store",
-                concat!(r#"{"status":"ok","service":"fortitude-website","version":""#,
-                    env!("FORT_RELEASE"), r#"","wip":true,"runtime":"solid-hosted","wasip2":true}"#).as_bytes(),
+                concat!(
+                    r#"{"status":"ok","service":"fortitude-website","version":""#,
+                    env!("FORT_RELEASE"),
+                    r#"","wip":true,"runtime":"solid-hosted","wasip2":true,"blog_vfs":true}"#
+                )
+                .as_bytes(),
+                None,
+                None,
             );
+            return;
+        }
+
+        if path == "/robots.txt" {
+            send_response(
+                response_out,
+                200,
+                "text/plain; charset=utf-8",
+                false,
+                is_head,
+                "public, max-age=3600",
+                b"User-agent: *\nAllow: /\nSitemap: https://fortitude.grexie.com/sitemap.xml\n",
+                None,
+                None,
+            );
+            return;
+        }
+
+        if path == "/sitemap.xml" {
+            let posts = blog::list_posts();
+            let xml = blog::render_sitemap_xml(SITEMAP_STATIC_URLS, &posts);
+            send_response(
+                response_out,
+                200,
+                "application/xml; charset=utf-8",
+                false,
+                is_head,
+                "public, max-age=300",
+                xml.as_bytes(),
+                None,
+                None,
+            );
+            return;
+        }
+
+        // Home page: dynamically inject up to 2 most recent blog posts from the S3 VFS
+        if path == "/" || path == "/index.html" {
+            let posts = blog::list_posts();
+            let refs: Vec<blog::BlogPostSummaryRef<'_>> =
+                posts.iter().take(2).map(Into::into).collect();
+            let section_html = blog::render_home_recent_section(&refs);
+            let rendered = INDEX_HTML_RAW.replace("<!-- BLOG_RECENT_POSTS -->", &section_html);
+            send_response(
+                response_out,
+                200,
+                "text/html; charset=utf-8",
+                false,
+                is_head,
+                "private, no-store, must-revalidate",
+                rendered.as_bytes(),
+                None,
+                None,
+            );
+            return;
+        }
+
+        if path == "/rss.xml" || path == "/feed.xml" || path == "/blog/feed.xml" {
+            send_redirect(response_out, 301, "/blog/rss.xml", is_head);
+            return;
+        }
+
+        if path == "/blog/rss.xml" {
+            let posts = blog::list_posts();
+            let xml = blog::render_blog_rss_xml(&posts);
+            send_response(
+                response_out,
+                200,
+                "application/rss+xml; charset=utf-8",
+                false,
+                is_head,
+                "public, max-age=300",
+                xml.as_bytes(),
+                None,
+                None,
+            );
+            return;
+        }
+
+        // Blog section (always HTML; raw .md, dotfiles, and README.txt are strictly forbidden)
+        if path == "/blog" {
+            send_redirect(response_out, 301, "/blog/", is_head);
+            return;
+        }
+        if path == "/blog/" {
+            let posts = blog::list_posts();
+            let html = blog::render_blog_index_html(&posts);
+            send_response(
+                response_out,
+                200,
+                "text/html; charset=utf-8",
+                false,
+                is_head,
+                "private, no-store, must-revalidate",
+                html.as_bytes(),
+                None,
+                None,
+            );
+            return;
+        }
+        if let Some(rest) = path.strip_prefix("/blog/") {
+            handle_blog_subpath(rest, is_head, response_out);
             return;
         }
 
@@ -191,35 +231,61 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 is_head,
                 "public, max-age=86400",
                 bytes,
+                None,
+                None,
             );
             return;
         }
 
         let asset: Option<(&str, &[u8])> = match path {
-            "/" | "/index.html" => Some(("text/html; charset=utf-8", INDEX_HTML_GZ)),
             "/engineering" | "/engineering/" | "/engineering/index.html" => Some((
                 "text/html; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/index.html.gz")),
             )),
-            "/engineering/privacy" | "/engineering/privacy/" | "/engineering/privacy/index.html" => Some((
+            "/engineering/privacy"
+            | "/engineering/privacy/"
+            | "/engineering/privacy/index.html" => Some((
                 "text/html; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/privacy/index.html.gz")),
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/engineering/privacy/index.html.gz"
+                )),
             )),
-            "/engineering/faucet" | "/engineering/faucet/" | "/engineering/faucet/index.html" => Some((
+            "/engineering/faucet" | "/engineering/faucet/" | "/engineering/faucet/index.html" => {
+                Some((
+                    "text/html; charset=utf-8",
+                    include_bytes!(concat!(
+                        env!("OUT_DIR"),
+                        "/gz/engineering/faucet/index.html.gz"
+                    )),
+                ))
+            }
+            "/engineering/standards"
+            | "/engineering/standards/"
+            | "/engineering/standards/index.html" => Some((
                 "text/html; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/faucet/index.html.gz")),
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/engineering/standards/index.html.gz"
+                )),
             )),
-            "/engineering/standards" | "/engineering/standards/" | "/engineering/standards/index.html" => Some((
+            "/engineering/benchmarks"
+            | "/engineering/benchmarks/"
+            | "/engineering/benchmarks/index.html" => Some((
                 "text/html; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/standards/index.html.gz")),
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/engineering/benchmarks/index.html.gz"
+                )),
             )),
-            "/engineering/benchmarks" | "/engineering/benchmarks/" | "/engineering/benchmarks/index.html" => Some((
+            "/engineering/architecture"
+            | "/engineering/architecture/"
+            | "/engineering/architecture/index.html" => Some((
                 "text/html; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/benchmarks/index.html.gz")),
-            )),
-            "/engineering/architecture" | "/engineering/architecture/" | "/engineering/architecture/index.html" => Some((
-                "text/html; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/architecture/index.html.gz")),
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/engineering/architecture/index.html.gz"
+                )),
             )),
             "/tx" | "/tx/" | "/tx/index.html" => Some((
                 "text/html; charset=utf-8",
@@ -229,23 +295,45 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 "text/html; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/tx/index.html.gz")),
             )),
-            "/tx.js" => Some(("application/javascript; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/tx.js.gz")))),
-            "/home.css" => Some(("text/css; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.css.gz")))),
-            "/home.js" => Some(("application/javascript; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.js.gz")))),
-            "/economics.css" => Some(("text/css; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/economics.css.gz")))),
-            "/economics.js" => Some(("application/javascript; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/economics.js.gz")))),
+            "/tx.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/tx.js.gz")),
+            )),
+            "/home.css" => Some((
+                "text/css; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.css.gz")),
+            )),
+            "/home.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.js.gz")),
+            )),
+            "/economics.css" => Some((
+                "text/css; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/economics.css.gz")),
+            )),
+            "/economics.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/economics.js.gz")),
+            )),
             "/styles.css" | env!("FORT_STYLE") => Some(("text/css; charset=utf-8", STYLES_CSS_GZ)),
-            "/app.js" | env!("FORT_SCRIPT") => Some(("application/javascript; charset=utf-8", APP_JS_GZ)),
+            "/app.js" | env!("FORT_SCRIPT") => {
+                Some(("application/javascript; charset=utf-8", APP_JS_GZ))
+            }
             "/tokens/tfrc20.svg" => Some(("image/svg+xml", TFRC20_SVG_GZ)),
-            "/specs/FIP-101-treasuries.json" => Some(("application/json; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-101-treasuries.json.gz")))),
-            "/specs/FIP-106-inputs.json" => Some(("application/json; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/specs/FIP-106-inputs.json.gz")))),
+            "/specs/FIP-101-treasuries.json" => Some((
+                "application/json; charset=utf-8",
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/specs/FIP-101-treasuries.json.gz"
+                )),
+            )),
+            "/specs/FIP-106-inputs.json" => Some((
+                "application/json; charset=utf-8",
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/specs/FIP-106-inputs.json.gz"
+                )),
+            )),
             "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),
             "/wit/contract.wit" => Some(("text/plain; charset=utf-8", CONTRACT_WIT_GZ)),
             "/wit/chain-ctx.wit" | "/wit/deps/chain-ctx/chain-ctx.wit" => {
@@ -257,10 +345,14 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             "/wit/crypto-pq.wit" | "/wit/deps/crypto-pq/crypto-pq.wit" => {
                 Some(("text/plain; charset=utf-8", CRYPTO_PQ_WIT_GZ))
             }
-            "/reader.css" => Some(("text/css; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.css.gz")))),
-            "/reader.js" => Some(("application/javascript; charset=utf-8",
-                include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.js.gz")))),
+            "/reader.css" => Some((
+                "text/css; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.css.gz")),
+            )),
+            "/reader.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/reader.js.gz")),
+            )),
             _ => {
                 let raw_only = path == "/.well-known/skill.md";
                 let path = match path {
@@ -313,7 +405,6 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         match asset {
             Some((ct, gz)) => {
                 let cc = match path {
-                    // Shared caches may ignore Vary on .md paths.
                     _ if path.ends_with(".md")
                         || matches!(
                             path,
@@ -326,23 +417,44 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                                 | "/skill"
                                 | "/skill/"
                         ) => "private, no-store, no-transform",
-                    "/" | "/index.html"
-                    | "/engineering" | "/engineering/" | "/engineering/index.html"
-                    | "/engineering/privacy" | "/engineering/privacy/" | "/engineering/privacy/index.html"
-                    | "/engineering/faucet" | "/engineering/faucet/" | "/engineering/faucet/index.html"
-                    | "/engineering/standards" | "/engineering/standards/" | "/engineering/standards/index.html"
-                    | "/engineering/benchmarks" | "/engineering/benchmarks/" | "/engineering/benchmarks/index.html"
-                    | "/engineering/architecture" | "/engineering/architecture/" | "/engineering/architecture/index.html"
-                    | "/tx" | "/tx/" | "/tx/index.html" | "/tx.js"
-                    | "/home.css" | "/home.js" | "/economics.css" | "/economics.js" | "/reader.css" | "/reader.js" | "/app.js" | "/styles.css" => "private, no-store, must-revalidate",
+                    "/engineering"
+                    | "/engineering/"
+                    | "/engineering/index.html"
+                    | "/engineering/privacy"
+                    | "/engineering/privacy/"
+                    | "/engineering/privacy/index.html"
+                    | "/engineering/faucet"
+                    | "/engineering/faucet/"
+                    | "/engineering/faucet/index.html"
+                    | "/engineering/standards"
+                    | "/engineering/standards/"
+                    | "/engineering/standards/index.html"
+                    | "/engineering/benchmarks"
+                    | "/engineering/benchmarks/"
+                    | "/engineering/benchmarks/index.html"
+                    | "/engineering/architecture"
+                    | "/engineering/architecture/"
+                    | "/engineering/architecture/index.html"
+                    | "/tx"
+                    | "/tx/"
+                    | "/tx/index.html"
+                    | "/tx.js"
+                    | "/home.css"
+                    | "/home.js"
+                    | "/economics.css"
+                    | "/economics.js"
+                    | "/reader.css"
+                    | "/reader.js"
+                    | "/app.js"
+                    | "/styles.css" => "private, no-store, must-revalidate",
                     p if is_tx_hash_route(p) => "private, no-store, must-revalidate",
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
                 };
                 if accepts_gzip {
-                    send_response(response_out, 200, ct, true, is_head, cc, gz);
+                    send_response(response_out, 200, ct, true, is_head, cc, gz, None, None);
                 } else if let Some(raw) = gunzip_bytes(gz) {
-                    send_response(response_out, 200, ct, false, is_head, cc, &raw);
+                    send_response(response_out, 200, ct, false, is_head, cc, &raw, None, None);
                 } else {
                     send_response(
                         response_out,
@@ -352,20 +464,121 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                         is_head,
                         "no-store",
                         b"Not Acceptable",
+                        None,
+                        None,
                     );
                 }
             }
-            None => send_response(
-                response_out,
-                404,
-                "text/html; charset=utf-8",
-                false,
-                is_head,
-                "no-store",
-                b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=icon href='/favicon.ico' sizes=any><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>",
-            ),
+            None => send_not_found(response_out, is_head),
         }
     }
+}
+
+fn path_contains_forbidden_segment(path: &str) -> bool {
+    // Allow explicit well-known skill discovery endpoint only
+    if path == "/.well-known/skill.md" {
+        return false;
+    }
+    for seg in path.split('/').filter(|s| !s.is_empty()) {
+        if seg.starts_with('.') || seg.eq_ignore_ascii_case("readme.txt") {
+            return true;
+        }
+    }
+    false
+}
+
+fn handle_blog_subpath(rest: &str, is_head: bool, out: ResponseOutparam) {
+    // Strictly block empty, raw markdown, dotfiles, README.txt, or traversal
+    if rest.is_empty()
+        || rest.to_ascii_lowercase().ends_with(".md")
+        || rest.to_ascii_lowercase().ends_with(".md/")
+    {
+        send_not_found(out, is_head);
+        return;
+    }
+
+    // 1. Canonical blog post route: `/blog/<slug>/`
+    if let Some(slug) = rest.strip_suffix('/') {
+        if !slug.contains('/') && blog::is_valid_slug(slug) {
+            let posts = blog::list_posts();
+            if let Some(html) = blog::render_blog_post_html(slug, &posts) {
+                send_response(
+                    out,
+                    200,
+                    "text/html; charset=utf-8",
+                    false,
+                    is_head,
+                    "private, no-store, must-revalidate",
+                    html.as_bytes(),
+                    None,
+                    None,
+                );
+                return;
+            }
+        }
+        send_not_found(out, is_head);
+        return;
+    }
+
+    // 2. Non-trailing-slash slug (`/blog/<slug>`): redirect 301 to `/blog/<slug>/` if valid post exists
+    if !rest.contains('/') && blog::is_valid_slug(rest) {
+        let posts = blog::list_posts();
+        if posts.iter().any(|p| p.slug == rest) {
+            send_redirect(out, 301, &format!("/blog/{rest}/"), is_head);
+            return;
+        }
+    }
+
+    // 3. Allowlisted S3-backed blog image asset (`/blog/images/...` or `/blog/<slug>/foo.png`)
+    if let Some((ct, bytes)) = blog::read_blog_image(rest) {
+        let csp_override = if ct == "image/svg+xml" {
+            Some("default-src 'none'; sandbox")
+        } else {
+            None
+        };
+        send_response(
+            out,
+            200,
+            ct,
+            false,
+            is_head,
+            "public, max-age=3600",
+            &bytes,
+            None,
+            csp_override,
+        );
+        return;
+    }
+
+    send_not_found(out, is_head);
+}
+
+fn send_not_found(out: ResponseOutparam, is_head: bool) {
+    send_response(
+        out,
+        404,
+        "text/html; charset=utf-8",
+        false,
+        is_head,
+        "no-store",
+        NOT_FOUND_HTML,
+        None,
+        None,
+    );
+}
+
+fn send_redirect(out: ResponseOutparam, status: u16, location: &str, is_head: bool) {
+    send_response(
+        out,
+        status,
+        "text/plain; charset=utf-8",
+        false,
+        is_head,
+        "public, max-age=300",
+        b"",
+        Some(location),
+        None,
+    );
 }
 
 fn is_tx_hash_route(path: &str) -> bool {
@@ -380,6 +593,7 @@ fn is_tx_hash_route(path: &str) -> bool {
     hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn send_response(
     out: ResponseOutparam,
     status: u16,
@@ -388,9 +602,14 @@ fn send_response(
     head_only: bool,
     cache_control: &str,
     body: &[u8],
+    location: Option<&str>,
+    csp_override: Option<&str>,
 ) {
     let headers = Fields::new();
-    let _ = headers.set(&"content-type".to_string(), &[content_type.as_bytes().to_vec()]);
+    let _ = headers.set(
+        &"content-type".to_string(),
+        &[content_type.as_bytes().to_vec()],
+    );
     let _ = headers.set(
         &"content-length".to_string(),
         &[body.len().to_string().into_bytes()],
@@ -399,6 +618,9 @@ fn send_response(
         &"cache-control".to_string(),
         &[cache_control.as_bytes().to_vec()],
     );
+    if let Some(loc) = location {
+        let _ = headers.set(&"location".to_string(), &[loc.as_bytes().to_vec()]);
+    }
     if gzip {
         let _ = headers.set(&"content-encoding".to_string(), &[b"gzip".to_vec()]);
     }
@@ -411,11 +633,10 @@ fn send_response(
     if status == 405 {
         let _ = headers.set(&"allow".to_string(), &[b"GET, HEAD".to_vec()]);
     }
-    // Security headers (`[S-04]`)
-    let _ = headers.set(
-        &"content-security-policy".to_string(),
-        &[b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.testnet.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+    let csp = csp_override.unwrap_or(
+        "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.testnet.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
     );
+    let _ = headers.set(&"content-security-policy".to_string(), &[csp.as_bytes().to_vec()]);
     let _ = headers.set(&"x-content-type-options".to_string(), &[b"nosniff".to_vec()]);
     let _ = headers.set(&"x-frame-options".to_string(), &[b"DENY".to_vec()]);
     let _ = headers.set(
@@ -450,7 +671,7 @@ fn send_response(
 }
 
 fn header_accepts_gzip(raw: &[u8]) -> bool {
-    let Ok(s) = core::str::from_utf8(raw) else {
+    let Ok(s) = std::str::from_utf8(raw) else {
         return false;
     };
     for part in s.split(',') {
@@ -472,7 +693,7 @@ fn header_accepts_gzip(raw: &[u8]) -> bool {
     false
 }
 
-fn gunzip_bytes(gz: &[u8]) -> Option<alloc::vec::Vec<u8>> {
+fn gunzip_bytes(gz: &[u8]) -> Option<Vec<u8>> {
     if gz.len() < 18 || gz[0] != 0x1f || gz[1] != 0x8b || gz[2] != 8 {
         return None;
     }
@@ -515,8 +736,8 @@ fn gunzip_bytes(gz: &[u8]) -> Option<alloc::vec::Vec<u8>> {
         return None;
     }
     let deflate = &gz[pos..gz.len() - 8];
-    let mut out = alloc::vec![0u8; expected_len];
-    let mut decomp = alloc::boxed::Box::new(miniz_oxide::inflate::core::DecompressorOxide::new());
+    let mut out = vec![0u8; expected_len];
+    let mut decomp = Box::new(miniz_oxide::inflate::core::DecompressorOxide::new());
     let (status, in_consumed, out_written) = miniz_oxide::inflate::core::decompress(
         &mut decomp,
         deflate,

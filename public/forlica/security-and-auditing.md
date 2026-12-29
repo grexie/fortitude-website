@@ -1,6 +1,6 @@
 # Security & Agent Auditing Guide
 
-Companion to the [Overarching Fortitude Agent Skill](/skill/SKILL.md), [FIP-4](/specs/FIP-4.md), [FIP-103](/specs/FIP-103.md), [FIP-114](/specs/FIP-114.md), [FIP-115](/specs/FIP-115.md), and [FIP-1967](/specs/FIP-1967.md).
+Companion to the [Fortitude Agent Skill](/skill/SKILL.md), [FIP-4](/specs/FIP-4.md), [FIP-103](/specs/FIP-103.md), [FIP-114](/specs/FIP-114.md), [FIP-115](/specs/FIP-115.md), and [FIP-1967](/specs/FIP-1967.md).
 
 Forlica shares familiar Solidity syntax, but executes inside Fortitude's **post-quantum, privacy-first, integer-only Solid WASI Preview 2 VM**. Many subtle bugs arise when developers or AI agents carry over Ethereum assumptions (seconds timestamps, global `msg.sender` addresses, Keccak-256 proxy slots, or unconstrained public inputs alongside ZK proofs).
 

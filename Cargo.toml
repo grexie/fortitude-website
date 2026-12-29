@@ -11,6 +11,8 @@ crate-type = ["cdylib"]
 [dependencies]
 wasi = { version = "0.14", default-features = false }
 miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+latex2mathml = "0.2"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 
 [build-dependencies]
 flate2 = "1"

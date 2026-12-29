@@ -62,8 +62,6 @@ fn main() {
     fs::create_dir_all(&raw_root).unwrap();
     fs::create_dir_all(raw_root.join("engineering/benchmarks")).unwrap();
 
-    // Mirror the static site's fingerprinted bundle and every published FIP, Forlica & RPC reference page.
-    // Generate literal routes at build time. No request path reaches the filesystem.
     println!("cargo:rerun-if-changed=public/specs");
     println!("cargo:rerun-if-changed=public/forlica");
     println!("cargo:rerun-if-changed=public/rpc");
@@ -129,6 +127,37 @@ fn main() {
     }
     routes.push_str("_ => None }");
     fs::write(Path::new(&out_dir).join("spec_routes.rs"), routes).unwrap();
+
+    // Generate complete static sitemap URL list (blog posts appended dynamically from S3 at runtime)
+    let mut sitemap_urls: Vec<String> = vec![
+        "/".into(),
+        "/blog/".into(),
+        "/engineering/".into(),
+        "/engineering/privacy/".into(),
+        "/engineering/faucet/".into(),
+        "/engineering/standards/".into(),
+        "/engineering/benchmarks/".into(),
+        "/engineering/architecture/".into(),
+        "/specs/".into(),
+        "/forlica/".into(),
+        "/rpc/".into(),
+    ];
+    for rel in &files {
+        if matches!(
+            rel.as_str(),
+            "specs/README.md" | "forlica/README.md" | "rpc/README.md"
+        ) {
+            continue;
+        }
+        sitemap_urls.push(format!("/{rel}"));
+    }
+    let mut sm = String::from("&[\n");
+    for u in &sitemap_urls {
+        sm.push_str(&format!("    {u:?},\n"));
+    }
+    sm.push_str("]\n");
+    fs::write(Path::new(&out_dir).join("sitemap_static.rs"), sm).unwrap();
+
     for rel in GZ_ASSETS
         .iter()
         .copied()

@@ -3,7 +3,7 @@ use pulldown_cmark::{html, CodeBlockKind, Event, HeadingLevel, Options, Parser, 
 use std::collections::HashSet;
 use std::fmt::Write;
 
-fn escape(s: &str) -> String {
+pub(crate) fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -288,7 +288,7 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
     let fallback_desc = match section_key {
         "forlica" => format!("Fortitude (FORT) v{version} Forlica smart contract language reference and developer guide."),
         "rpc" => format!("Fortitude (FORT) v{version} JSON-RPC 2.0, REST, and WebSocket API reference."),
-        "skill" => format!("Overarching Fortitude (FORT) v{version} ecosystem agent skill, MCP directory, testnet faucet guide, and Forlica auditing best practices."),
+        "skill" => format!("Fortitude (FORT) v{version} ecosystem agent skill, MCP directory, testnet faucet guide, and Forlica auditing best practices."),
         _ => format!("Fortitude (FORT) v{version} protocol specification and technical documentation."),
     };
     let description = extract_description(body, &fallback_desc);
@@ -442,7 +442,7 @@ fn extract_description(body: &str, fallback: &str) -> String {
     truncate_summary(&chosen, 195)
 }
 
-fn render_mathml(raw_latex: &str, display: bool) -> String {
+pub(crate) fn render_mathml(raw_latex: &str, display: bool) -> String {
     // Normalize common LaTeX numeric/text escapes (`{,}`, `\,`, `\_`) so `latex2mathml` renders
     // crisp native MathML across all FIP/FRC specifications with zero client-side JavaScript.
     // `latex2mathml` treats `_` as a subscript operator even inside `\text{...}`, so protect
@@ -470,7 +470,7 @@ fn render_mathml(raw_latex: &str, display: bool) -> String {
     }
 }
 
-fn truncate_summary(s: &str, max_chars: usize) -> String {
+pub(crate) fn truncate_summary(s: &str, max_chars: usize) -> String {
     let trimmed = s.trim();
     if trimmed.chars().count() <= max_chars {
         if let Some(stripped) = trimmed.strip_suffix(':') {
@@ -498,7 +498,7 @@ fn truncate_summary(s: &str, max_chars: usize) -> String {
 
 /// Zero-dependency build-time syntax highlighter producing compact `<span class="tok-*">` markup
 /// (100% strict-CSP safe, zero runtime JS overhead, preserves plain `code.textContent` for Copy).
-fn highlight_code(lang: &str, code: &str) -> String {
+pub(crate) fn highlight_code(lang: &str, code: &str) -> String {
     let lang_l = lang.to_ascii_lowercase();
     match lang_l.as_str() {
         "forlica" | "for" | "solidity" | "sol" => highlight_clike(code, LangKind::Forlica),

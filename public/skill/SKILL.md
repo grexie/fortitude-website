@@ -1,13 +1,13 @@
 ---
 name: fortitude
-description: Overarching Fortitude (FORT) ecosystem skill for AI agents — links all Fortitude skills and MCP servers (Fortscan, Honeypot Wallet, Fortitude Grants DAO, FIP/FRC standards, Forlica reference, RPC docs, Treasury Vesting), details assisting users with Maranaia Testnet faucet claims, and provides comprehensive Forlica smart contract auditing and security best practices.
+description: Fortitude (FORT) ecosystem skill for AI agents — links all Fortitude skills and MCP servers (Fortscan, Honeypot Wallet, Fortitude Grants DAO, FIP/FRC standards, Forlica reference, RPC docs, Treasury Vesting), details assisting users with Maranaia Testnet faucet claims, and provides comprehensive Forlica smart contract auditing and security best practices.
 ---
 
-# Fortitude Ecosystem — Overarching Agent Skill
+# Fortitude Ecosystem — Agent Skill
 
 Welcome to the **Fortitude (`FORT`)** post-quantum, privacy-by-default Layer 1 blockchain ecosystem (`v0.8.3`, Protocol V14 Chained HotStuff BFT, deterministic integer-only Solid WASI Preview 2 VM).
 
-This overarching skill is the single entry point for AI agents helping users **build, audit, deploy, verify, fund on testnet, govern, and transact** across Fortitude. Always load the specific sub-skill below for the service you are interacting with, and **strictly obey the Zero-Custody rule**: agents never ask for, store, handle, or sign with user private keys, spend keys, viewing keys, `fortk1:` tokens, or BIP-39 recovery phrases.
+This skill is the single entry point for AI agents helping users **build, audit, deploy, verify, fund on testnet, govern, and transact** across Fortitude. Always load the specific sub-skill below for the service you are interacting with, and **strictly obey the Zero-Custody rule**: agents never ask for, store, handle, or sign with user private keys, spend keys, viewing keys, `fortk1:` tokens, or BIP-39 recovery phrases.
 
 ---
 
@@ -15,7 +15,7 @@ This overarching skill is the single entry point for AI agents helping users **b
 
 | Domain | Purpose | Agent Skill (`SKILL.md`) | MCP Server Endpoint | Auth Model |
 |---|---|---|---|---|
-| **Fortitude Protocol (Hub)** | Overarching guide, faucet help, Forlica auditing, standards index | `https://fortitude.grexie.com/skill/SKILL.md` | *(Read docs/specs & RPC directly)* | Public |
+| **Fortitude Protocol (Hub)** | Ecosystem guide, faucet help, Forlica auditing, standards index | `https://fortitude.grexie.com/skill/SKILL.md` | *(Read docs/specs & RPC directly)* | Public |
 | **Fortscan Explorer** | Blocks, txs, verified contracts, `forc`/`fort` verify, temp CLI API keys (max 2, ≤30m), staged Honeypot deploy intents | `https://fortscan.grexie.com/skill/SKILL.md` | `https://fortscan.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
 | **Honeypot Wallet** | Zero-custody lookup of configured accounts (`fort1...`, `forts2:...`, `0x...`) & Passkey-gated deep links for sends, calls, deploys | `https://honeypot.grexie.com/skill/SKILL.md` | `https://honeypot.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
 | **Fortitude Grants DAO** | Scan/filter on-chain 30M FORT grant proposals across 4 pools, inspect reputation, draft prefilled grant applications & vote links | `https://grants.fortitude.grexie.com/skill/SKILL.md` | `https://grants.fortitude.grexie.com/mcp` | Public read / Honeypot Passkey deep-link writes |
