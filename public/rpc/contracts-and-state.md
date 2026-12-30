@@ -89,3 +89,12 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/rpc \
 ## `FIP-103` Fee-Sponsor Budgets
 
 - **`fort_getSponsorBudget`** / **`GET /sponsor/{sponsor_id_hex}`**: Inspects a registered gas-sponsor's budget accounting, returning `{sponsor_id, remaining_budget, max_fee_per_tx, max_spend_per_epoch, epoch_spent, current_epoch, last_epoch}` (sponsor replay protection uses transaction nullifiers/nonces inside the sponsor envelope rather than a separate nonce field on this endpoint).
+
+## `FIP-117` Deferred Execution Queue (Protocol V15+)
+
+- **`GET /deferred[?contract={fort1...}&limit=64]`**: Lists pending consensus-committed deferred executions in canonical `(target_slot, seq)` order (capped at `limit <= 256`), returning `{next_seq, pending_count, escrow_total, entries: [{defer_id, target_slot, seq, scheduled_timestamp_ms, effective_contract, has_guard, gas_limit, prepaid_fort, scheduled_height}]}`.
+- **`GET /deferred/{defer_id_hex}`**: Fetches a single pending deferred execution by its 32-byte `defer_id` (`64` hex chars), or returns `404` once consumed.
+
+```bash
+curl -sS "https://rpc.testnet-maranaia.fortitude.grexie.com/deferred?limit=20" | jq .
+```

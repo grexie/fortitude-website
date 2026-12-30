@@ -12,6 +12,7 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 | [Inheritance & Cross-Contract Calls](contracts-and-composability.md) | Multi-file `import`, `abstract contract`, C3 inheritance (`virtual`/`override`/`super`), `library` + `using`, typed interface casting (`FIP-114` Level 3 `call-contract`/`static-call`), `try`/`catch`, `delegatecall` (`FIP-1967`), `cloneContract` (`FORTCLN1`), and `sload`/`sstore` |
 | [ABI, Context & PQ Crypto](abi-and-crypto.md) | Canonical `FIP-4` 4-byte `SHA3-256` selectors, `abi.encode*`/`abi.decode`, `bytes.concat`/`string.concat`, `msg.sender` (`tag32`), `msg.sig`, `block.*`, `gasleft()`, `sha3`, `crypto.blake3`, `crypto.poseidon2`, `crypto.verifyMlDsa65/87`, and `crypto.verifySlhDsa` |
 | [Shielded ZK & Custody](shielded-zk-and-custody.md) | `FIP-114` Level 2 `shielded mapping`, `merkle20`, `shielded external` + `circuit { ... }`, `zk.verify`, and `FIP-115` Mode A & Mode B host-enforced shielded custody |
+| [Deferred Execution (`FIP-117`)](deferred-execution.md) | Native `defer(timestamp, gasLimit?) if (guard?) { ... }`, reserved 1s consensus slots, bounded catch-up batches, self-funding custody recurrence, proxy scope, and Foundry `vm.warp()`/`vm.processDeferred()` testing |
 | [Solidity (`.sol`) & Inline Assembly](solidity-and-assembly.md) | Compiling `.sol` files directly with `forc`, bidirectional `.for` ↔ `.sol` imports, inline Yul `assembly { ... }` lowered to Solid IR (WAT), `keccak256`, `tload`/`tstore`, and EVM vs. Fortitude IR analogies & differences |
 | [Foundry for Fortitude (`foundry-fortitude`)](foundry-fortitude.md) | Using `forge`, `cast`, and `anvil` with Forlica (`forlica-foundry-adapter`, `wasm32-wasip2` artifacts, native testing & fuzzing, Fortitude cheatcodes like `vm.dealShielded`/`vm.prankCallerTag`, Fortscan verification, and `anvil --network fortitude`) |
 | [Security & Agent Auditing](security-and-auditing.md) | Fortitude-specific auditing checklist, `tag32(0)` Mode A guards, millisecond timestamps, ZK circuit binding, `FIP-115` custody liveness, `FIP-1967` SHA3 slots, and zero-custody deployment |
@@ -27,7 +28,7 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 ## `forc` CLI Quick Reference
 
 ```bash
-# Compile a contract (defaults to V7+ --storage slots in forc v0.8.7+)
+# Compile a contract (defaults to V7+ --storage slots in forc v0.8.8+)
 forc build Counter.for \
   --out counter.wasm \
   --solid counter.solid \
@@ -60,5 +61,6 @@ forc abi Counter.for
 - [FIP-4.md](/specs/FIP-4.md) — Canonical ABI wire encoding and selector derivation
 - [FIP-114.md](/specs/FIP-114.md) — Recursive STARKs, Level 2 `circuit` blocks, and Level 3 cross-contract composability
 - [FIP-115.md](/specs/FIP-115.md) — Host-enforced shielded contract custody (Mode A & Mode B)
+- [FIP-117.md](/specs/FIP-117.md) — Native deferred execution (`defer(...)`, reserved consensus slots, and defer-context-only opcodes)
 - [RPC Reference](/rpc/) — Deploying, calling, and inspecting contracts via Fortitude RPC
 - [Fortitude Agent Skill](/skill/SKILL.md) — Ecosystem skill directory (Fortscan, Honeypot, Grants MCP), testnet faucet assistance, and Forlica agent auditing guidelines
