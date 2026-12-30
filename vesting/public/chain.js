@@ -69,7 +69,7 @@ export const funds = Object.freeze([
     daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
     to: 'fort137tlhw0lxxzszpd5m9ct4waxd5xg542k89h45elq2wjdtacdnfds2a7te6',
     recipient: 'FortitudeGrantsDAO · Pool 1',
-    note: 'Core tooling, SDKs, Forlica/ZK libraries, wallets, and open-source infrastructure (1.5M genesis, 675k/yr).',
+    note: 'Core tooling, SDKs, Forlica/ZK libraries, wallets, and open-source infrastructure (1.5M genesis, 675k/yr). Auto-claimed by Grants DAO whenever a proposal is processed.',
   }),
   Object.freeze({
     role: 2,
@@ -78,14 +78,14 @@ export const funds = Object.freeze([
     group: 'Grants DAO Pool 2 · 20-Year',
     horizonYears: 20,
     term: TERM_20Y,
-    cap: 5000000n * UNIT,
+    cap: 6000000n * UNIT,
     kind: 'dao',
     poolId: 2,
     daoContract: MAINNET_DAO_CONTRACT,
     daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
     to: 'fort1gtm5mafsy52xtyfvcny5rvp0k89xkcrcae6qdn79vksdvktgwy8q8gzusd',
     recipient: 'FortitudeGrantsDAO · Pool 2',
-    note: 'Developer education, documentation, regional communities, and adoption grants (500k genesis, 225k/yr).',
+    note: 'Developer education, documentation, regional communities, and adoption grants (600k genesis, 270k/yr). Auto-claimed by Grants DAO whenever a proposal is processed.',
   }),
   Object.freeze({
     role: 3,
@@ -94,14 +94,14 @@ export const funds = Object.freeze([
     group: 'Grants DAO Pool 3 · 20-Year',
     horizonYears: 20,
     term: TERM_20Y,
-    cap: 5000000n * UNIT,
+    cap: 7000000n * UNIT,
     kind: 'dao',
     poolId: 3,
     daoContract: MAINNET_DAO_CONTRACT,
     daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
     to: 'fort1ld4qq80kaw3swpajwh3rm3evs0pgkqt4gpnaa62zep88sq6htalqtrqvtc',
     recipient: 'FortitudeGrantsDAO · Pool 3',
-    note: 'Independent PQ/STARK audits, formal verification, research, and bug bounties (500k genesis, 225k/yr).',
+    note: 'Independent PQ/STARK audits, formal verification, research, and bug bounties (700k genesis, 315k/yr). Auto-claimed by Grants DAO whenever a proposal is processed.',
   }),
   Object.freeze({
     role: 4,
@@ -110,7 +110,7 @@ export const funds = Object.freeze([
     group: 'Grants DAO Pool 4 · 20-Year · FIP-103',
     horizonYears: 20,
     term: TERM_20Y,
-    cap: 5000000n * UNIT,
+    cap: 2000000n * UNIT,
     kind: 'dao',
     poolId: 4,
     nonExtractable: true,
@@ -118,7 +118,7 @@ export const funds = Object.freeze([
     daoAddressHex: MAINNET_DAO_ADDRESS_HEX,
     to: 'fort15yesn88vdnf46tszddvdr3f0naxp8c9dshag03ndt60j2x397jyqltuxp6',
     recipient: 'FortitudeGrantsDAO · Pool 4 (Non-Extractable)',
-    note: 'DAO-approved smart contract fee sponsorship registry allocated strictly from already-vested funds (500k genesis, 225k/yr).',
+    note: 'DAO-approved smart contract fee sponsorship registry allocated strictly from already-vested funds (200k genesis, 90k/yr). Auto-claimed by Grants DAO whenever a proposal is processed.',
   }),
 ]);
 
@@ -158,7 +158,7 @@ export const MARANAIA_NETWORK = Object.freeze({
   chainId: 4314,
   genesisHash: '79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd',
   genesisMs: 1798484400000,
-  codeHash: '40a8361f54a3f957cd867f107d673a60d5ecc3d503614ec09db6533853d1d946',
+  codeHash: 'a62789f8474181530e828760949b1fb1a79b85234553cae1ec8ad7bd24d0d7c0',
   rpcOrigin: 'https://rpc.testnet-maranaia.fortitude.grexie.com',
   wsUrl: 'wss://rpc.testnet-maranaia.fortitude.grexie.com/ws',
   daoContract: MARANAIA_DAO_CONTRACT,
@@ -239,16 +239,19 @@ const key = name => hex(new TextEncoder().encode('fip101:v1:' + name));
 export function createRpc(origin = 'https://rpc.mainnet.fortitude.grexie.com') {
   const base = origin.replace(/\/+$/, '');
   return async (path, body) => {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 4; attempt++) {
       const response = await fetch(base + '/' + path, {
         credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
         ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
       });
       if (response.ok) return response.json();
-      if (attempt === 0 && (response.status === 429 || response.status === 502 || response.status === 503)) {
+      if (attempt < 3 && (response.status === 429 || response.status === 502 || response.status === 503)) {
         const retryAfter = Number(response.headers.get('retry-after'));
-        const delay = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : 600;
-        await new Promise(r => setTimeout(r, delay));
+        const baseDelay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 3000)
+          : 400 * (attempt + 1);
+        const jitter = Math.floor(Math.random() * 250);
+        await new Promise(r => setTimeout(r, baseDelay + jitter));
         continue;
       }
       throw new Error('Public RPC unavailable.');
@@ -285,7 +288,11 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
     throw new Error('Device clock differs from finalized block time by more than 5 minutes. Check your system clock.');
   }
   const elapsed = BigInt(time - pin.genesisMs);
-  const rows = await Promise.all(roster.map(async (fund, i) => {
+  // Hydrate each vesting contract sequentially (<= 4 concurrent RPC calls at a time)
+  // so public RPC per-client concurrency and burst limits are never tripped on page load.
+  const rows = [];
+  for (let i = 0; i < roster.length; i++) {
+    const fund = roster[i];
     const to = fund.to;
     const role = fund.role ?? i;
     const term = fund.term ?? (role === 0 ? TERM_10Y : TERM_20Y);
@@ -316,8 +323,8 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
     }
     const due = amount(call.output_hex), released = amount(paid.value_hex);
     requireValid(due + released === vested(fund.cap, elapsed, term));
-    return { due, released };
-  }));
+    rows.push({ due, released });
+  }
   const end = await fetcher('status');
   status(end, pin);
   same(end);

@@ -19,7 +19,7 @@ Unlike EVM-only external compiler shims, `foundry-fortitude` extends Foundry's e
 
 ## 1. Installation
 
-Install Fortitude **`v0.8.7+`** (`fort` and `forc >= 0.8.7` from [GitHub Releases](https://github.com/grexie/fortitude/releases) — prebuilt tarballs for `linux-amd64`, `linux-arm64`, and `darwin-arm64` with `SHA256SUMS.txt`), then build or install `foundry-fortitude` (Rust `1.100+`):
+Install Fortitude **`v0.8.9+`** (`fort` and `forc >= 0.8.9` from [GitHub Releases](https://github.com/grexie/fortitude/releases) — prebuilt tarballs for `linux-amd64`, `linux-arm64`, and `darwin-arm64` with `SHA256SUMS.txt`), then build or install `foundry-fortitude` (Rust `1.100+`):
 
 ```bash
 git clone https://github.com/grexie/foundry-fortitude.git

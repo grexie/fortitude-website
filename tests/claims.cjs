@@ -1,4 +1,4 @@
-/* Tracked single-source release label, multi-page engineering, doc-lint & spec consistency check (v0.8.7). */
+/* Tracked single-source release label, multi-page engineering, doc-lint & spec consistency check (v0.8.9). */
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -118,7 +118,11 @@ assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucetBlock));
 assert(engPages.architecture.includes("Local archive tests.") && engPages.architecture.includes("observation mode"));
 assert(engPages.architecture.includes("Raw archive pruning remains disabled"));
 assert(engPages.architecture.includes("KoalaSdrSealAir") && engPages.architecture.includes("FTSEAL03"));
-assert(engPages.privacy.includes("83–98") && engPages.privacy.includes("98–116"));
+assert(engPages.privacy.includes("80") && engPages.privacy.includes("96–98") && engPages.privacy.includes("72") && engPages.privacy.includes("86"));
+assert(engPages.standards.includes("15M/6M/7M/2M") && engPages.standards.includes("FORT101V") && !engPages.standards.includes("15M/5M/5M/5M"));
+assert(fip101.includes("FORT101V"), "FIP-101.md must document FORT101V transparent DAO vesting auto-claim");
+assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-116.md"), "utf8").includes("FORT101V"), "FIP-116.md must document FORT101V transparent DAO vesting auto-claim");
+assert(brief.includes("FORT101V") && !brief.includes("5M (`5%`) Community"), "FORTITUDE.md must document FORT101V and 6M/7M/2M monetary policy");
 assert(engPages.privacy.includes("Classical Edge Boundary"));
 assert(engPages.privacy.includes("PRIVACY-004") && engPages.privacy.includes("AAAccount"));
 assert(!fs.readFileSync(path.join(webRoot, "blog", "README.txt"), "utf8").includes("is also supported inline or as a block"));

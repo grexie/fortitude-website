@@ -124,10 +124,10 @@ test('mainnet preview stays offline and follows the exact 10y Grexie + 20y DAO f
   assert.equal(totalVestedAt(TERM_20Y), 40_000_000n * UNIT);
   assert.equal(totalVestedAt(TERM_20Y + 1n), 40_000_000n * UNIT);
 
-  // Per-role caps: 10M Grexie + 15M Eco + 5M Comm + 5M Sec + 5M Sponsored = 40M
+  // Per-role caps: 10M Grexie + 15M Eco + 6M Comm + 7M Sec + 2M Sponsored = 40M
   assert.deepEqual(
     funds.map(f => f.cap),
-    [10_000_000n, 15_000_000n, 5_000_000n, 5_000_000n, 5_000_000n].map(x => x * UNIT)
+    [10_000_000n, 15_000_000n, 6_000_000n, 7_000_000n, 2_000_000n].map(x => x * UNIT)
   );
   assert.equal(funds[0].cap, BigInt(grexieManifest.allocation_fort) * UNIT);
   assert.equal(NETWORKS.maranaia.explorerPathPrefix, '/testnet-maranaia');
@@ -148,12 +148,13 @@ test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor', async () =
 
   const verified = await snapshot(pin, read);
   assert.equal(verified.rows.length, 5);
-  // At Year 5 (TERM_10Y / 2): Grexie = 5.5M, Pool 1 (15M/20y) = 4.875M, Pools 2-4 (5M/20y) = 1.625M each
+  // At Year 5 (TERM_10Y / 2): Grexie = 5.5M, Pool 1 (15M/20y) = 4.875M,
+  // Pool 2 (6M/20y) = 1.95M, Pool 3 (7M/20y) = 2.275M, Pool 4 (2M/20y) = 0.65M
   assert.equal(verified.rows[0].due, 5_500_000n * UNIT - 1n);
   assert.equal(verified.rows[1].due, 4_875_000n * UNIT - 1n);
-  assert.equal(verified.rows[2].due, 1_625_000n * UNIT - 1n);
-  assert.equal(verified.rows[3].due, 1_625_000n * UNIT - 1n);
-  assert.equal(verified.rows[4].due, 1_625_000n * UNIT - 1n);
+  assert.equal(verified.rows[2].due, 1_950_000n * UNIT - 1n);
+  assert.equal(verified.rows[3].due, 2_275_000n * UNIT - 1n);
+  assert.equal(verified.rows[4].due, 650_000n * UNIT - 1n);
 
   const cap = 10_000_000n * UNIT;
   assert.equal(MIN_RELEASE_DUST, 1_000_000_000_000n);

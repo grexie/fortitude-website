@@ -53,7 +53,7 @@ In Fortitude, `msg.sender` (`msg.callerTag`) is a **contract-scoped pseudonym** 
 
 ## 4. `FIP-114` Level 2 Circuit & Nullifier Safety
 
-Every `shielded external` function splits into a client-proved `circuit { ... }` and an on-chain state update. In **`v0.8.7` (`FTL2ST02` / `FTL2PF02`, `<= 256 KiB`)**, the host automatically binds `(chain_id, this.address)` into every Level 2 STARK transcript and derives contract-name-independent `verifier_id`s. Audit four mandatory invariants:
+Every `function ... external shielded` splits into a client-proved `circuit { ... }` (enforced strictly one per function and strictly before any state change) and an on-chain state update. Under **`FTL2ST02` / `FTL2PF02`** (`v0.8.7+` / `v0.8.9`, `<= 256 KiB`), the host automatically binds `(chain_id, this.address)` into every Level 2 STARK transcript and derives contract-name-independent `verifier_id`s. Audit four mandatory invariants:
 
 1. **Bind EVERY public argument inside `circuit { ... }`** so a relayer cannot mutate outputs or recipients after proving.
 2. **Use exact `uint128` addition constraints (`==` / `!=` only):** `circuit { ... }` supports `==` and `!=` (NOT `<=`); `require(inVal == outValA + outValB)` lowers to exact range-checked `U128LinearEq` conservation with zero wrap-around.
@@ -61,11 +61,11 @@ Every `shielded external` function splits into a client-proved `circuit { ... }`
 4. **Verify root freshness and nullifier uniqueness before mutating state:**
 
 ```forlica
-// SAFE FIP-114 Level 2 spend pattern (verified with forc >= 0.8.7 --circuits)
+// SAFE FIP-114 Level 2 spend pattern (verified with forc >= 0.8.9 --circuits)
 contract SpendNoteExample {
-    shielded mapping(bytes32 => bool) notes;
+    noteset private notes;
 
-    shielded external function spendNote(
+    function spendNote(
         bytes32 anchorRoot,
         bytes32 nullifier,
         bytes32 outCmA,
@@ -78,7 +78,7 @@ contract SpendNoteExample {
         private uint128 outValB,
         private bytes32 outSecretB,
         bytes memory zkProof
-    ) {
+    ) external shielded {
         circuit {
             // 1. Exact range-bounded 128-bit conservation (U128LinearEq; circuit supports == / !=)
             require(inVal == outValA + outValB);
@@ -107,7 +107,7 @@ contract SpendNoteExample {
 Forlica exposes six `custody.*` builtins (`forc >= 0.8.7`): `custody.accept() -> uint128`, `custody.balances() -> (uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`, `custody.burn(uint128 amount)` *(returns `void`)*, **`custody.emitSealedOutput(uint128 amount, bytes memory sealedEnvelope) -> bytes32`**, `custody.acceptNote() -> bytes32` *(0 args)*, and `custody.forwardNote(bytes32 noteCm, tag32 target, bytes memory payload) -> bytes memory`. Exclusive reservation bucket operations (`reserve`, `release`, `reclaim`) exist on the raw Rust WIT `solid:chain-ctx/custody@0.1.0` interface (not as Forlica builtins).
 
 - **Always call `custody.accept()`** in `payable` Mode A functions, guard `msg.sender != tag32(0)`, and credit ONLY the returned `received` amount.
-- **Audit `custody.emitSealedOutput(amount, sealedEnvelope)` (`forc >= 0.8.7`):** Verify `sealedEnvelope.length == 1332`, debit per-user balances BEFORE calling `custody.emitSealedOutput` (CEI + `nonReentrant`), track both `usedEnvelopeHashes[sha3(sealedEnvelope)]` and `usedCommitments[noteCm]` against replay, and confirm `v0.8.7` canonical `stealth_pk_hash` validation is respected. Avoid deterministic `shielded.emitNote(...)` for sensitive payouts as it leaks amounts/recipients to observers knowing the recipient's `forts2:` key.
+- **Audit `custody.emitSealedOutput(amount, sealedEnvelope)` (`forc >= 0.8.7`):** Verify `sealedEnvelope.length == 1332`, debit per-user balances BEFORE calling `custody.emitSealedOutput` (CEI + `nonReentrant`), track both `usedEnvelopeHashes[sha3(sealedEnvelope)]` and `usedCommitments[noteCm]` against replay, and confirm canonical `stealth_pk_hash` validation is respected. Avoid deterministic `shielded.emitNote(...)` for sensitive payouts as it leaks amounts/recipients to observers knowing the recipient's `forts2:` key.
 - **Explicit Mode B (`PUB_N = 92`) & privacy boundary:** Top-level Mode B hidden-amount deposits set `has_mode_b_deposit` in the STARK proof (bound into `FIP-103` `v5` sponsor body digests) and use `CustodyTransformAir` (`FTCSTY01` `v2` `(chain_id, genesis_hash)` binding). Entrypoints expecting hidden deposits MUST call `custody.acceptNote()` (0 args, returning `bytes32`) explicitly or consensus reverts. Note that Mode B provides **amount confidentiality**, NOT graph unlinkability (`in_note_cms` and `burn_amount` are public).
 - **Rust WIT bucket liveness:** For raw Rust WIT contracts using `solid:chain-ctx/custody@0.1.0::{reserve, release, reclaim}`, every reserved bucket must define a reachable `release` and bounded-expiry `reclaim` path so escrowed FORT can never be locked forever.
 

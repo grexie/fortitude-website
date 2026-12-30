@@ -39,5 +39,5 @@ Fortitude nodes (`fort node`) expose both **JSON-RPC 2.0** (`POST /rpc` or `POST
 | JSON-RPC batch size | Maximum **16 calls** per batch array (`-32600` above 16) |
 | `fort_getLogs` / `GET /logs` block span | Maximum **1,000 blocks** per query |
 | Read-only `fort_call` / `POST /call` payload | Maximum **64 KiB** calldata |
-| `POST /prover/submit-batch` (`V14`) | Maximum **8 MiB** binary `postcard` or JSON `SealedBatch` |
+| `POST /prover/submit-batch` (`V14+`) | Maximum **8 MiB** binary `postcard` or JSON `SealedBatch` |
 | Public RPC readiness gate | Returns `503` / `-32005` while syncing or below BFT quorum |

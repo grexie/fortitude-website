@@ -16,14 +16,14 @@ Key response fields:
 
 | Field | Description |
 |---|---|
-| `version` | Node software semver (e.g. `"0.8.7"`) |
+| `version` | Node software semver (e.g. `"0.8.9"`) |
 | `chain_id` | Numeric chain identifier (`4314` = Maranaia Testnet) |
-| `protocol_version` | Active consensus protocol version (`14`) |
+| `protocol_version` | Active consensus protocol version (`16`) |
 | `height` / `finalized_height` | Latest finalized block height |
 | `earliest_historical_state_height` | Earliest block height queryable via historical `fort_call` / `fort_getStorageAt` (`0` on full archive nodes) |
 | `certificates_complete` | `true` when every height `1..=height` has a verified quorum certificate (`false` on pruned/snapshot-synced RPCs) |
 | `state_root`, `accounts_root`, `note_root`, `nullifier_root` | Live cryptographic Merkle state roots |
-| `bft_round`, `bft_view_changes`, `current_leader` | Live HotStuff BFT consensus state (Protocol `V14` adds Chained HotStuff pipelining) |
+| `bft_round`, `bft_view_changes`, `current_leader` | Live HotStuff BFT consensus state (Protocol `V14+` adds Chained HotStuff pipelining; `V16` enforces `fort:bft:vote:v3:`) |
 | `committee_max_seats`, `committee_total_weight`, `committee_quorum_weight` | Active weighted BFT committee parameters |
 
 ## Scalar Chain Queries

@@ -179,7 +179,7 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 200,
                 "application/json",
                 "no-store",
-                br#"{"status":"ok","service":"fortitude-vesting","version":"0.8.7"}"#,
+                br#"{"status":"ok","service":"fortitude-vesting","version":"0.8.9"}"#,
             ),
             _ => (404, "text/plain", "no-store", b"Not found"),
         };

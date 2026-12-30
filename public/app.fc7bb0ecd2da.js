@@ -83,7 +83,7 @@
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.7: 83–98 bits proven LDR / 98–116 bits conjectured, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.9: >=80 bits proven LDR / 96–98 bits conjectured single-leaf; >=72 proven / >=86 conjectured 1,024-leaf batch floor, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -163,7 +163,7 @@
     i64.add))`,
       detail: `solid_core::validate_chain_wasm(...) -> Ok(())
 
-✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8–V14 binary .solid/.wasm cap)
+✓ Bytecode size: 64 bytes <= 64 KiB (Protocol V8–V16 binary .solid/.wasm cap)
 ✓ Memory bounds: 1..64 pages (4 MiB <= 16 MiB)
 ✓ Operator allow-list: strict integer-only (i32/i64), zero floats
 ✓ Proposals: threads=false, simd=false, relaxed_simd=false, gc=false
