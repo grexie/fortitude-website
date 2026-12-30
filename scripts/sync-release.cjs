@@ -210,6 +210,8 @@ if (fs.existsSync(fortRoot)) {
   const filePairs = [
     ["FORTITUDE.md", "FORTITUDE.md"],
     ["FIR1.md", "FIR1.md"],
+    ["SECURITY.md", "SECURITY.md"],
+    ["deploy/release/RELEASE_SIGNING_KEY.pub", "specs/RELEASE_SIGNING_KEY.pub"],
     ...fs
       .readdirSync(path.join(fortRoot, "specs"))
       .filter(

@@ -83,7 +83,7 @@
         { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.10: 110.44 bits proven Johnson LDR / 115.01 bits conjectured single-leaf; 100.44 proven / 105.01 conjectured 1,024-leaf batch floor via in-circuit batch_pow + ood_pow, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.11: 110.44 bits proven Johnson LDR / 115.01 bits conjectured single-leaf; 100.44 proven / 105.01 conjectured 1,024-leaf batch floor via in-circuit batch_pow + ood_pow, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,

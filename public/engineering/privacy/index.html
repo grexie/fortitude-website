@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.8.10 | Privacy, PQ Crypto &amp; Lab</title>
-  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.8.10 (Chain 4314, Protocol V16 BFT): p3-security hardened KoalaBear + Poseidon2-16 FRI ZK-STARKs (110.44 bits proven LDR / 115.01 bits conjectured single-leaf; 100.44 proven / 105.01 conjectured 1,024-leaf batch floor), FIP-118 ML-KEM-1024 stealth notes (forts3:), ML-KEM-768 P2P mesh & X25519MLKEM768 TLS 1.3, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
+  <title>Fortitude (FORT) v0.8.11 | Privacy, PQ Crypto &amp; Lab</title>
+  <meta name="description" content="Post-quantum privacy architecture on Fortitude v0.8.11 (Chain 4314, Protocol V16 BFT): p3-security hardened KoalaBear + Poseidon2-16 FRI ZK-STARKs (110.44 bits proven LDR / 115.01 bits conjectured single-leaf; 100.44 proven / 105.01 conjectured 1,024-leaf batch floor), FIP-118 ML-KEM-1024 stealth notes (forts3:), ML-KEM-768 P2P mesh & X25519MLKEM768 TLS 1.3, FIP-115 shielded custody, FIP-114 Level 2 shielded contracts, NIST FIPS 202-205 primitives, and interactive client-side lab." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/privacy/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.8.10 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
-  <meta property="og:description" content="Explore Fortitude's depth-20 KoalaBear Poseidon2 shielded pool, hardened v0.8.10 FRI parameters, explicit privacy and PQ boundaries, and interactive client-side Privacy &amp; Determinism Lab." />
+  <meta property="og:title" content="Fortitude (FORT) v0.8.11 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
+  <meta property="og:description" content="Explore Fortitude's depth-20 KoalaBear Poseidon2 shielded pool, hardened v0.8.11 FRI parameters, explicit privacy and PQ boundaries, and interactive client-side Privacy &amp; Determinism Lab." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/privacy/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.8.10 post-quantum privacy architecture and interactive lab" />
+  <meta property="og:image:alt" content="Fortitude v0.8.11 post-quantum privacy architecture and interactive lab" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.8.10 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
-  <meta name="twitter:description" content="Depth-20 KoalaBear Poseidon2 shielded pool, hardened v0.8.10 FRI parameters, explicit privacy &amp; PQ boundaries, NIST FIPS 202–205 primitives, and interactive client-side lab." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.8.11 | Privacy, Post-Quantum Crypto &amp; Interactive Lab" />
+  <meta name="twitter:description" content="Depth-20 KoalaBear Poseidon2 shielded pool, hardened v0.8.11 FRI parameters, explicit privacy &amp; PQ boundaries, NIST FIPS 202–205 primitives, and interactive client-side lab." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.8.10 post-quantum privacy architecture and interactive lab" />
+  <meta name="twitter:image:alt" content="Fortitude v0.8.11 post-quantum privacy architecture and interactive lab" />
   <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
 </head>
 <body>
@@ -75,15 +75,15 @@
       <div class="section-head reveal">
         <div class="eyebrow eyebrow-gold">Post-Quantum Privacy Architecture</div>
         <h2>What happens with native shielded FORT<br />stays between you and your counterparty.</h2>
-        <p>Traditional blockchains broadcast your native balance and counterparties forever. Fortitude's native shielded <code>FORT</code> pool conceals sender, recipient, and amount using quantum-safe hash and lattice primitives. <em>Explicit Privacy Boundaries: public contract calls (<code>FRC-20</code>, <code>FRC-721</code>, <code>FRC-1155</code>, <code>FRC-4626</code>) expose calldata, events, target contracts, and contract-scoped <code>caller_tag</code>s; <code>v0.8.10</code> Grants DAO ballots are visible on-chain (commit-reveal targeted for <code>v1.0.0</code>); <code>FIP-115</code> Mode B custody hides amounts while input commitment links remain visible; wallets sync via bulk <code>GET /notes</code> locally (zero per-note <code>/note-path</code> or <code>/nullifier</code> RPC probes); and network IP/timing privacy requires Tor or VPN until Dandelion++ ships.</em></p>
+        <p>Traditional blockchains broadcast your native balance and counterparties forever. Fortitude's native shielded <code>FORT</code> pool conceals sender, recipient, and amount using quantum-safe hash and lattice primitives. <em>Explicit Privacy Boundaries: public contract calls (<code>FRC-20</code>, <code>FRC-721</code>, <code>FRC-1155</code>, <code>FRC-4626</code>) expose calldata, events, target contracts, and contract-scoped <code>caller_tag</code>s; <code>v0.8.11</code> Grants DAO ballots are visible on-chain (commit-reveal targeted for <code>v1.0.0</code>); <code>FIP-115</code> Mode B custody hides amounts while input commitment links remain visible; wallets sync via bulk <code>GET /notes</code> locally (zero per-note <code>/note-path</code> or <code>/nullifier</code> RPC probes); and network IP/timing privacy requires Tor or VPN until Dandelion++ ships.</em></p>
       </div>
 
       <div class="bento">
         <div class="bento-card span-7 reveal">
           <div>
             <div class="bento-tag">Shielded Note Pool (Depth-20 Poseidon2 KoalaBear Tree)</div>
-            <h3>Private balances &amp; hardened v0.8.10 FRI ZK-STARK spends.</h3>
-            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests: <code>124</code>-bit classical / <code>82.6</code>-bit quantum BHT collision resistance) inside a versioned depth-20 Merkle tree with epoch rollover. In <strong><code>v0.8.10</code></strong>, every Plonky3 KoalaBear FRI STARK layer verifies <code>batch_pow_bits</code> and <code>ood_pow_bits</code> <strong>in-circuit</strong> via pinned <code>grexie/Plonky3-recursion</code> and is CI-gated against <code>p3-security</code> at <strong><code>110.44</code> bits PROVEN Johnson LDR / <code>115.01</code> bits conjectured</strong> for single-leaf wallet proofs and <strong><code>100.44</code> bits PROVEN Johnson LDR / <code>105.01</code> bits conjectured</strong> composite floor across <code>1,024</code>-leaf recursive batches after the <code>-10</code>-bit union bound (zero trusted setup, portable RFC 8439 <code>ChaCha12Rng</code>; independent external PQ audit scheduled for <code>v0.9.0</code>): wallet leaves (<code>FTKOAL01</code>, <code>log_blowup=8, q=25, query_pow=20, commit_pow=12, batch_pow=18, ood_pow=12</code>), standalone non-recursive AIRs (<code>Fip114L2Air</code> <code>FTL2PF02</code> / <code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> binding, <code>CustodyTransformAir</code> <code>FTCSTY01</code>, <code>KoalaSdrSealAir</code> <code>FTSEAL03</code>), and outer BLAKE3 batch seals (<code>FTSEAL01</code>). Live Chain <code>4314</code> Protocol V16 blocks verify individual leaf proofs plus <code>FIP-114</code> L2 proofs while 4-level recursive BLAKE3 outer seals are accepted via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>) and Proof Network <code>POST /prover/submit-batch</code>.</p>
+            <h3>Private balances &amp; hardened v0.8.11 FRI ZK-STARK spends.</h3>
+            <p>Native <code>FORT</code> exists as hiding <code>Poseidon2-16</code> note commitments (<code>248</code>-bit digests: <code>124</code>-bit classical / <code>82.6</code>-bit quantum BHT collision resistance) inside a versioned depth-20 Merkle tree with epoch rollover. In <strong><code>v0.8.11</code></strong>, every Plonky3 KoalaBear FRI STARK layer verifies <code>batch_pow_bits</code> and <code>ood_pow_bits</code> <strong>in-circuit</strong> via pinned <code>grexie/Plonky3-recursion</code> and is CI-gated against <code>p3-security</code> at <strong><code>110.44</code> bits PROVEN Johnson LDR / <code>115.01</code> bits conjectured</strong> for single-leaf wallet proofs and <strong><code>100.44</code> bits PROVEN Johnson LDR / <code>105.01</code> bits conjectured</strong> composite floor across <code>1,024</code>-leaf recursive batches after the <code>-10</code>-bit union bound (zero trusted setup, portable RFC 8439 <code>ChaCha12Rng</code>; independent external PQ audit scheduled for <code>v0.9.0</code>): wallet leaves (<code>FTKOAL01</code>, <code>log_blowup=8, q=25, query_pow=20, commit_pow=12, batch_pow=18, ood_pow=12</code>), standalone non-recursive AIRs (<code>Fip114L2Air</code> <code>FTL2PF02</code> / <code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> binding, <code>CustodyTransformAir</code> <code>FTCSTY01</code>, <code>KoalaSdrSealAir</code> <code>FTSEAL03</code>), and outer BLAKE3 batch seals (<code>FTSEAL01</code>). Live Chain <code>4314</code> Protocol V16 blocks verify individual leaf proofs plus <code>FIP-114</code> L2 proofs while 4-level recursive BLAKE3 outer seals are accepted via <code>FIP-114</code> <code>verify-stark</code> (<code>FTSTMT01</code>) and Proof Network <code>POST /prover/submit-batch</code>.</p>
           </div>
           <div class="pill-list">
             <span class="pill">110.44b Proven / 115.01b Conj Leaf</span>
@@ -148,7 +148,7 @@
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
           <span class="win-title">Fortitude Inspector (Client-Side Simulation)</span>
-          <span class="chrome-tag">v0.8.10 Lab</span>
+          <span class="chrome-tag">v0.8.11 Lab</span>
         </div>
 
         <div class="wb-tabs" role="tablist">
@@ -336,6 +336,6 @@
     </div>
   </footer>
 
-  <script src="/app.dba1dc26272f.js"></script>
+  <script src="/app.8b275fb1d142.js"></script>
 </body>
 </html>

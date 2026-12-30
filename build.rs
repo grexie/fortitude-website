@@ -27,6 +27,7 @@ const GZ_ASSETS: &[&str] = &[
     "specs/FIXTURES.json",
     "specs/FIP-101-treasuries.json",
     "specs/FIP-106-inputs.json",
+    "specs/RELEASE_SIGNING_KEY.pub",
     "wit/contract.wit",
     "wit/chain-ctx.wit",
     "wit/chain-state.wit",
@@ -100,7 +101,11 @@ fn main() {
     assert_eq!(fs::read(format!("public/{style}")).unwrap(), fs::read("public/styles.css").unwrap());
     println!("cargo:rustc-env=FORT_STYLE=/{style}");
     println!("cargo:rerun-if-changed=render");
-    let mut files = vec!["FORTITUDE.md".to_owned(), "FIR1.md".to_owned()];
+    let mut files = vec![
+        "FORTITUDE.md".to_owned(),
+        "FIR1.md".to_owned(),
+        "SECURITY.md".to_owned(),
+    ];
     for section in ["specs", "forlica", "rpc", "skill"] {
         for entry in fs::read_dir(format!("public/{section}")).unwrap() {
             let name = entry.unwrap().file_name().into_string().unwrap();

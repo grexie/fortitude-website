@@ -334,6 +334,13 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 )),
             )),
             "/specs/FIXTURES.json" => Some(("application/json; charset=utf-8", FIXTURES_JSON_GZ)),
+            "/specs/RELEASE_SIGNING_KEY.pub" => Some((
+                "text/plain; charset=utf-8",
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/specs/RELEASE_SIGNING_KEY.pub.gz"
+                )),
+            )),
             "/wit/contract.wit" => Some(("text/plain; charset=utf-8", CONTRACT_WIT_GZ)),
             "/wit/chain-ctx.wit" | "/wit/deps/chain-ctx/chain-ctx.wit" => {
                 Some(("text/plain; charset=utf-8", CHAIN_CTX_WIT_GZ))
