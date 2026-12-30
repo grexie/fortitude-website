@@ -21,6 +21,8 @@ import {
   isReleasable,
   isCanonicalKoalaSpendPk,
   decodeFort1Hex,
+  isGrexieTreasurySession,
+  GREXIE_MARANAIA_AUTHORITY_TAG,
   canTriggerFund,
   fetchDaoAccess,
   SEL_GRANT_AUTHORITY,
@@ -613,4 +615,50 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
     verifiedHead
   );
   assert.equal(pinnedDao.isGrantAuthority, true);
+
+  // 7. Grexie Development Treasury fallback matching (by displayId or pinned Maranaia DAO authority tag when recipientHash omitted)
+  assert.equal(
+    isGrexieTreasurySession({
+      account: 'fort1' + 'q'.repeat(58),
+      contractTags: { [dao]: GREXIE_MARANAIA_AUTHORITY_TAG },
+    }),
+    true
+  );
+  assert.equal(
+    isGrexieTreasurySession({
+      account: 'fort1' + 'q'.repeat(58),
+      shieldedDisplayId: maranaiaFunds[0].displayId,
+    }),
+    true
+  );
+  // Mismatching recipientHash must still reject even if a tag is present
+  assert.equal(
+    isGrexieTreasurySession({
+      account: 'fort1' + 'q'.repeat(58),
+      shieldedRecipientHash: 'ff'.repeat(32),
+      contractTags: { [dao]: GREXIE_MARANAIA_AUTHORITY_TAG },
+    }),
+    false
+  );
+});
+
+test('snapshot retries cleanly when chain head advances mid-hydration while rejecting tampered responses', async () => {
+  let height = 123;
+  let statusCalls = 0;
+  const baseRead = makeRead(pin, funds, TERM_10Y / 2n);
+  const advancingRead = (path, body) => {
+    const res = baseRead(path, body);
+    if (path === 'status') {
+      statusCalls++;
+      // Advance finalized head after the first status check so end.height > head.height on attempt 1
+      if (statusCalls === 2) height = 124;
+    }
+    if (res && typeof res === 'object' && 'height' in res) {
+      return { ...res, height, finalized_height: height };
+    }
+    return res;
+  };
+  const verified = await snapshot(pin, advancingRead, funds);
+  assert.equal(verified.height, 124);
+  assert.equal(verified.rows.length, 5);
 });

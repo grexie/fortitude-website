@@ -21,8 +21,10 @@ export const KOALABEAR_PRIME = 0x7f000001;
 // Role 0 canonical KoalaBear forts2: recipient pinned from specs/FIP-101-treasuries.json
 // (recipientHash is SHA-256 of the 1,216-byte spend_pk || viewing_ek payload).
 const GREXIE_RECIPIENT = 'forts2:fhRzV7Obo1…qtBr96UAfU';
-const GREXIE_DISPLAY_ID = 'fort1g4cksmed4xdl9hlzegpa7c5ns6lwq2cw7qtqe8mcdxytlg8r5nystpsduq';
-const GREXIE_RECIPIENT_HASH = 'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e';
+export const GREXIE_DISPLAY_ID = 'fort1g4cksmed4xdl9hlzegpa7c5ns6lwq2cw7qtqe8mcdxytlg8r5nystpsduq';
+export const GREXIE_RECIPIENT_HASH = 'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e';
+export const GREXIE_MAINNET_AUTHORITY_TAG = '3262b727f46de60095b6a8408ac30d41134fe869aec877612d24e42357747854';
+export const GREXIE_MARANAIA_AUTHORITY_TAG = 'ac544e65ad76ed6d448cb6112521c543225e42681e61152924964a27f738d847';
 
 // Exact FIP-4 selectors for FortitudeGrantsDAO (FIP-116)
 export const SEL_GRANT_AUTHORITY = 'c38292e6'; // grantAuthority() -> tag32
@@ -269,12 +271,12 @@ function status(s, pin) {
   unhex(s.state_root, 32);
 }
 
-export async function snapshot(pin = NETWORK, read, roster = funds) {
-  requireValid(pin && Number.isSafeInteger(pin.genesisMs) && pin.genesisMs > 0);
-  unhex(pin.genesisHash, 32);
-  unhex(pin.codeHash, 32);
+class HeadAdvancedError extends Error {
+  constructor() { super('Chain head advanced during snapshot hydration.'); }
+}
+
+async function snapshotOnce(pin, fetcher, roster) {
   const expectedChain = pin.chainId ?? 4134;
-  const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
   const head = await fetcher('status');
   status(head, pin);
   const same = s => requireValid(s.height === head.height && s.state_root === head.state_root);
@@ -302,7 +304,15 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
       fetcher('storage/' + to + '/' + key('released')),
       fetcher('call', { to, data_hex: '30792662' })
     ]);
-    [conf, paid, call].forEach(same);
+    // If a new block finalized mid-loop, confirm with /status before retrying (tampered responses still fail closed).
+    for (const res of [conf, paid, call]) {
+      if (Number.isSafeInteger(res?.height) && res.height > head.height) {
+        const latest = await fetcher('status');
+        status(latest, pin);
+        if (latest.height > head.height) throw new HeadAdvancedError();
+      }
+      same(res);
+    }
     requireValid(asHex(acct.code_hash, 32) === pin.codeHash);
     if (fund.kind === 'dao') {
       // DAO pool feed config: role(1) || genesis_ms(8 LE) || dao_contract(32) || pool_id(1)
@@ -327,8 +337,25 @@ export async function snapshot(pin = NETWORK, read, roster = funds) {
   }
   const end = await fetcher('status');
   status(end, pin);
+  if (end.height > head.height) throw new HeadAdvancedError();
   same(end);
   return { height: head.height, stateRoot: head.state_root, time, elapsed, rows };
+}
+
+export async function snapshot(pin = NETWORK, read, roster = funds) {
+  requireValid(pin && Number.isSafeInteger(pin.genesisMs) && pin.genesisMs > 0);
+  unhex(pin.genesisHash, 32);
+  unhex(pin.codeHash, 32);
+  const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await snapshotOnce(pin, fetcher, roster);
+    } catch (err) {
+      if (err instanceof HeadAdvancedError && attempt < 2) continue;
+      throw err;
+    }
+  }
+  throw new Error('Unable to verify the network or treasury data.');
 }
 
 /**
@@ -522,6 +549,20 @@ export function isGrexieTreasurySession(session) {
     : '';
   if (sessDisplay) {
     return sessDisplay === GREXIE_DISPLAY_ID.toLowerCase();
+  }
+  const sessAccount = typeof session.account === 'string'
+    ? session.account.trim().toLowerCase()
+    : '';
+  if (sessAccount && sessAccount === GREXIE_DISPLAY_ID.toLowerCase()) {
+    return true;
+  }
+  const tags = session.contractTags && typeof session.contractTags === 'object' ? session.contractTags : null;
+  if (tags) {
+    const mTag = typeof tags[MARANAIA_DAO_CONTRACT] === 'string' ? tags[MARANAIA_DAO_CONTRACT].trim().toLowerCase() : '';
+    const pTag = typeof tags[MAINNET_DAO_CONTRACT] === 'string' ? tags[MAINNET_DAO_CONTRACT].trim().toLowerCase() : '';
+    if (mTag === GREXIE_MARANAIA_AUTHORITY_TAG || pTag === GREXIE_MAINNET_AUTHORITY_TAG) {
+      return true;
+    }
   }
   return false;
 }

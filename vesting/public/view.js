@@ -8,6 +8,7 @@ import {
   vested,
   totalVestedAt,
   isReleasable,
+  isGrexieTreasurySession,
   canTriggerFund,
   fetchDaoAccess,
   snapshot,
@@ -319,10 +320,14 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
   if (pending) {
     await checkReceipt(forceReceipt);
   } else if (session) {
+    const isGrexie = isGrexieTreasurySession(session);
     const allowedCount = net.funds.filter(f => canTriggerFund(f, session, daoAccess)).length;
+    const who = isGrexie
+      ? 'Grexie Development Treasury'
+      : ((session.shieldedDisplayId || session.account || '').slice(0, 14) + '…');
     announce(allowedCount > 0
-      ? 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Authorized treasury actions are shown below.'
-      : 'Honeypot connected on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). This account is not an authorized treasury or Grants DAO steward for release actions.');
+      ? 'Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Authorized treasury actions are shown below.'
+      : 'Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Switch to the Grexie Development Treasury or a Grants DAO steward account in Honeypot to trigger releases.');
   } else {
     announce('Verified all 5 immutable vesting contracts on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates. Connect an authorized Honeypot account to withdraw or release vested FORT.');
   }
@@ -467,6 +472,7 @@ byId('connect').onclick = () => run(async () => {
         },
       }
     );
+    draw();
     await refresh({ preserveHead: true });
   } finally { if (!opened) tab.close(); }
 }, { preserveHead: true });
