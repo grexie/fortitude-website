@@ -94,10 +94,13 @@ function makeRead(activePin = pin, roster = funds, elapsedMs = TERM_10Y / 2n) {
       cfg[41] = fund.poolId;
       return { ...h, value_hex: cfg.toString('hex') };
     }
-    const cfg = Buffer.alloc(1225);
+    const raw = Buffer.from(grexieManifest.address.slice(7), 'base64url'); // kem_alg(1) || spend_pk(32) || viewing_ek(1568) || cksum(4)
+    const cfg = Buffer.alloc(1610);
     cfg[0] = fund.role;
     cfg.writeBigUInt64LE(BigInt(activePin.genesisMs), 1);
-    Buffer.from(grexieManifest.address.slice(7), 'base64url').copy(cfg, 9, 0, 1216);
+    raw.copy(cfg, 9, 1, 33); // spend_pk(32)
+    cfg[41] = raw[0]; // kem_alg(1) = 0x02
+    raw.copy(cfg, 42, 33, 33 + 1568); // viewing_ek(1568)
     return { ...h, value_hex: cfg.toString('hex') };
   };
 }
@@ -166,7 +169,7 @@ test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor', async () =
   assert.equal(isReleasable(1n, cap - 1n, cap), true);
 });
 
-test('verify all five contracts (1225B Grexie shielded + 42B DAO feeds) at one final head', async () => {
+test('verify all five contracts (1610B FIP-118 Grexie shielded + 42B DAO feeds) at one final head', async () => {
   const data = await snapshot(pin, read, funds);
   assert.equal(data.rows.length, 5);
 
@@ -227,7 +230,12 @@ test('verify all five contracts (1225B Grexie shielded + 42B DAO feeds) at one f
     ['storage', s => {
       // Non-canonical KoalaBear spend_pk lane (0x7f000001) on Role 0 must reject
       const buf = Buffer.from(s.value_hex, 'hex');
-      if (buf.length === 1225) { buf.writeUInt32LE(KOALABEAR_PRIME, 9); s.value_hex = buf.toString('hex'); }
+      if (buf.length === 1610) { buf.writeUInt32LE(KOALABEAR_PRIME, 9); s.value_hex = buf.toString('hex'); }
+    }],
+    ['storage', s => {
+      // Wrong kem_alg byte (0x01 ML-KEM-768 instead of 0x02 ML-KEM-1024) on Role 0 must reject
+      const buf = Buffer.from(s.value_hex, 'hex');
+      if (buf.length === 1610) { buf[41] = 1; s.value_hex = buf.toString('hex'); }
     }],
     ['call', s => s.height++],
     ['call', s => s.output_hex = amount(0n)],

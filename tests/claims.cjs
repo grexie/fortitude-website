@@ -118,7 +118,7 @@ assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucetBlock));
 assert(engPages.architecture.includes("Local archive tests.") && engPages.architecture.includes("observation mode"));
 assert(engPages.architecture.includes("Raw archive pruning remains disabled"));
 assert(engPages.architecture.includes("KoalaSdrSealAir") && engPages.architecture.includes("FTSEAL03"));
-assert(engPages.privacy.includes("80") && engPages.privacy.includes("96–98") && engPages.privacy.includes("72") && engPages.privacy.includes("86"));
+assert(engPages.privacy.includes("110.44") && engPages.privacy.includes("100.44"));
 assert(engPages.standards.includes("15M/6M/7M/2M") && engPages.standards.includes("FORT101V") && !engPages.standards.includes("15M/5M/5M/5M"));
 assert(fip101.includes("FORT101V"), "FIP-101.md must document FORT101V transparent DAO vesting auto-claim");
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-116.md"), "utf8").includes("FORT101V"), "FIP-116.md must document FORT101V transparent DAO vesting auto-claim");

@@ -80,10 +80,10 @@
       ],
       encrypted_notes_hash: "0x" + randHex(16) + "... (bound in proof)",
       encrypted_notes: [
-        { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
-        { kem_ct_bytes: 1088, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
+        { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
+        { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.9: >=80 bits proven LDR / 96–98 bits conjectured single-leaf; >=72 proven / >=86 conjectured 1,024-leaf batch floor, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.10: 110.44 bits proven Johnson LDR / 115.01 bits conjectured single-leaf; 100.44 proven / 105.01 conjectured 1,024-leaf batch floor via in-circuit batch_pow + ood_pow, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -98,7 +98,7 @@
     txA.textContent = JSON.stringify(a, null, 2);
     txB.textContent = JSON.stringify(b, null, 2);
     inv.textContent =
-      "✓ Zero shared identifiers; identical 144B ciphertext & 2-output shape; encrypted_notes_hash bound against relayer malleability; distinct ML-KEM-768 encapsulations";
+      "✓ Zero shared identifiers; identical 144B ciphertext & 2-output shape; encrypted_notes_hash bound against relayer malleability; distinct FIP-118 ML-KEM-1024 encapsulations";
   }
   if (document.getElementById("tx-a-onchain")) {
     document.getElementById("btn-sim-transfers")?.addEventListener("click", renderTransfers);
@@ -382,7 +382,7 @@
     gistField.value = "";
     code.textContent = "";
     faucetBtnEl.textContent = "Get verification code";
-    targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts2:… / forts1:… shielded payment address" : "64-character tag32";
+    targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts3:… shielded payment address (ML-KEM-1024)" : "64-character tag32";
   }
   for (const el of [assetField, targetField]) el.addEventListener("input", clearCode);
   resetBtn.addEventListener("click", clearCode);
@@ -401,10 +401,10 @@
     const asset = assetField.value;
     const target = (targetField.value || "").trim();
     const native = asset === "FORT_SHIELDED";
-    const validShielded = /^forts1:[A-Za-z0-9_-]{1622}$/.test(target) || /^forts2:[A-Za-z0-9_-]{1627}$/.test(target);
+    const validShielded = /^forts3:[A-Za-z0-9_-]{2140}$/.test(target);
     if (native ? !validShielded :
         asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)) {
-      faucetOutEl.textContent = native ? "Enter the full forts2: or forts1: shielded payment address from your wallet." :
+      faucetOutEl.textContent = native ? "Enter the full 2,147-char FIP-118 ML-KEM-1024 forts3: shielded payment address from your wallet (legacy forts2:/forts1: addresses are rejected on Protocol V16+)." :
         "Enter your 64-character hexadecimal tFRC20 holder tag.";
       return;
     }

@@ -9,8 +9,8 @@ const html = fs.readFileSync(path.join(pubDir, "engineering", "faucet", "index.h
 const m = html.match(/src="\/(app\.[a-f0-9]+\.js)"/);
 assert(m, "public/engineering/faucet/index.html must reference a content-hashed /app.<hash>.js asset");
 assert(html.includes("Leave the filename blank") && html.includes("fortitude.txt"));
-assert(html.includes('id="faucet-target"') && html.includes('maxlength="1634"'), "faucet-target must allow 1634-char forts2: addresses");
-assert(html.includes("forts2:… / forts1:…"), "faucet asset label must document forts2: and forts1:");
+assert(html.includes('id="faucet-target"') && html.includes('maxlength="2147"'), "faucet-target must allow 2147-char forts3: addresses");
+assert(html.includes("forts3:…"), "faucet asset label must document forts3:");
 const src = fs.readFileSync(path.join(pubDir, m[1]), "utf8");
 const pos = src.indexOf("  const TESTNET_RPC =");
 assert(pos >= 0 && src.trimEnd().endsWith("})();"));
@@ -113,11 +113,12 @@ async function run(mode) {
     assert.equal(btn.disabled, false);
     for (const [asset, target] of [["FORT", "11".repeat(32)], ["FRC20", "x".repeat(64)],
           ["FRC20", "11".repeat(31)], ["FRC20", "fort1public"], ["FORT_SHIELDED", "forts1private"],
-          ["FORT_SHIELDED", "forts2:" + "B".repeat(1622)], ["FORT_SHIELDED", "forts1:" + "A".repeat(1627)]]) {
+          ["FORT_SHIELDED", "forts2:" + "B".repeat(1627)], ["FORT_SHIELDED", "forts1:" + "A".repeat(1622)],
+          ["FORT_SHIELDED", "forts3:" + "C".repeat(1627)]]) {
       get("faucet-asset").value = asset;
       get("faucet-target").value = target;
       await btn.click();
-      assert.equal(calls.length, 2, "invalid or native requests must stay local");
+      assert.equal(calls.length, 2, "invalid or legacy forts1:/forts2: requests must stay local");
     }
     get("faucet-target").value = "11".repeat(32);
     get("faucet-asset").value = "FRC20";
@@ -134,26 +135,17 @@ async function run(mode) {
     assert.equal(JSON.parse(calls[3][2]).gist_url,"https://gist.github.com/user/abcde");
     assert.equal(JSON.parse(calls[3][2]).claim_token,"ab".repeat(56));
     assert.match(get("faucet-output").textContent,/Submitted/);
+    // Checksummed FIP-118 ML-KEM-1024 forts3: shielded address (2147 chars: 7-char prefix + 2140-char payload)
     get("faucet-asset").value="FORT_SHIELDED";
-    get("faucet-target").value="forts1:"+"A".repeat(1622);
+    get("faucet-target").value="forts3:"+"B".repeat(2140);
+    assert.equal(get("faucet-target").value.length, 2147);
     await btn.click();
     assert.equal(btn.textContent,"Verify and claim 0.5 FORT");
     assert.equal(JSON.parse(calls[4][2]).address,get("faucet-target").value);
     get("faucet-gist").value="https://gist.github.com/user/abcde/";
     await btn.click();
     assert.equal(JSON.parse(calls[5][2]).asset,"FORT_SHIELDED");
-    assert.equal(get("faucet-verify").hidden,true);
-    // Checksummed forts2: shielded address (1634 chars: 7-char prefix + 1627-char payload)
-    get("faucet-asset").value="FORT_SHIELDED";
-    get("faucet-target").value="forts2:"+"B".repeat(1627);
-    assert.equal(get("faucet-target").value.length, 1634);
-    await btn.click();
-    assert.equal(btn.textContent,"Verify and claim 0.5 FORT");
-    assert.equal(JSON.parse(calls[6][2]).address,get("faucet-target").value);
-    get("faucet-gist").value="https://gist.github.com/user/abcde/";
-    await btn.click();
-    assert.equal(JSON.parse(calls[7][2]).asset,"FORT_SHIELDED");
-    assert.equal(JSON.parse(calls[7][2]).address,"forts2:"+"B".repeat(1627));
+    assert.equal(JSON.parse(calls[5][2]).address,"forts3:"+"B".repeat(2140));
     assert.equal(get("faucet-verify").hidden,true);
   } else {
     assert.equal(badge.textContent, "UNAVAILABLE");

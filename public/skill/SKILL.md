@@ -5,7 +5,7 @@ description: Fortitude (FORT) ecosystem skill for AI agents — links all Fortit
 
 # Fortitude Ecosystem — Agent Skill
 
-Welcome to the **Fortitude (`FORT`)** post-quantum, privacy-by-default Layer 1 blockchain ecosystem (**`v0.8.9`**, Protocol V16 Chained HotStuff BFT, deterministic integer-only public open-source [Solid](https://github.com/grexie/solid) WASI Preview 2 VM, **`forc >= 0.8.9`**, GitHub Release binaries for `linux-amd64`, `linux-arm64`, `darwin-arm64` + `SHA256SUMS.txt`, and `ghcr.io/grexie/fortitude:v0.8.9`).
+Welcome to the **Fortitude (`FORT`)** post-quantum, privacy-by-default Layer 1 blockchain ecosystem (**`v0.8.10`**, Protocol V16 Chained HotStuff BFT, deterministic integer-only public open-source [Solid](https://github.com/grexie/solid) WASI Preview 2 VM, **`forc >= 0.8.10`**, GitHub Release binaries for `linux-amd64`, `linux-arm64`, `darwin-arm64` + `SHA256SUMS.txt`, and `ghcr.io/grexie/fortitude:v0.8.10`).
 
 This skill is the single entry point for AI agents helping users **build, audit, deploy, verify, fund on testnet, govern, and transact** across Fortitude. Always load the specific sub-skill below for the service you are interacting with, and **strictly obey the Zero-Custody rule**: agents never ask for, store, handle, or sign with user private keys, spend keys, viewing keys, `fortk1:` tokens, or BIP-39 recovery phrases.
 
@@ -18,9 +18,9 @@ This skill is the single entry point for AI agents helping users **build, audit,
 | **Fortitude Protocol (Hub)** | Ecosystem guide, faucet help, Forlica auditing, standards index | `https://fortitude.grexie.com/skill/SKILL.md` | *(Read docs/specs & RPC directly)* | Public |
 | **Fortscan Explorer** | Blocks, txs, verified contracts, `forc`/`fort` verify, temp CLI API keys (max 2, ≤30m), staged Honeypot deploy intents | `https://fortscan.grexie.com/skill/SKILL.md` | `https://fortscan.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
 | **Honeypot Wallet** | Zero-custody lookup of configured accounts (`fort1...`, `forts2:...`, `0x...`) & Passkey-gated deep links for sends, calls, deploys | `https://honeypot.grexie.com/skill/SKILL.md` | `https://honeypot.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
-| **Fortitude Grants DAO** | Scan/filter on-chain 30M FORT grant proposals across 4 pools (`15M/6M/7M/2M`, auto-claimed via `FORT101V`), inspect reputation, draft prefilled grant applications & vote links (`v0.8.9` visible ballots; commit-reveal targeted `v1.0.0`) | `https://grants.fortitude.grexie.com/skill/SKILL.md` | `https://grants.fortitude.grexie.com/mcp` | Public read / Honeypot Passkey deep-link writes |
+| **Fortitude Grants DAO** | Scan/filter on-chain 30M FORT grant proposals across 4 pools (`15M/6M/7M/2M`, auto-claimed via `FORT101V`), inspect reputation, draft prefilled grant applications & vote links (`v0.8.10` visible ballots; commit-reveal targeted `v1.0.0`) | `https://grants.fortitude.grexie.com/skill/SKILL.md` | `https://grants.fortitude.grexie.com/mcp` | Public read / Honeypot Passkey deep-link writes |
 | **FIP & FRC Standards** | Complete catalog of EIP/ERC equivalents (`FIP-4`, `FIP-100..117`, `FIP-1967`, `FIP-4337`, `FRC-20/34/134/135/165/721/734/1155/3455/2634/4626/4634`) | `https://fortitude.grexie.com/specs/README.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
-| **Forlica, Solidity & Auditing** | `.for` & `.sol` compiler (`forc >= 0.8.9`), `FIP-117` `defer(...)`, inline Yul assembly → Solid IR, EVM↔Fortitude differences, ZK circuits (`FTL2ST02`), `FIP-115` custody (`custody.emitSealedOutput`), security & auditing guide | `https://fortitude.grexie.com/forlica/README.md` · `https://fortitude.grexie.com/forlica/solidity-and-assembly.md` · `https://fortitude.grexie.com/forlica/security-and-auditing.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
+| **Forlica, Solidity & Auditing** | `.for` & `.sol` compiler (`forc >= 0.8.10`), `FIP-117` `defer(...)`, inline Yul assembly → Solid IR, EVM↔Fortitude differences, ZK circuits (`FTL2ST02`), `FIP-115` custody (`custody.emitSealedOutput`), security & auditing guide | `https://fortitude.grexie.com/forlica/README.md` · `https://fortitude.grexie.com/forlica/solidity-and-assembly.md` · `https://fortitude.grexie.com/forlica/security-and-auditing.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
 | **JSON-RPC / REST / WS** | Node API reference, historical state queries, BFT finality certificates, archive & prover ops | `https://fortitude.grexie.com/rpc/README.md` | `https://rpc.testnet-maranaia.fortitude.grexie.com/rpc` | Public (40 RPS) / API key |
 | **Treasury Vesting Portal** | Public `FIP-101` 5-pool `40M FORT` DAO v2 genesis vesting curves (`10M/10y` Grexie + `30M/20y` Grants DAO `15M/6M/7M/2M`, auto-claimed via `FORT101V` with optional manual `release()` poke) | `https://vesting.fortitude.grexie.com` | *(Read-only UI + Honeypot bridge)* | Honeypot Passkey |
 
@@ -51,7 +51,7 @@ This skill is the single entry point for AI agents helping users **build, audit,
 
 | Network | Chain ID | Status | Public RPC Endpoint | Explorer |
 |---|---|---|---|---|
-| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.8.9`, Protocol V16 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com/testnet-maranaia` |
+| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.8.10`, Protocol V16 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com/testnet-maranaia` |
 | **Fortitude Mainnet** | `4134` | Coming Soon (Scheduled after `v0.9.0` external audits) | `https://rpc.mainnet.fortitude.grexie.com` | `https://fortscan.grexie.com/mainnet` |
 
 - **Maranaia Genesis Hash (`Chain 4314`):** `79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd`

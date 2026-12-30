@@ -18,13 +18,13 @@ export const MIN_RELEASE_DUST = 1_000_000_000_000n;
 // KoalaBear field prime p = 2^31 - 2^24 + 1 (every canonical spend_pk u32 LE lane must be < p).
 export const KOALABEAR_PRIME = 0x7f000001;
 
-// Role 0 canonical KoalaBear forts2: recipient pinned from specs/FIP-101-treasuries.json
-// (recipientHash is SHA-256 of the 1,216-byte spend_pk || viewing_ek payload).
-const GREXIE_RECIPIENT = 'forts2:fhRzV7Obo1…qtBr96UAfU';
-export const GREXIE_DISPLAY_ID = 'fort1g4cksmed4xdl9hlzegpa7c5ns6lwq2cw7qtqe8mcdxytlg8r5nystpsduq';
-export const GREXIE_RECIPIENT_HASH = 'c70fff1de6fea1e04db6cef0024f05f593e3d1556fbf6f3679a921d16c182f8e';
-export const GREXIE_MAINNET_AUTHORITY_TAG = '3262b727f46de60095b6a8408ac30d41134fe869aec877612d24e42357747854';
-export const GREXIE_MARANAIA_AUTHORITY_TAG = 'ac544e65ad76ed6d448cb6112521c543225e42681e61152924964a27f738d847';
+// Role 0 canonical FIP-118 ML-KEM-1024 forts3: recipient pinned from specs/FIP-101-treasuries.json
+// (recipientHash is SHA-256 of the 1,601-byte spend_pk(32) || kem_alg(1) || viewing_ek(1568) payload).
+const GREXIE_RECIPIENT = 'forts3:Ak0iUkU-1U…trp_juuufuF';
+export const GREXIE_DISPLAY_ID = 'fort10ukha7h8v58fdj3fp4dyjglaqd9v5zq6ncxswyj8rraf8cvks6xs8lpw5d';
+export const GREXIE_RECIPIENT_HASH = 'a20e805cca23d3b7b696e1491b3f2b53ff7ac47afb31b3d15b05f2ed1d8454ba';
+export const GREXIE_MAINNET_AUTHORITY_TAG = '46ce390a28846455b902784411ac03421d4f4844d28bd131540b963b99056d41';
+export const GREXIE_MARANAIA_AUTHORITY_TAG = '39a81709cb75a268b8fd282e9135b814657c1a797672483130e9ef31e8595e7a';
 
 // Exact FIP-4 selectors for FortitudeGrantsDAO (FIP-116)
 export const SEL_GRANT_AUTHORITY = 'c38292e6'; // grantAuthority() -> tag32
@@ -158,9 +158,9 @@ export const maranaiaFunds = Object.freeze([
 
 export const MARANAIA_NETWORK = Object.freeze({
   chainId: 4314,
-  genesisHash: '79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd',
+  genesisHash: 'd3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad',
   genesisMs: 1798484400000,
-  codeHash: 'a62789f8474181530e828760949b1fb1a79b85234553cae1ec8ad7bd24d0d7c0',
+  codeHash: '3b60f02bfa05ec47bdd5193f661ef2431fe4b35be8d2466c845ac73b13e3c7ab',
   rpcOrigin: 'https://rpc.testnet-maranaia.fortitude.grexie.com',
   wsUrl: 'wss://rpc.testnet-maranaia.fortitude.grexie.com/ws',
   daoContract: MARANAIA_DAO_CONTRACT,
@@ -324,11 +324,12 @@ async function snapshotOnce(pin, fetcher, roster) {
         hex(cfg.subarray(9, 41)) === expectedDaoHex &&
         cfg[41] === fund.poolId);
     } else {
-      // Direct shielded payout config: role(1) || genesis_ms(8 LE) || spend_pk(32) || viewing_ek(1184)
-      const cfg = unhex(conf.value_hex, 1225);
+      // Direct shielded payout config: role(1) || genesis_ms(8 LE) || spend_pk(32) || kem_alg(1) || viewing_ek(1568)
+      const cfg = unhex(conf.value_hex, 1610);
       requireValid(cfg[0] === role &&
         new DataView(cfg.buffer).getBigUint64(1, true) === BigInt(pin.genesisMs) &&
         isCanonicalKoalaSpendPk(cfg.subarray(9, 41)) &&
+        cfg[41] === 2 &&
         await digest(cfg.slice(9)) === fund.recipientHash);
     }
     const due = amount(call.output_hex), released = amount(paid.value_hex);
