@@ -47,9 +47,11 @@ pub(crate) fn is_safe_mailto(url: &str) -> bool {
 
 // Only published links, local references, strict mailto: addresses, and HTTPS URLs. Render source HTML literally.
 fn href(url: &str, section_root: &str) -> String {
-    if url
-        .chars()
-        .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+    let url = url.trim();
+    if url.is_empty()
+        || url
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
         || url.starts_with("//")
     {
         return "#".into();
@@ -64,10 +66,32 @@ fn href(url: &str, section_root: &str) -> String {
     if url.contains(':') {
         return "#".into();
     }
-    if let Some(rest) = url.strip_prefix("../") {
-        return format!("/{rest}");
+    let mut current = url;
+    let mut stripped_parent = false;
+    loop {
+        if let Some(rest) = current.strip_prefix("../") {
+            stripped_parent = true;
+            current = rest;
+        } else if let Some(rest) = current.strip_prefix("./") {
+            current = rest;
+        } else {
+            break;
+        }
     }
-    format!("{section_root}{}", url.trim_start_matches("./"))
+    if current.is_empty()
+        || current.starts_with('/')
+        || current.starts_with("//")
+        || current.contains('\\')
+        || current.contains(':')
+        || current.contains("..")
+    {
+        return "#".into();
+    }
+    if stripped_parent {
+        format!("/{current}")
+    } else {
+        format!("{section_root}{current}")
+    }
 }
 
 struct Document<'a> {
@@ -374,6 +398,7 @@ fn build_section_nav(section_key: &str, current_path: &str) -> String {
             ("forlica/contracts-and-composability.md", "Inheritance & Calls"),
             ("forlica/abi-and-crypto.md", "ABI, Context & PQ Crypto"),
             ("forlica/shielded-zk-and-custody.md", "Shielded ZK & Custody"),
+            ("forlica/deferred-execution.md", "Deferred Execution (FIP-117)"),
             ("forlica/solidity-and-assembly.md", "Solidity (.sol) & Assembly"),
             ("forlica/foundry-fortitude.md", "Foundry (forge · cast · anvil)"),
             ("forlica/security-and-auditing.md", "Security & Auditing"),
@@ -481,48 +506,215 @@ fn extract_description(body: &str, fallback: &str) -> String {
     truncate_summary(&chosen, 195)
 }
 
-/// Repairs known `latex2mathml` 0.2.x malformed output: unescaped `<` / `>` inside `<mo>` elements
-/// (e.g. `<mo><</mo>`, `<mo>></mo>`) and truncated closing tag `</mro>` -> `</mo>`
-/// (emitted by `latex2mathml 0.2.3` in `<mrow><mo maxsize=...>{1}</mro></mrow>`).
+/// Repairs known `latex2mathml` 0.2.x malformed output:
+/// - truncated closing tag `</mro>` -> `</mo>`
+/// - unescaped `<` / `>` inside `<mo>` and `<mtext>` elements
+/// - unescaped bare `&` (e.g. from `\And` / `\&` -> `<mi>&</mi>`) and non-XML `&lang;` / `&rang;`
 fn repair_mathml(mml: &str) -> String {
-    let fixed = mml.replace("</mro>", "</mo>");
-    let mut out = String::with_capacity(fixed.len() + 16);
+    let fixed = mml
+        .replace("</mro>", "</mo>")
+        .replace("&lang;", "&#x27E8;")
+        .replace("&rang;", "&#x27E9;");
+    let mut pass1 = String::with_capacity(fixed.len() + 16);
     let mut rest = fixed.as_str();
     while let Some(idx) = rest.find("<mo") {
         let after_mo = &rest[idx + 3..];
         let next_ch = after_mo.as_bytes().first().copied();
         if !matches!(next_ch, Some(b'>') | Some(b' ') | Some(b'\t') | Some(b'\n')) {
-            out.push_str(&rest[..idx + 3]);
+            pass1.push_str(&rest[..idx + 3]);
             rest = after_mo;
             continue;
         }
-        out.push_str(&rest[..idx]);
+        pass1.push_str(&rest[..idx]);
         let Some(open_end) = rest[idx..].find('>') else {
-            out.push_str(&rest[idx..]);
+            pass1.push_str(&rest[idx..]);
             rest = "";
             break;
         };
         let open_end = idx + open_end + 1;
-        out.push_str(&rest[idx..open_end]);
+        pass1.push_str(&rest[idx..open_end]);
         rest = &rest[open_end..];
         let Some(close_idx) = rest.find("</mo>") else {
-            out.push_str(rest);
+            pass1.push_str(rest);
             rest = "";
             break;
         };
         let inner = &rest[..close_idx];
         for ch in inner.chars() {
             match ch {
-                '<' => out.push_str("&lt;"),
-                '>' => out.push_str("&gt;"),
-                _ => out.push(ch),
+                '<' => pass1.push_str("&lt;"),
+                '>' => pass1.push_str("&gt;"),
+                _ => pass1.push(ch),
             }
         }
-        out.push_str("</mo>");
+        pass1.push_str("</mo>");
         rest = &rest[close_idx + 5..];
     }
-    out.push_str(rest);
+    pass1.push_str(rest);
+
+    // Escape any bare `&` that is not part of a valid XML 1.0 entity reference
+    let mut out = String::with_capacity(pass1.len() + 8);
+    let bytes = pass1.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'&' {
+            let tail = &pass1[i + 1..];
+            let valid_xml_entity = tail.starts_with("amp;")
+                || tail.starts_with("lt;")
+                || tail.starts_with("gt;")
+                || tail.starts_with("quot;")
+                || tail.starts_with("apos;")
+                || is_valid_numeric_entity(tail);
+            if valid_xml_entity {
+                out.push('&');
+            } else {
+                out.push_str("&amp;");
+            }
+            i += 1;
+        } else {
+            let ch = pass1[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
     out
+}
+
+fn is_valid_numeric_entity(after_amp: &str) -> bool {
+    let Some(rest) = after_amp.strip_prefix('#') else {
+        return false;
+    };
+    if let Some(hex) = rest.strip_prefix('x').or_else(|| rest.strip_prefix('X')) {
+        let Some((digits, _)) = hex.split_once(';') else {
+            return false;
+        };
+        !digits.is_empty() && digits.len() <= 6 && digits.bytes().all(|b| b.is_ascii_hexdigit())
+    } else {
+        let Some((digits, _)) = rest.split_once(';') else {
+            return false;
+        };
+        !digits.is_empty() && digits.len() <= 7 && digits.bytes().all(|b| b.is_ascii_digit())
+    }
+}
+
+/// Pre-validates LaTeX spans before invoking `latex2mathml 0.2.3` (`DOCS-003`):
+/// - length cap (<= 4,096 bytes)
+/// - nesting depth cap (<= 32 levels across `{...}`, `\left...\right`, `\begin...\end`)
+/// - matrix cell / row cap (<= 48 `&` or `\\` tokens) to prevent O(N^2) string growth
+/// - `\middle` delimiter allow-list so `latex2mathml` never hits `unimplemented!()`
+fn is_safe_latex(latex: &str) -> bool {
+    const MAX_LATEX_BYTES: usize = 4096;
+    const MAX_NESTING_DEPTH: usize = 32;
+    const MAX_MATRIX_SEPS: usize = 48;
+
+    if latex.len() > MAX_LATEX_BYTES {
+        return false;
+    }
+    let bytes = latex.as_bytes();
+    let mut i = 0usize;
+    let mut brace_depth = 0usize;
+    let mut left_depth = 0usize;
+    let mut env_depth = 0usize;
+    let mut matrix_seps = 0usize;
+
+    while i < bytes.len() {
+        match bytes[i] {
+            b'{' => {
+                brace_depth += 1;
+                if brace_depth + left_depth + env_depth > MAX_NESTING_DEPTH {
+                    return false;
+                }
+                i += 1;
+            }
+            b'}' => {
+                brace_depth = brace_depth.saturating_sub(1);
+                i += 1;
+            }
+            b'&' => {
+                matrix_seps += 1;
+                if matrix_seps > MAX_MATRIX_SEPS {
+                    return false;
+                }
+                i += 1;
+            }
+            b'\\' => {
+                i += 1;
+                if i >= bytes.len() {
+                    break;
+                }
+                if bytes[i] == b'\\' {
+                    matrix_seps += 1;
+                    if matrix_seps > MAX_MATRIX_SEPS {
+                        return false;
+                    }
+                    i += 1;
+                    continue;
+                }
+                if bytes[i].is_ascii_alphabetic() {
+                    let cmd_start = i;
+                    while i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+                        i += 1;
+                    }
+                    let cmd = &latex[cmd_start..i];
+                    match cmd {
+                        "left" => {
+                            left_depth += 1;
+                            if brace_depth + left_depth + env_depth > MAX_NESTING_DEPTH {
+                                return false;
+                            }
+                        }
+                        "right" => {
+                            left_depth = left_depth.saturating_sub(1);
+                        }
+                        "begin" => {
+                            env_depth += 1;
+                            if brace_depth + left_depth + env_depth > MAX_NESTING_DEPTH {
+                                return false;
+                            }
+                        }
+                        "end" => {
+                            env_depth = env_depth.saturating_sub(1);
+                        }
+                        "middle" => {
+                            let mut j = i;
+                            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                                j += 1;
+                            }
+                            if j >= bytes.len() {
+                                return false;
+                            }
+                            let next_is_safe_delim = if matches!(bytes[j], b'|' | b'/' | b'(' | b')' | b'[' | b']') {
+                                !matches!(bytes.get(j + 1), Some(b'\''))
+                            } else if bytes[j] == b'\\' {
+                                let after_bs = &latex[j + 1..];
+                                after_bs.starts_with('|')
+                                    || after_bs.starts_with('{')
+                                    || after_bs.starts_with('}')
+                                    || after_bs.starts_with("vert")
+                                    || after_bs.starts_with("Vert")
+                                    || after_bs.starts_with("langle")
+                                    || after_bs.starts_with("rangle")
+                            } else {
+                                false
+                            };
+                            if !next_is_safe_delim {
+                                return false;
+                            }
+                        }
+                        _ => {}
+                    }
+                } else {
+                    // Escaped single symbol like `\&`, `\{`, `\,`, etc.
+                    i += 1;
+                }
+            }
+            _ => {
+                let ch = latex[i..].chars().next().unwrap();
+                i += ch.len_utf8();
+            }
+        }
+    }
+    true
 }
 
 pub(crate) fn render_mathml(raw_latex: &str, display: bool) -> String {
@@ -535,6 +727,9 @@ pub(crate) fn render_mathml(raw_latex: &str, display: bool) -> String {
         .replace("{,}", ",")
         .replace("\\,", " ")
         .replace("\\_", UNDERSCORE_SENTINEL);
+    if !is_safe_latex(&normalized) {
+        return format!("<code>{}</code>", escape(raw_latex));
+    }
     let style = if display {
         latex2mathml::DisplayStyle::Block
     } else {
@@ -1059,5 +1254,39 @@ mod tests {
         let open_mrow = big.matches("<mrow").count();
         let close_mrow = big.matches("</mrow>").count();
         assert_eq!(open_mrow, close_mrow, "unbalanced <mrow> in {big}");
+    }
+
+    #[test]
+    fn href_rejects_parent_protocol_relative_and_backslash_bypass() {
+        assert_eq!(href("..//evil.com", "/forlica/"), "#");
+        assert_eq!(href("../..//evil.com", "/forlica/"), "#");
+        assert_eq!(href("../\\evil.com", "/forlica/"), "#");
+        assert_eq!(href("../../https://evil.com", "/forlica/"), "#");
+        assert_eq!(href("../specs/FIP-100.md", "/forlica/"), "/specs/FIP-100.md");
+        assert_eq!(href("./types-and-storage.md", "/forlica/"), "/forlica/types-and-storage.md");
+    }
+
+    #[test]
+    fn mathml_hardening_prevents_panics_oom_and_unescaped_ampersand() {
+        let mid_bad = render_mathml(r"\left( a \middle x b \right)", false);
+        assert!(mid_bad.starts_with("<code>"), "disallowed \\middle must fall back safely: {mid_bad}");
+
+        let mid_ok = render_mathml(r"\left( a \middle| b \right)", false);
+        assert!(mid_ok.contains("<math"), "safe \\middle| must still render: {mid_ok}");
+
+        let deep = format!("{}x{}", "{".repeat(500), "}".repeat(500));
+        let deep_out = render_mathml(&deep, false);
+        assert!(deep_out.starts_with("<code>"), "500-deep braces must fall back safely");
+
+        let mat = format!(r"\begin{{matrix}}{}\end{{matrix}}", "a & ".repeat(500));
+        let mat_out = render_mathml(&mat, true);
+        assert!(mat_out.starts_with("<code>"), "500-cell matrix must fall back safely");
+
+        let amp_out = render_mathml(r"\And \&", false);
+        assert!(!amp_out.contains("<mi>&</mi>"), "bare & leaked: {amp_out}");
+        assert!(amp_out.contains("&amp;"), "expected &amp; entity: {amp_out}");
+
+        let langle_out = render_mathml(r"\langle x \rangle", false);
+        assert!(!langle_out.contains("&lang;") && !langle_out.contains("&rang;"), "XML-invalid named entity leaked: {langle_out}");
     }
 }

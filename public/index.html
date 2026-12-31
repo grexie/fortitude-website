@@ -27,7 +27,9 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/home.css">
+  <script src="/console-guard.js"></script>
   <script defer src="/home.js"></script>
+  <script defer src="/posthog.js"></script>
 </head>
 <body>
   <a class="skip" href="#intro">Skip to main content</a>
@@ -83,11 +85,11 @@
           </div>
           <div>
             <div class="fact-val">1,113 TPS burst</div>
-            <div class="fact-label">Historical v0.8.3 29s pre-sealed multi-region burst across 10 ARM64 validators (v0.8.11 hardened-FRI WAN benchmarks pending v0.9.0).</div>
+            <div class="fact-label">Historical v0.8.3 29s pre-sealed multi-region burst across 10 ARM64 validators (v0.9.0 V17 hardened-FRI WAN benchmarks not yet run).</div>
           </div>
           <div>
-            <div class="fact-val">2.9–4.6 KB / tx</div>
-            <div class="fact-label">Batched archive target (~3–5 GB / 1M tx) with Proof Network sealing; live leaf-proof mode is larger.</div>
+            <div class="fact-val">~3.9–5.6 KB / tx</div>
+            <div class="fact-label">Batched archive target (~3.9–5.6 GB / 1M tx, including FIP-118 ML-KEM-1024 +960 B/tx) with Proof Network sealing; live leaf-proof mode is larger.</div>
           </div>
         </div>
       </div>
@@ -98,7 +100,7 @@
         <div>
           <div class="kicker">Built-in privacy</div>
           <h2 id="private-title">What can others see?</h2>
-          <p class="hero-lead">For native FORT payments and FIP-114 shielded contracts, you see the full details in your wallet while public observers see only that a valid proof settled. Standard public contracts (such as FRC-20) and v0.8.11 Grants DAO ballots remain publicly visible on-chain.</p>
+          <p class="hero-lead">For native FORT payments and FIP-114 shielded contracts, you see the full details in your wallet while public observers see only that a valid proof settled. Standard public contracts (such as FRC-20) and v0.9.0 Grants DAO ballots remain publicly visible on-chain.</p>
           <div class="switch" role="group" aria-label="Example payment view" hidden>
             <button data-view="wallet" aria-pressed="true">Your wallet</button>
             <button data-view="public" aria-pressed="false">Public view</button>
@@ -166,7 +168,7 @@
           <article class="card">
             <div class="card-code">FIP-114</div>
             <h3>Shielded voting and custom apps</h3>
-            <p>Build confidential voting or custom shielded contracts in Forlica with built-in shielded maps and zero wallet addresses exposed on-chain. (Note: the v0.8.11 Grants DAO currently uses visible ballots, with commit-reveal targeted for v1.0.0.)</p>
+            <p>Build confidential voting or custom shielded contracts in Forlica with built-in shielded maps and zero wallet addresses exposed on-chain. (Note: the v0.9.0 Grants DAO currently uses visible ballots, with commit-reveal targeted for v1.0.0.)</p>
             <a class="text-link" href="/specs/FIP-114.md">Read FIP-114</a>
           </article>
           <article class="card">
@@ -210,23 +212,23 @@
           <article class="card">
             <div class="card-metric">1,113 TPS (v0.8.3 burst)</div>
             <h3>Horizontally scalable proving</h3>
-            <p>Historical v0.8.3 Chaos VII measured 1,113.3 finalized TPS during a 29-second pre-sealed pure-shielded burst across 10 ARM64 validators. Re-benchmarking sustained WAN throughput under hardened v0.8.11 FRI parameters is scheduled for v0.9.0.</p>
+            <p>Historical v0.8.3 Chaos VII measured 1,113.3 finalized TPS during a 29-second pre-sealed pure-shielded burst across 10 ARM64 validators. Re-benchmarking sustained WAN throughput under hardened v0.9.0 FRI parameters is in progress.</p>
           </article>
           <article class="card">
             <div class="card-metric">1.87–2.81 ms warm</div>
             <h3>Fast batch verification</h3>
-            <p>Measured warm-cached Proof Network outer seal verification for 1,024 bundled transactions under historical v0.8.3 parameters; uncached cold verification and hardened v0.8.11 FRI timings are documented on the Benchmarks page.</p>
+            <p>Measured warm-cached Proof Network outer seal verification for 1,024 bundled transactions under historical v0.8.3 parameters; uncached cold verification and hardened v0.9.0 FRI timings are documented on the Benchmarks page.</p>
           </article>
           <article class="card">
-            <div class="card-metric">~3–5 GB / 1M tx target</div>
+            <div class="card-metric">~3.9–5.6 GB / 1M tx target</div>
             <h3>Compact batched history</h3>
-            <p>Batched Proof Network sealing targets 2.9 to 4.6 KB per transaction once block-level batch sealing activates; live Chain 4314 currently stores individual leaf proofs.</p>
+            <p>Batched Proof Network sealing targets ~3.9 to 5.6 KB per transaction (including FIP-118 ML-KEM-1024 +960 B/tx for 2-output notes) once block-level batch sealing activates; live Chain 4314 currently stores individual leaf proofs.</p>
           </article>
         </div>
 
         <div class="table-wrap">
           <table class="cmp-table">
-            <caption>Network comparison (indicative public ranges and Fortitude v0.8.11 design targets / historical v0.8.3 burst runs)</caption>
+            <caption>Network comparison (indicative public ranges and Fortitude v0.9.0 design targets / historical v0.8.3 burst runs)</caption>
             <thead>
               <tr>
                 <th scope="col">Network</th>
@@ -266,17 +268,17 @@
                 <td>Private shielded transfers (Classical)</td>
               </tr>
               <tr class="is-fort">
-                <td><strong>Fortitude</strong> <span class="sub">v0.8.11, Protocol V16</span></td>
-                <td><strong>1,113 TPS burst</strong> <span class="sub">historical v0.8.3 29s pre-sealed WAN test; v0.8.11 sustained WAN TBD</span></td>
-                <td><strong>~2.9 to 4.6 KB</strong> <span class="sub">batched archive target (leaf mode larger)</span></td>
-                <td><strong>~3.0 to 4.6 GB / day</strong> <span class="sub">batched archive design target</span></td>
+                <td><strong>Fortitude</strong> <span class="sub">v0.9.0, Protocol V17</span></td>
+                <td><strong>1,113 TPS burst</strong> <span class="sub">historical v0.8.3 29s pre-sealed WAN test; v0.9.0 hardened WAN TBD</span></td>
+                <td><strong>~3.9 to 5.6 KB</strong> <span class="sub">batched archive target w/ FIP-118 ML-KEM-1024 (+960 B/tx); leaf mode larger</span></td>
+                <td><strong>~3.9 to 5.6 GB / day</strong> <span class="sub">batched archive design target</span></td>
                 <td><strong>Shielded L1 &amp; FIP-114 apps (PQ core; classical browser edges)</strong></td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <p class="footnote">Bitcoin, Ethereum, Base, and Zcash figures are indicative public ranges. Fortitude’s v0.8.11 release enforces hardened FRI soundness (110.44 bits proven Johnson LDR / 115.01 bits conjectured single-leaf; 100.44 bits proven / 105.01 bits conjectured 1,024-leaf batch floor under <code>p3-security</code>). The 1,113.3 TPS Chaos VII figure (10 ARM64 validators across 11 AWS regions, 5.26 s median lag, 0 forks) and 1,914.5 TPS Planetary V regional figure (846.0 TPS real 64-vCPU folding across 8 nodes) were historical v0.8.3 pre-sealed pure-shielded burst runs over direct HTTP broadcast—not sustained continuous WAN throughput. Earlier v0.8.3 single-block burst extrapolations are retired. Independent external security review and fresh v0.8.11+ multi-host WAN benchmarks are scheduled for v0.9.0 ahead of mainnet.</p>
+        <p class="footnote">Bitcoin, Ethereum, Base, and Zcash figures are indicative public ranges. Fortitude’s v0.9.0 Protocol V17 enforces finalized p3-security honest LogUp + composite union-sum FRI soundness (110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf <code>FortV05KoalaAir</code> at <code>log_blowup=4, q=54</code>; composite recursive union sums: Compact2 103.27b/111.17b, Standard16 101.06b/108.34b, Batch256 102.36b/106.73b, Batch1024 100.39b proven / 104.75b conjectured against the immutable 508-constraint ceiling 104.97b). The 1,113.3 TPS Chaos VII figure (10 ARM64 validators across 11 AWS regions, 5.26 s median lag, 0 forks) and 1,914.5 TPS Planetary V regional figure (846.0 TPS real 64-vCPU folding across 8 nodes) were historical v0.8.3 pre-sealed pure-shielded burst runs over direct HTTP broadcast—not sustained continuous WAN throughput. Earlier v0.8.3 single-block burst extrapolations are retired. Independent security review (external audit) and fresh v0.9.0 multi-host WAN benchmarks are scheduled ahead of mainnet.</p>
         <a class="text-link" href="/engineering/benchmarks/">View Planetary V, Chaos VII, and hardware benchmarks</a>
       </div>
     </section>
@@ -287,14 +289,14 @@
           <div class="kicker">Post-quantum protection</div>
           <h2 id="future-title">Built for decades, not just today.</h2>
           <p class="hero-lead">Encrypted ledger records can be archived today and attacked years later. A sufficiently capable quantum computer could break elliptic-curve signatures and key exchanges used by older networks.</p>
-          <p class="body-copy">Core L1 consensus, shielded notes, validator P2P, and KoalaBear FRI STARKs (80 bits proven Johnson LDR / 96–98 bits conjectured single-leaf; 72 proven / 86 conjectured 1,024-leaf batch floor in v0.8.11, zero trusted setup) use NIST-standardized post-quantum primitives. External browser edges—WebAuthn P-256 Passkeys, HTTPS/TLS, Ed25519 package signing, and WalletConnect legacy fallback alongside hybrid X25519 + ML-KEM-768—retain classical cryptography until browser PQ standards ship. Independent security review is scheduled for v0.9.0 ahead of mainnet.</p>
+          <p class="body-copy">Core L1 consensus, shielded notes (FIP-118 ML-KEM-1024), validator P2P (ML-KEM-1024 mesh), and KoalaBear FRI STARKs (110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf FortV05KoalaAir; 100.39 bits proven / 104.75 bits conjectured Batch1024 composite union sum under p3-security honest LogUp + 4*log2(p)=123.9547, zero trusted setup) use NIST-standardized post-quantum primitives. External browser edges—WebAuthn P-256 Passkeys, X25519MLKEM768 TLS 1.3 transport, Ed25519 package signing, and WalletConnect hybrid X25519 + ML-KEM-1024—handle client boundaries.</p>
           <a class="text-link" href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography">Read the NIST post-quantum guide</a>
         </div>
 
         <dl class="pq-panel" aria-label="Post-quantum cryptographic primitives">
           <div class="pq-row">
             <dt>Stealth note encryption</dt>
-            <dd>ML-KEM-768 (FIPS 203)</dd>
+            <dd>ML-KEM-1024 (FIPS 203, FIP-118)</dd>
           </div>
           <div class="pq-row">
             <dt>Consensus signatures</dt>
@@ -302,7 +304,7 @@
           </div>
           <div class="pq-row">
             <dt>Zero-knowledge proofs</dt>
-            <dd>KoalaBear FRI STARK (80b LDR / 96–98b conj leaf; 72b / 86b batch)</dd>
+            <dd>KoalaBear FRI STARK (110.92b / 114.97b leaf; 100.39b / 104.75b Batch1024)</dd>
           </div>
           <div class="pq-row">
             <dt>Hash and commitments</dt>
@@ -369,7 +371,7 @@
           </details>
           <details>
             <summary>Does everything stay private?</summary>
-            <p>Native FORT payments hide wallet addresses and amounts by default, and FIP-114 Level 2 contracts (FRC-34, FRC-734, FRC-3455, FRC-2634, and FRC-4634) keep balances and amounts shielded. Public contracts (such as FRC-20) expose call arguments, target addresses, events, and contract-scoped pseudonymous caller tags; v0.8.11 Grants DAO ballots are visible on-chain (commit-reveal is targeted for v1.0.0); and FIP-115 Mode B custody hides amounts while keeping input-note links public. Wallets sync notes via bulk <code>/notes</code> downloads locally without probing per-note RPC endpoints, and network IP/timing privacy requires Tor or a VPN.</p>
+            <p>Native FORT payments hide wallet addresses and amounts by default, and FIP-114 Level 2 contracts (FRC-34, FRC-734, FRC-3455, FRC-2634, and FRC-4634) keep balances and amounts shielded. Public contracts (such as FRC-20) expose call arguments, target addresses, events, and contract-scoped pseudonymous caller tags; v0.9.0 Grants DAO ballots are visible on-chain (commit-reveal is targeted for v1.0.0); and FIP-115 Mode B custody hides amounts while keeping input-note links public. Wallets sync notes via bulk <code>/notes</code> downloads locally without probing per-note RPC endpoints, and network IP/timing privacy requires Tor or a VPN.</p>
           </details>
           <details>
             <summary>Are transaction fees expensive?</summary>

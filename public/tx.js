@@ -44,6 +44,8 @@
 
   function addRow(listEl, label, value) {
     const li = document.createElement("li");
+    li.className = "ph-no-capture";
+    li.setAttribute("data-pii", "true");
     const code = document.createElement("code");
     code.textContent = label;
     const span = document.createElement("span");
@@ -208,7 +210,16 @@
         }
         if (shielded.deploy_salt) addRow(cryptoList, "Deploy Salt", toHex(shielded.deploy_salt));
         if (Array.isArray(shielded.encrypted_notes)) {
-          addRow(cryptoList, "Encrypted Outputs", `${shielded.encrypted_notes.length} ML-KEM-768 shielded notes`);
+          const algs = [...new Set(shielded.encrypted_notes.map((n) => {
+            const raw = n && n.kem_alg;
+            if (raw === 2 || raw === "MlKem1024" || raw === "ML-KEM-1024") return "ML-KEM-1024";
+            if (raw === 1 || raw === "MlKem768" || raw === "ML-KEM-768") return "ML-KEM-768";
+            if (raw !== undefined && raw !== null) return `KEM(${String(raw)})`;
+            const ctLen = Array.isArray(n && n.kem_ciphertext) ? n.kem_ciphertext.length : 0;
+            return ctLen === 1568 ? "ML-KEM-1024" : ctLen === 1088 ? "ML-KEM-768" : "ML-KEM-1024";
+          }))];
+          const algLabel = algs.length > 0 ? algs.join(" / ") : "ML-KEM-1024";
+          addRow(cryptoList, "Encrypted Outputs", `${shielded.encrypted_notes.length} ${algLabel} shielded notes`);
         }
         if (shielded.payload) {
           const payloadBytes = Array.isArray(shielded.payload)
@@ -237,6 +248,11 @@
 
       details.hidden = false;
     } catch (err) {
+      console.error("[fortitude:tx] lookup failed", {
+        method: "tx_lookup",
+        status: err && err.status,
+        reason: err && err.message ? err.message : "rpc_unreachable",
+      });
       badge.textContent = "RPC ERROR";
       badge.className = "badge-reject";
       message.textContent = `Could not reach Chain 4314 RPC: ${err && err.message ? err.message : String(err)}`;

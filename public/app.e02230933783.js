@@ -83,7 +83,7 @@
         { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.8.11: 110.44 bits proven Johnson LDR / 115.01 bits conjectured single-leaf; 100.44 proven / 105.01 conjectured 1,024-leaf batch floor via in-circuit batch_pow + ood_pow, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.9.0 V17: 110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf at q=54; 100.39b proven / 104.75b conjectured Batch1024 union sum via in-circuit batch_pow + ood_pow + lookup_pow, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -262,7 +262,12 @@
         const active = document.querySelector(".wit-pill.active");
         if (active && active.dataset.wit === key) el.textContent = text;
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error("[fortitude:wit] fetch failed", {
+          key,
+          url,
+          reason: err && err.message ? err.message : "fetch_failed",
+        });
         const active = document.querySelector(".wit-pill.active");
         if (active && active.dataset.wit === key) {
           el.textContent = `Failed to load ${url}. Reload to retry.`;
@@ -357,6 +362,9 @@
       faucetStatusEl.className = "badge-ok";
       if (faucetBtnEl) faucetBtnEl.disabled = false;
     } catch (err) {
+      console.error("[fortitude:faucet] status check failed", {
+        reason: err && err.message ? err.message : "unavailable",
+      });
       faucetStatusEl.textContent = "UNAVAILABLE";
       faucetStatusEl.className = "badge-reject";
       if (faucetBtnEl) faucetBtnEl.disabled = true;
@@ -437,6 +445,11 @@
       }
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
+        console.error("[fortitude:faucet] request rejected", {
+          action: verifying ? "claim" : "issue_code",
+          asset,
+          status: resp.status,
+        });
         faucetOutEl.textContent = [400,403].includes(resp.status) && typeof data.error === "string" ?
           data.error.slice(0, 300) : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
         return;
@@ -445,18 +458,23 @@
         clearCode();
         if (!data.ok || data.asset !== asset ||
             data.amount !== (native ? "500000000000000000" : "10000000000000000000") ||
-            !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error();
+            !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error("Unexpected faucet claim response");
         faucetOutEl.textContent = "Submitted to the testnet. Check finality in your wallet. You may delete the gist.\n" + data.tx_hash;
       } else {
         if (!/^fortitude-4314-[0-9a-f]{32}$/.test(data.code) || !/^[0-9a-f]{112}$/.test(data.claim_token) ||
-            data.expires_in !== 600) throw new Error();
+            data.expires_in !== 600) throw new Error("Unexpected faucet challenge response");
         pending = {asset, target, expires: Date.now() + 600000, token: data.claim_token};
         code.textContent = data.code;
         step.hidden = false;
         faucetBtnEl.textContent = "Verify and claim " + (native ? "0.5 FORT" : "10 tFRC20");
         faucetOutEl.textContent = "Code ready. Complete the claim within ten minutes in this tab.";
       }
-    } catch {
+    } catch (err) {
+      console.error("[fortitude:faucet] action failed", {
+        action: verifying ? "claim" : "issue_code",
+        asset,
+        reason: err && err.message ? err.message : "request_failed",
+      });
       faucetOutEl.textContent = verifying ? "Claim status unknown. Check your wallet before trying again." :
         "Could not issue a verification code. No transfer requested.";
     } finally {

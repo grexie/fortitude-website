@@ -39,7 +39,7 @@ export const MARANAIA_DAO_CONTRACT = 'fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8n
 export const MARANAIA_DAO_ADDRESS_HEX = '250e3f457ef3c158637245363d1c2f43730a0365333679b8d63e1a9e7bba7572';
 
 // Deterministic FIP-101 / FIP-116 Mainnet (Chain 4134) 5-contract roster:
-// Role 0: Grexie Development Treasury (10M, 10y, direct shielded forts2: payout)
+// Role 0: Grexie Development Treasury (10M, 10y, direct shielded forts3: payout)
 // Roles 1..=4: Fortitude Grants DAO ring-fenced pools (30M total, 20y, atomic DAO fundPool feed)
 export const funds = Object.freeze([
   Object.freeze({
@@ -377,7 +377,13 @@ export async function advanceIdleHead(prevHead, ev, pin = NETWORK, read, roster 
   const targetHeight = ev.finalizedHeight;
   requireValid(targetHeight > prevHead.height);
   const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
-  const block = await fetcher('block-header/' + targetHeight);
+  // Cross-check GET /status (pinned genesis_hash + finalized_height >= targetHeight) before advancing (WALLET-010).
+  const [s, block] = await Promise.all([
+    fetcher('status'),
+    fetcher('block-header/' + targetHeight),
+  ]);
+  status(s, pin);
+  requireValid(s.finalized_height >= targetHeight);
   const time = block.timestamp_ms;
   requireValid(block.chain_id === expectedChain && block.height === targetHeight &&
     asHex(block.state_root, 32) === prevHead.stateRoot && Number.isSafeInteger(time) &&

@@ -6,7 +6,7 @@ Fortitude brings two protocol-native capabilities directly into Forlica that hav
 
 A `noteset` stores an append-only depth-20 KoalaBear Poseidon2 Merkle tree of commitments plus a rolling 64-root history, epoch rollover, and a nullifier set. A `function ... external shielded` splits cleanly into:
 
-1. **`circuit { ... }`** — compiled by **`forc >= 0.8.9`** (`--circuits out.circuits.json`) into a pinned `FTL2DS01` Plonky3 STARK descriptor proved client-side over `private` witnesses (never revealed on-chain). Under **`FTL2ST02` / `FTL2PF02`** (`v0.8.7+` / `v0.8.9`), the host automatically binds **`(chain_id, this.address)`** (`fort:fip114:l2:ctx:v2:`) into every Level 2 proof transcript, supports proofs up to **`256 KiB`**, and derives contract-name-independent canonical `verifier_id`s.
+1. **`circuit { ... }`** — compiled by **`forc >= 0.9.0`** (`--circuits out.circuits.json`) into a pinned `FTL2DS01` Plonky3 STARK descriptor proved client-side over `private` witnesses (never revealed on-chain). Under **`FTL2ST02` / `FTL2PF02`** (`v0.8.7+`), the host automatically binds **`(chain_id, this.address)`** (`fort:fip114:l2:ctx:v2:`) into every Level 2 proof transcript, supports proofs up to **`262,144` bytes (`256 KiB`, `MAX_L2_PROOF_BYTES = 262_144`)**, and derives contract-name-independent canonical `verifier_id`s.
 2. **On-chain body** — enforces **check-then-effect** ordering at compile time: every `external shielded` function MUST contain exactly one top-level `circuit { ... }` block strictly before any state change, event emission, `defer(...)`, mutable call, or early `return` (read-only `require(...)` guards may precede `circuit { ... }`). At the `circuit { ... }` site, `forc` verifies the trailing `zkProof` via `zk.verify`, then runs the settlement effects without learning who spent which note.
 
 > **Domain Separation & Exact `circuit { ... }` Operators:** `circuit { ... }` constraints support exact equality (`==`) and inequality (`!=`) over `uint128`/`bytes32` (not `<=`; `require(inValue == outValueA + outValueB)` enforces exact 128-bit range-checked conservation). The first argument of `crypto.poseidon2(dom, ...)` inside `circuit { ... }` MUST be a raw `u32` integer literal (`< 0x7f000001`, e.g., `0x01` / `0x02`) or a built-in `DOM_*` identifier (`DOM_FRC34_ENTRY`, `DOM_FRC34_NF`, etc.)—never a user-defined `bytes32 constant`. Always pass distinct domain tags and `this.address` so note commitments and nullifiers can never collide across roles or contracts.
@@ -74,8 +74,8 @@ Ideal for escrows, DEX pools, wrapped FORT vaults, settlements (`FRC-134`), and 
 - **`custody.accept() -> uint128`**: Credits the caller's disclosed attached `FORT` (`msg.disclosedValue`) into the contract's host-owned custody balance and returns the credited `uint128` amount.
 - **`custody.balances() -> (uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`**: Returns the 3-tuple `(totalCustody, reservedTotal, freeBalance)`.
 - **`custody.emitSealedOutput(uint128 amount, bytes memory sealedEnvelope) -> bytes32`** (**requires `forc >= 0.8.7`**): Debits `amount` atomic `FORT` (`10^-18` units) from free custody balance and emits a CSPRNG off-chain-sealed shielded `FORT` note (`solid:chain-ctx/custody@0.1.0::emit-sealed-output`), returning the 32-byte `noteCommitment`.
-  - **`sealedEnvelope` canonical fixed layout (1,332 bytes):** `stealth_pk_hash[32] || blinding[32] || kem_ciphertext[1088] || ephemeral_tag[4] || mac[32] || ciphertext[144]`.
-  - Construct client-side with `libfortitude`'s `encodeCustodySealedEnvelope(recipient, amount)` (which seals a fresh ML-KEM-768 note bound to the exact `amount` and returns `{ envelope, noteCommitment }`). The host validates canonical `stealth_pk_hash` and recomputes `compute_note_commitment(amount, stealth_pk_hash, NATIVE_FORT_ASSET_ID, blinding)` so any mismatch reverts or renders the note unopenable.
+  - **`sealedEnvelope` canonical fixed layout (1,813 bytes, `FIP-118` `ML-KEM-1024`):** `stealth_pk_hash[32] || blinding[32] || kem_alg[1=0x02] || kem_ciphertext[1568] || ephemeral_tag[4] || mac[32] || ciphertext[144]`.
+  - Construct client-side with `libfortitude`'s `encodeCustodySealedEnvelope(recipient, amount)` (which seals a fresh `ML-KEM-1024` note bound to the exact `amount` and returns `{ envelope, noteCommitment }` for a `forts3:` recipient). The host validates canonical `stealth_pk_hash` and recomputes `compute_note_commitment(amount, stealth_pk_hash, NATIVE_FORT_ASSET_ID, blinding)` so any mismatch reverts or renders the note unopenable.
   - **Mandatory contract invariants:** Always authenticate `msg.sender != tag32(0)`, debit per-user balances BEFORE calling `custody.emitSealedOutput` (CEI), guard against reentrancy (`nonReentrant`), and track both `usedEnvelopeHashes[sha3(sealedEnvelope)]` and `usedCommitments[noteCm]` to block envelope replay.
 - **`custody.burn(uint128 amount)`** *(returns `void`)*: Permanently burns `amount` atomic `FORT` from free custody balance (reflected in `GET /supply`).
 
@@ -109,7 +109,7 @@ contract WrappedFortExample {
     function withdraw(uint128 amount, bytes memory sealedEnvelope) external nonReentrant returns (bytes32) {
         require(msg.sender != tag32(0), "authenticated caller required");
         require(amount > 0, "zero amount");
-        require(sealedEnvelope.length == 1332, "invalid envelope length");
+        require(sealedEnvelope.length == 1813, "invalid envelope length");
         require(balances[msg.sender] >= amount, "insufficient balance");
 
         bytes32 envHash = sha3(sealedEnvelope);

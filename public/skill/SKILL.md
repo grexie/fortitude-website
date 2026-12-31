@@ -5,7 +5,7 @@ description: Fortitude (FORT) ecosystem skill for AI agents — links all Fortit
 
 # Fortitude Ecosystem — Agent Skill
 
-Welcome to the **Fortitude (`FORT`)** post-quantum, privacy-by-default Layer 1 blockchain ecosystem (**`v0.8.11`**, Protocol V16 Chained HotStuff BFT, deterministic integer-only public open-source [Solid](https://github.com/grexie/solid) WASI Preview 2 VM, **`forc >= 0.8.11`**, GitHub Release binaries for `linux-amd64`, `linux-arm64`, `darwin-arm64` + `SHA256SUMS.txt`, and `ghcr.io/grexie/fortitude:v0.8.11`).
+Welcome to the **Fortitude (`FORT`)** post-quantum, privacy-by-default Layer 1 blockchain ecosystem (**`v0.9.0`**, Protocol V17 Chained HotStuff BFT, deterministic integer-only public open-source [Solid](https://github.com/grexie/solid) WASI Preview 2 VM, **`forc >= 0.9.0`**, GitHub Release binaries for `linux-amd64`, `linux-arm64`, `darwin-arm64` + `SHA256SUMS.txt`, and `ghcr.io/grexie/fortitude:v0.9.0`).
 
 This skill is the single entry point for AI agents helping users **build, audit, deploy, verify, fund on testnet, govern, and transact** across Fortitude. Always load the specific sub-skill below for the service you are interacting with, and **strictly obey the Zero-Custody rule**: agents never ask for, store, handle, or sign with user private keys, spend keys, viewing keys, `fortk1:` tokens, or BIP-39 recovery phrases.
 
@@ -17,10 +17,10 @@ This skill is the single entry point for AI agents helping users **build, audit,
 |---|---|---|---|---|
 | **Fortitude Protocol (Hub)** | Ecosystem guide, faucet help, Forlica auditing, standards index | `https://fortitude.grexie.com/skill/SKILL.md` | *(Read docs/specs & RPC directly)* | Public |
 | **Fortscan Explorer** | Blocks, txs, verified contracts, `forc`/`fort` verify, temp CLI API keys (max 2, ≤30m), staged Honeypot deploy intents | `https://fortscan.grexie.com/skill/SKILL.md` | `https://fortscan.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
-| **Honeypot Wallet** | Zero-custody lookup of configured accounts (`fort1...`, `forts2:...`, `0x...`) & Passkey-gated deep links for sends, calls, deploys | `https://honeypot.grexie.com/skill/SKILL.md` | `https://honeypot.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
-| **Fortitude Grants DAO** | Scan/filter on-chain 30M FORT grant proposals across 4 pools (`15M/6M/7M/2M`, auto-claimed via `FORT101V`), inspect reputation, draft prefilled grant applications & vote links (`v0.8.11` visible ballots; commit-reveal targeted `v1.0.0`) | `https://grants.fortitude.grexie.com/skill/SKILL.md` | `https://grants.fortitude.grexie.com/mcp` | Public read / Honeypot Passkey deep-link writes |
-| **FIP & FRC Standards** | Complete catalog of EIP/ERC equivalents (`FIP-4`, `FIP-100..117`, `FIP-1967`, `FIP-4337`, `FRC-20/34/134/135/165/721/734/1155/3455/2634/4626/4634`) | `https://fortitude.grexie.com/specs/README.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
-| **Forlica, Solidity & Auditing** | `.for` & `.sol` compiler (`forc >= 0.8.11`), `FIP-117` `defer(...)`, inline Yul assembly → Solid IR, EVM↔Fortitude differences, ZK circuits (`FTL2ST02`), `FIP-115` custody (`custody.emitSealedOutput`), security & auditing guide | `https://fortitude.grexie.com/forlica/README.md` · `https://fortitude.grexie.com/forlica/solidity-and-assembly.md` · `https://fortitude.grexie.com/forlica/security-and-auditing.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
+| **Honeypot Wallet** | Zero-custody lookup of configured accounts (`fort1...`, `forts3:...`, `0x...`) & Passkey-gated deep links for sends, calls, deploys | `https://honeypot.grexie.com/skill/SKILL.md` | `https://honeypot.grexie.com/mcp` | Passkey OAuth 2.1 + PKCE S256 |
+| **Fortitude Grants DAO** | Scan/filter on-chain 30M FORT grant proposals across 4 pools (`15M/6M/7M/2M`, auto-claimed via `FORT101V`), inspect reputation, draft prefilled grant applications & vote links (`v0.9.0` visible ballots; commit-reveal targeted `v1.0.0`) | `https://grants.fortitude.grexie.com/skill/SKILL.md` | `https://grants.fortitude.grexie.com/mcp` | Public read / Honeypot Passkey deep-link writes |
+| **FIP & FRC Standards** | Complete catalog of EIP/ERC equivalents (`FIP-4`, `FIP-100..118`, `FIP-1967`, `FIP-4337`, `FRC-20/34/134/135/165/721/734/1155/3455/2634/4626/4634`) | `https://fortitude.grexie.com/specs/README.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
+| **Forlica, Solidity & Auditing** | `.for` & `.sol` compiler (`forc >= 0.9.0`), `FIP-117` `defer(...)`, inline Yul assembly → Solid IR, EVM↔Fortitude differences, ZK circuits (`FTL2ST02`, `262,144 B` cap), `FIP-115` custody (`custody.emitSealedOutput`, `1,813 B` `ML-KEM-1024`), security & auditing guide | `https://fortitude.grexie.com/forlica/README.md` · `https://fortitude.grexie.com/forlica/solidity-and-assembly.md` · `https://fortitude.grexie.com/forlica/security-and-auditing.md` | *(Markdown at `*.md` / `?raw=1`)* | Public |
 | **JSON-RPC / REST / WS** | Node API reference, historical state queries, BFT finality certificates, archive & prover ops | `https://fortitude.grexie.com/rpc/README.md` | `https://rpc.testnet-maranaia.fortitude.grexie.com/rpc` | Public (40 RPS) / API key |
 | **Treasury Vesting Portal** | Public `FIP-101` 5-pool `40M FORT` DAO v2 genesis vesting curves (`10M/10y` Grexie + `30M/20y` Grants DAO `15M/6M/7M/2M`, auto-claimed via `FORT101V` with optional manual `release()` poke) | `https://vesting.fortitude.grexie.com` | *(Read-only UI + Honeypot bridge)* | Honeypot Passkey |
 
@@ -51,10 +51,10 @@ This skill is the single entry point for AI agents helping users **build, audit,
 
 | Network | Chain ID | Status | Public RPC Endpoint | Explorer |
 |---|---|---|---|---|
-| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.8.11`, Protocol V16 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com/testnet-maranaia` |
+| **Fortitude Maranaia Testnet** | `4314` | **Live (`v0.9.0`, Protocol V17 BFT)** | `https://rpc.testnet-maranaia.fortitude.grexie.com` | `https://fortscan.grexie.com/testnet-maranaia` |
 | **Fortitude Mainnet** | `4134` | Coming Soon (Scheduled after `v0.9.0` external audits) | `https://rpc.mainnet.fortitude.grexie.com` | `https://fortscan.grexie.com/mainnet` |
 
-- **Maranaia Genesis Hash (`Chain 4314`):** `79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd`
+- **Maranaia Genesis Hash (`Chain 4314`):** `d3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad`
 - **Testnet `tFRC20` Faucet Contract (`FRC-20`):** `fort1t3quaxxvfrmlk9rtvftddn7wv7khzfsdntv76tq7wnvpz77vhdpq2cy7kj` (live Maranaia deployment; `GET /faucet/info` reports `frc20_code_hash: ee31fea4...`)
 - **Live Testnet `FortitudeGrantsDAO` Contract:** `fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h`
 - **Pinned Fixtures & Prover Hashes:** `https://fortitude.grexie.com/specs/FIXTURES.json`
@@ -71,15 +71,15 @@ When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to tes
   - Status & policy check: `GET https://rpc.testnet-maranaia.fortitude.grexie.com/faucet/info`
   - Challenge & claim: `POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet`
 - **Daily Allowance (per verified GitHub account, independent 24-hour timers across all wallets):**
-  - **Shielded Native `FORT` (`FORT_SHIELDED`):** `0.5 FORT` (`500000000000000000` atomic units) — requires the user's **`forts2:...`** (or `forts1:...`) shielded payment address.
+  - **Shielded Native `FORT` (`FORT_SHIELDED`):** `0.5 FORT` (`500000000000000000` atomic units) — requires the user's **`forts3:...`** (`FIP-118` `ML-KEM-1024`, 2,147-char) shielded payment address (legacy `forts1:`/`forts2:` addresses are rejected on Protocol V17+).
   - **Testnet `FRC-20` (`FRC20`, `tFRC20`):** `10 tFRC20` (`10000000000000000000` atomic units) — requires the user's 64-character hex contract-scoped `tag32` for `tFRC20` (`fort1t3quaxxvfrmlk9rtvftddn7wv7khzfsdntv76tq7wnvpz77vhdpq2cy7kj`).
 - **Value & Ethics Disclaimer:** Test `FORT` and `tFRC20` are free and have **no cash value**. Agents MUST NOT attempt to farm or bypass the 24-hour GitHub rate limit across multiple/automated accounts.
 
 ### Step-by-Step Agent-Assisted Faucet Workflow
 
 1. **Obtain the user's public receiving address (never private keys):**
-   - If the **Honeypot MCP** is connected, call `honeypot_get_active_account` (or `honeypot_list_accounts`) to read the user's active **`forts2:...`** shielded payment address.
-   - Otherwise, ask the user to open `https://honeypot.grexie.com/`, switch to **Fortitude Maranaia (`Chain 4314`)**, and copy their `forts2:...` address.
+   - If the **Honeypot MCP** is connected, call `honeypot_get_active_account` (or `honeypot_list_accounts`) to read the user's active **`forts3:...`** shielded payment address.
+   - Otherwise, ask the user to open `https://honeypot.grexie.com/`, switch to **Fortitude Maranaia (`Chain 4314`)**, and copy their `forts3:...` address.
    - *(Optional)* Verify the faucet is live first:
      ```bash
      curl -fsS https://rpc.testnet-maranaia.fortitude.grexie.com/faucet/info
@@ -93,7 +93,7 @@ When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to tes
        -H 'Content-Type: application/json' \
        -d '{
          "asset": "FORT_SHIELDED",
-         "address": "forts2:...",
+         "address": "forts3:...",
          "issue_code": true
        }'
      ```
@@ -124,7 +124,7 @@ When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to tes
      -H 'Content-Type: application/json' \
      -d '{
        "asset": "FORT_SHIELDED",
-       "address": "forts2:...",
+       "address": "forts3:...",
        "claim_token": "<112-hex-claim-token>",
        "gist_url": "https://gist.github.com/<username>/<gist_id>"
      }'
@@ -199,13 +199,13 @@ Audit every `function ... external shielded` line-by-line across the **circuit /
 2. **Value conservation & exact operators inside `circuit`:** `circuit { ... }` supports ONLY `==` and `!=` (no `<=`). Verify exact 128-bit range-checked conservation (`require(inVal == outValA + outValB)`) so outputs cannot overflow modulo field/integer width and mint value out of thin air.
 3. **Deterministic, domain-separated, contract-bound nullifiers:** Confirm commitments and nullifiers pass distinct raw `u32` domain literals (`0x01`, `0x02`) or built-in `DOM_*` identifiers (`DOM_FRC34_ENTRY`, `DOM_FRC34_NF`, etc.—not user-defined `bytes32 constant`) and `this.address` into `crypto.poseidon2(...)` so a single note has exactly one valid nullifier and commitments cannot collide with nullifiers.
 4. **Public input binding (no malleable relayer parameters):** Every public parameter used by on-chain state transitions (output commitments, disclosed value, recipient hash, fee, deadline bound, action type) MUST be constrained inside `circuit { ... }`. Unconstrained public inputs let relayers or front-runners rewrite payouts without invalidating the proof!
-5. **Pinned circuit artifacts:** Verify `forc >= 0.8.7 --circuits` generates a matching `FTL2DS01` descriptor and never weakens constraint checks in helper branches.
+5. **Pinned circuit artifacts:** Verify `forc >= 0.9.0 --circuits` generates a matching `FTL2DS01` descriptor and never weakens constraint checks in helper branches.
 
 ### Pass 4 — `FIP-115` Shielded Custody (Mode A & Mode B)
-Forlica (`forc >= 0.8.7`) exposes **six** `custody.*` builtins: `custody.accept() -> uint128`, `custody.balances() -> (uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`, `custody.burn(uint128 amount)` *(returns `void`)*, **`custody.emitSealedOutput(uint128 amount, bytes memory sealedEnvelope) -> bytes32`**, `custody.acceptNote() -> bytes32` *(0 args)*, and `custody.forwardNote(bytes32 noteCm, tag32 target, bytes memory payload) -> bytes memory`. (Exclusive reservation bucket operations `reserve`/`release`/`reclaim` exist on the raw Rust WIT `solid:chain-ctx/custody@0.1.0` interface, not as Forlica builtins.)
+Forlica (`forc >= 0.9.0`) exposes **six** `custody.*` builtins: `custody.accept() -> uint128`, `custody.balances() -> (uint128 totalCustody, uint128 reservedTotal, uint128 freeBalance)`, `custody.burn(uint128 amount)` *(returns `void`)*, **`custody.emitSealedOutput(uint128 amount, bytes memory sealedEnvelope) -> bytes32`**, `custody.acceptNote() -> bytes32` *(0 args)*, and `custody.forwardNote(bytes32 noteCm, tag32 target, bytes memory payload) -> bytes memory`. (Exclusive reservation bucket operations `reserve`/`release`/`reclaim` exist on the raw Rust WIT `solid:chain-ctx/custody@0.1.0` interface, not as Forlica builtins.)
 - **Mode A (`custody.accept()` / `balances()` / `emitSealedOutput()` / `burn()`):**
   - Always invoke `uint128 received = custody.accept();`, require `msg.sender != tag32(0)`, and credit ONLY `received`.
-  - For **`custody.emitSealedOutput(amount, sealedEnvelope)`** (requires **`forc >= 0.8.7`**): verify `sealedEnvelope.length == 1332`, debit user balances BEFORE calling `custody.emitSealedOutput` (CEI + `nonReentrant`), track BOTH `usedEnvelopeHashes[sha3(sealedEnvelope)]` and `usedCommitments[noteCm]` against replay, and confirm canonical `stealth_pk_hash` validation. Flag deterministic `shielded.emitNote(...)` for sensitive payouts (`PRIVACY-002` leaks amounts/recipients to observers knowing the recipient's `forts2:` key).
+  - For **`custody.emitSealedOutput(amount, sealedEnvelope)`** (requires **`forc >= 0.9.0`**): verify `sealedEnvelope.length == 1813` (`FIP-118` `ML-KEM-1024`), debit user balances BEFORE calling `custody.emitSealedOutput` (CEI + `nonReentrant`), track BOTH `usedEnvelopeHashes[sha3(sealedEnvelope)]` and `usedCommitments[noteCm]` against replay, and confirm canonical `stealth_pk_hash` validation. Flag deterministic `shielded.emitNote(...)` for sensitive payouts (`PRIVACY-002` leaks amounts/recipients to observers knowing the recipient's `forts3:` key).
   - For raw Rust WIT contracts using `solid:chain-ctx/custody@0.1.0::{reserve, release, reclaim}`, audit every bucket for reachable `release` and bounded-expiry `reclaim` liveness so funds can never be locked forever.
   - Confirm `custody.balances()` (`totalCustody`, `reservedTotal`, `freeBalance`) invariants match internal accounting.
 - **Mode B (`custody.acceptNote() -> bytes32` / `custody.forwardNote(noteCm, target, payload) -> bytes memory`):**
@@ -221,11 +221,11 @@ Forlica (`forc >= 0.8.7`) exposes **six** `custody.*` builtins: `custody.accept(
   - For tokenized vaults (`FRC-4626` / `FRC-4634`), verify protection against **first-depositor share-inflation attacks** (virtual share/asset offsets) and conservative rounding direction (always round against the caller: down on shares minted / assets withdrawn, up on assets deposited / shares burned).
 - **Cross-Contract Reentrancy, `tload`/`tstore` & `try`/`catch` (`FIP-114` L3):**
   - Enforce **Checks-Effects-Interactions (CEI)** and a persistent storage `nonReentrant` guard around all external `call-contract` and `custody.emitSealedOutput(...)` calls.
-  - **CRITICAL `tload`/`tstore` Reentrancy Rule (`DOCS-001`):** Host-backed, transaction-scoped, `TxOverlay`-checkpointed `tload`/`tstore` (`solid:chain-state/slots@0.1.0`, forbidden in `static-call`) requires **`forc >= 0.8.7` AND `--storage slots`**. On **`forc < 0.8.7`** (or `--storage legacy`), Yul `tload`/`tstore` was guest-linear-memory call-frame-local and reset on every `execute()` call — **failing completely open for reentrancy locks**! Flag any transient reentrancy guard compiled with `forc < 0.8.7` or `--storage legacy` as **Critical**.
+  - **CRITICAL `tload`/`tstore` Reentrancy Rule (`DOCS-001`):** Host-backed, transaction-scoped, `TxOverlay`-checkpointed `tload`/`tstore` (`solid:chain-state/slots@0.1.0`, forbidden in `static-call`) requires **`forc >= 0.9.0` AND `--storage slots`**. On **`forc < 0.8.7`** (or `--storage legacy`), Yul `tload`/`tstore` was guest-linear-memory call-frame-local and reset on every `execute()` call — **failing completely open for reentrancy locks**! Flag any transient reentrancy guard compiled with `forc < 0.8.7` or `--storage legacy` as **Critical**.
   - Audit `try ... catch` blocks carefully: a callee revert rolls back ONLY the callee's state overlay, NOT the caller's prior writes. Ensure the `catch` branch restores invariants cleanly.
   - Verify read-only interface methods are marked `view` or `pure` so `forc` emits host `static-call` (preventing unexpected reentrant state mutation).
 - **`FIP-1967` Proxy & Storage Upgrade Safety:**
-  - Compile with `--storage slots` (default in `forc >= 0.8.3`).
+  - Compile with `--storage slots` (default in `forc >= 0.9.0`).
   - Confirm proxy contracts use Fortitude's canonical **NIST `SHA3-256`** slot constants (`FIP1967_IMPL_SLOT`, `FIP1967_ADMIN_SLOT`, `FIP1967_TIMELOCK_SLOT`, `FIP1967_FROZEN_SLOT`) — flag any Ethereum `Keccak-256` (`0x360894...`) constant as a **High/Critical bug**!
   - Require `forc check-upgrade Old.for New.for` before any upgrade: only append new state variables at the end; never reorder, change types, or delete existing storage slots.
   - Verify homogeneous storage mode (`slots` ↔ `slots`), `FIP1967_FROZEN_SLOT == bytes32(0)` check before upgrade, `FRC-165` check on `newImpl` for UUPS, and `delegatecall` never accepts untrusted user-controlled target addresses.
@@ -238,7 +238,7 @@ Forlica (`forc >= 0.8.7`) exposes **six** `custody.*` builtins: `custody.accept(
     - Flag any 20-byte address truncation (`uint160(x)` or `and(addr, 0xffffffffffffffffffffffffffffffffffffffff)`): Fortitude `address`/`tag32` identities are **32 bytes**!
     - Flag hardcoded second-based time constants (`86400`, `3600`) compared against `block.timestamp` / `timestamp()` (Fortitude timestamps are **milliseconds**; use `1 days` / `86_400_000`!).
     - Check `keccak256` (`0x01` pad, exact Ethereum Keccak-256) vs `sha3` (`0x06` pad, NIST SHA3-256) so digest domains never mismatch between off-chain signers and on-chain checks.
-    - Verify `assembly` memory writes stay within the 64 KiB bounds-checked EVM memory arena, check `ok` return value on Yul `call`/`staticcall`/`delegatecall` and Solidity low-level `.call`/`.staticcall`/`.delegatecall`, and flag any `tstore`/`tload` reentrancy guard unless compiled with **`forc >= 0.8.7` AND `--storage slots`** (where `tload`/`tstore` lowers to host-backed `TxOverlay`-checkpointed `solid:chain-state/slots@0.1.0`; on `forc < 0.8.7` it is call-frame-local and fails open!).
+    - Verify `assembly` memory writes stay within the 64 KiB bounds-checked EVM memory arena, check `ok` return value on Yul `call`/`staticcall`/`delegatecall` and Solidity low-level `.call`/`.staticcall`/`.delegatecall`, and flag any `tstore`/`tload` reentrancy guard unless compiled with **`forc >= 0.9.0` AND `--storage slots`** (where `tload`/`tstore` lowers to host-backed `TxOverlay`-checkpointed `solid:chain-state/slots@0.1.0`; on `forc < 0.8.7` it is call-frame-local and fails open!).
     - Verify custom `payable` functions explicitly call `custody.accept()` (only `receive() external payable` auto-accepts attached disclosed `FIP-115` value).
   - Every `crypto.verifyMlDsa65` / `verifyMlDsa87` / `verifySlhDsa` signature check MUST bind **domain separator + `chain_id` + contract address + monotonic nonce + expiry** to prevent cross-chain, cross-contract, and same-contract replay attacks.
 

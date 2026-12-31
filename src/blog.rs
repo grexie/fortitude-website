@@ -15,7 +15,8 @@ use crate::reader::{escape, highlight_code, is_safe_mailto, render_mathml, trunc
 use pulldown_cmark::{html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use std::collections::HashSet;
 use std::fmt::Write as _;
-use std::fs;
+use std::fs::{self, File};
+use std::io::Read as _;
 use std::path::Path;
 
 const MAX_POST_BYTES: usize = 512 * 1024;
@@ -346,8 +347,10 @@ pub fn image_content_type(rel: &str) -> Option<&'static str> {
 
 /// Minimal zero-dependency JSON parser for optional `<blog_root>/index.json` manifests so listing
 /// pages (`/`, `/blog/`, `/sitemap.xml`) perform a single S3 read instead of N+1 full-post reads.
+/// Scans UTF-8 `&str` slices in O(N) time without per-byte `from_utf8` re-validation (`DOCS-001`).
 fn parse_index_json(raw: &str) -> Option<Vec<BlogPostMeta>> {
     struct JsonCursor<'a> {
+        s: &'a str,
         b: &'a [u8],
         i: usize,
     }
@@ -374,42 +377,49 @@ fn parse_index_json(raw: &str) -> Option<Vec<BlogPostMeta>> {
             self.expect(b'"')?;
             let mut out = String::new();
             while self.i < self.b.len() {
+                let plain_start = self.i;
+                while self.i < self.b.len() && self.b[self.i] != b'"' && self.b[self.i] != b'\\' {
+                    self.i += 1;
+                }
+                if self.i > plain_start {
+                    out.push_str(&self.s[plain_start..self.i]);
+                }
+                if self.i >= self.b.len() {
+                    return None;
+                }
                 let c = self.b[self.i];
                 self.i += 1;
                 if c == b'"' {
                     return Some(out);
                 }
-                if c == b'\\' {
-                    let esc = *self.b.get(self.i)?;
-                    self.i += 1;
-                    match esc {
-                        b'"' => out.push('"'),
-                        b'\\' => out.push('\\'),
-                        b'/' => out.push('/'),
-                        b'b' => out.push('\u{08}'),
-                        b'f' => out.push('\u{0c}'),
-                        b'n' => out.push('\n'),
-                        b'r' => out.push('\r'),
-                        b't' => out.push('\t'),
-                        b'u' => {
-                            if self.i + 4 > self.b.len() {
-                                return None;
-                            }
-                            let hex = std::str::from_utf8(&self.b[self.i..self.i + 4]).ok()?;
-                            self.i += 4;
-                            let code = u16::from_str_radix(hex, 16).ok()?;
-                            if let Some(ch) = char::from_u32(code as u32) {
-                                out.push(ch);
-                            }
+                // c == b'\\'
+                let esc = *self.b.get(self.i)?;
+                self.i += 1;
+                match esc {
+                    b'"' => out.push('"'),
+                    b'\\' => out.push('\\'),
+                    b'/' => out.push('/'),
+                    b'b' => out.push('\u{08}'),
+                    b'f' => out.push('\u{0c}'),
+                    b'n' => out.push('\n'),
+                    b'r' => out.push('\r'),
+                    b't' => out.push('\t'),
+                    b'u' => {
+                        if self.i + 4 > self.b.len() {
+                            return None;
                         }
-                        _ => return None,
+                        let hex_bytes = &self.b[self.i..self.i + 4];
+                        if !hex_bytes.iter().all(|b| b.is_ascii_hexdigit()) {
+                            return None;
+                        }
+                        let hex = &self.s[self.i..self.i + 4];
+                        self.i += 4;
+                        let code = u16::from_str_radix(hex, 16).ok()?;
+                        if let Some(ch) = char::from_u32(code as u32) {
+                            out.push(ch);
+                        }
                     }
-                } else {
-                    let start = self.i - 1;
-                    let s = std::str::from_utf8(&self.b[start..]).ok()?;
-                    let ch = s.chars().next()?;
-                    out.push(ch);
-                    self.i = start + ch.len_utf8();
+                    _ => return None,
                 }
             }
             None
@@ -423,7 +433,7 @@ fn parse_index_json(raw: &str) -> Option<Vec<BlogPostMeta>> {
             if self.i == start {
                 return None;
             }
-            std::str::from_utf8(&self.b[start..self.i]).ok()?.parse().ok()
+            self.s[start..self.i].parse().ok()
         }
         fn skip_value(&mut self, depth: usize) -> Option<()> {
             if depth > 16 {
@@ -501,6 +511,7 @@ fn parse_index_json(raw: &str) -> Option<Vec<BlogPostMeta>> {
     }
 
     let mut cur = JsonCursor {
+        s: raw,
         b: raw.as_bytes(),
         i: 0,
     };
@@ -594,13 +605,30 @@ fn parse_index_json(raw: &str) -> Option<Vec<BlogPostMeta>> {
     Some(posts)
 }
 
-fn load_index_manifest(root: &str) -> Option<Vec<BlogPostMeta>> {
-    let idx_path = Path::new(root).join("index.json");
-    let meta = fs::metadata(&idx_path).ok()?;
-    if meta.len() as usize > MAX_INDEX_BYTES {
+fn read_bounded_bytes(path: &Path, max_bytes: usize) -> Option<Vec<u8>> {
+    let meta = fs::metadata(path).ok()?;
+    if !meta.is_file() || (meta.len() as usize) > max_bytes {
         return None;
     }
-    let raw = fs::read_to_string(&idx_path).ok()?;
+    let file = File::open(path).ok()?;
+    let mut buf = Vec::with_capacity((meta.len() as usize).min(max_bytes));
+    file.take((max_bytes as u64).saturating_add(1))
+        .read_to_end(&mut buf)
+        .ok()?;
+    if buf.len() > max_bytes {
+        return None;
+    }
+    Some(buf)
+}
+
+fn read_bounded_string(path: &Path, max_bytes: usize) -> Option<String> {
+    let bytes = read_bounded_bytes(path, max_bytes)?;
+    String::from_utf8(bytes).ok()
+}
+
+fn load_index_manifest(root: &str) -> Option<Vec<BlogPostMeta>> {
+    let idx_path = Path::new(root).join("index.json");
+    let raw = read_bounded_string(&idx_path, MAX_INDEX_BYTES)?;
     parse_index_json(&raw)
 }
 
@@ -666,19 +694,7 @@ pub fn list_posts() -> Vec<BlogPostMeta> {
             continue;
         }
         let full = Path::new(&root).join(&name);
-        if fs::metadata(&full)
-            .ok()
-            .is_some_and(|m| (m.len() as usize) > MAX_POST_BYTES)
-        {
-            continue;
-        }
-        let Ok(bytes) = fs::read(&full) else {
-            continue;
-        };
-        if bytes.len() > MAX_POST_BYTES {
-            continue;
-        }
-        let Ok(source) = String::from_utf8(bytes) else {
+        let Some(source) = read_bounded_string(&full, MAX_POST_BYTES) else {
             continue;
         };
         let (meta, _) = parse_post_meta_and_body(slug, &source);
@@ -695,8 +711,8 @@ pub fn read_blog_image(rel_path: &str) -> Option<(&'static str, Vec<u8>)> {
     }
     let ct = image_content_type(rel_path)?;
     let full = Path::new(&blog_root()).join(rel_path);
-    let bytes = fs::read(&full).ok()?;
-    if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
+    let bytes = read_bounded_bytes(&full, MAX_IMAGE_BYTES)?;
+    if bytes.is_empty() {
         return None;
     }
     Some((ct, bytes))
@@ -865,11 +881,7 @@ pub fn render_blog_post_html(slug: &str, all_posts: &[BlogPostMeta]) -> Option<S
         return None;
     }
     let full = Path::new(&blog_root()).join(format!("{slug}.md"));
-    let bytes = fs::read(&full).ok()?;
-    if bytes.len() > MAX_POST_BYTES {
-        return None;
-    }
-    let source = String::from_utf8(bytes).ok()?;
+    let source = read_bounded_string(&full, MAX_POST_BYTES)?;
     let (fm, raw_body) = parse_frontmatter(&source);
     let title = fm.title.unwrap_or_else(|| title_from_slug(slug));
     let date_raw = fm.date.unwrap_or_default();
@@ -1224,7 +1236,9 @@ fn render_blog_shell(
   <link rel="alternate" type="application/rss+xml" title="Fortitude Blog" href="https://fortitude.grexie.com/blog/rss.xml">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/reader.css?v=9">
+  <script src="/console-guard.js"></script>
   <script defer src="/reader.js?v=2"></script>
+  <script defer src="/posthog.js"></script>
 </head>
 <body class="reader blog-page">
   <a class="skip" href="#article">Skip to content</a>
@@ -1288,6 +1302,22 @@ fn render_blog_shell(
     )
 }
 
+fn strip_xml_illegal_c0(s: &str) -> String {
+    if !s.bytes().any(|b| b < 0x20 && !matches!(b, b'\t' | b'\n' | b'\r')) {
+        return s.to_string();
+    }
+    s.chars()
+        .filter(|&c| {
+            let u = c as u32;
+            u >= 0x20 || matches!(u, 0x09 | 0x0A | 0x0D)
+        })
+        .collect()
+}
+
+fn escape_xml(s: &str) -> String {
+    escape(&strip_xml_illegal_c0(s))
+}
+
 /// Generates complete `/sitemap.xml` covering ALL site pages and ALL live S3 blog posts.
 pub fn render_sitemap_xml(static_paths: &[&str], posts: &[BlogPostMeta]) -> String {
     let mut xml = String::with_capacity(4096 + posts.len() * 160);
@@ -1300,12 +1330,12 @@ pub fn render_sitemap_xml(static_paths: &[&str], posts: &[BlogPostMeta]) -> Stri
         write!(
             xml,
             "  <url><loc>https://fortitude.grexie.com{}</loc></url>\n",
-            escape(path)
+            escape_xml(path)
         )
         .unwrap();
     }
     for post in posts {
-        let loc = format!("https://fortitude.grexie.com/blog/{}/", escape(&post.slug));
+        let loc = format!("https://fortitude.grexie.com/blog/{}/", escape_xml(&post.slug));
         if let Some(lastmod) = iso_date_only(&post.date) {
             write!(
                 xml,
@@ -1364,11 +1394,61 @@ fn format_rfc2822_date(raw: &str) -> Option<String> {
 }
 
 fn absolutize_rss_html(html: String) -> String {
-    html.replace(r#"src="/blog/"#, r#"src="https://fortitude.grexie.com/blog/"#)
-        .replace(r#"href="/blog/"#, r#"href="https://fortitude.grexie.com/blog/"#)
-        .replace(r#"href="/specs/"#, r#"href="https://fortitude.grexie.com/specs/"#)
-        .replace(r#"href="/forlica/"#, r#"href="https://fortitude.grexie.com/forlica/"#)
-        .replace(r#"href="/rpc/"#, r#"href="https://fortitude.grexie.com/rpc/"#)
+    // Rewrite relative src="/blog/..." and href="/..." attributes only inside HTML tags
+    // outside `<pre>...</pre>` and `<code>...</code>` so code snippets are never mutated (`DOCS-003`).
+    let mut out = String::with_capacity(html.len() + 64);
+    let mut i = 0usize;
+    let bytes = html.as_bytes();
+    let mut code_depth = 0usize;
+    let mut pre_depth = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'<' {
+            let Some(rel_end) = html[i..].find('>') else {
+                out.push_str(&html[i..]);
+                break;
+            };
+            let tag = &html[i..i + rel_end + 1];
+            let inner = tag[1..tag.len() - 1].trim_start();
+            let lower_prefix: String = inner
+                .chars()
+                .take(8)
+                .map(|c| c.to_ascii_lowercase())
+                .collect();
+            if lower_prefix.starts_with("code")
+                && matches!(inner.as_bytes().get(4), None | Some(b' ') | Some(b'\t') | Some(b'\n') | Some(b'/'))
+            {
+                code_depth += 1;
+                out.push_str(tag);
+            } else if lower_prefix.starts_with("/code") {
+                code_depth = code_depth.saturating_sub(1);
+                out.push_str(tag);
+            } else if lower_prefix.starts_with("pre")
+                && matches!(inner.as_bytes().get(3), None | Some(b' ') | Some(b'\t') | Some(b'\n') | Some(b'/'))
+            {
+                pre_depth += 1;
+                out.push_str(tag);
+            } else if lower_prefix.starts_with("/pre") {
+                pre_depth = pre_depth.saturating_sub(1);
+                out.push_str(tag);
+            } else if code_depth == 0 && pre_depth == 0 {
+                let rewritten = tag
+                    .replace(r#"src="/blog/"#, r#"src="https://fortitude.grexie.com/blog/"#)
+                    .replace(r#"href="/blog/"#, r#"href="https://fortitude.grexie.com/blog/"#)
+                    .replace(r#"href="/specs/"#, r#"href="https://fortitude.grexie.com/specs/"#)
+                    .replace(r#"href="/forlica/"#, r#"href="https://fortitude.grexie.com/forlica/"#)
+                    .replace(r#"href="/rpc/"#, r#"href="https://fortitude.grexie.com/rpc/"#);
+                out.push_str(&rewritten);
+            } else {
+                out.push_str(tag);
+            }
+            i += rel_end + 1;
+        } else {
+            let next_lt = html[i..].find('<').map(|p| i + p).unwrap_or(bytes.len());
+            out.push_str(&html[i..next_lt]);
+            i = next_lt;
+        }
+    }
+    out
 }
 
 fn render_post_body_html_for_rss(root: &str, slug: &str, title: &str) -> Option<String> {
@@ -1376,17 +1456,7 @@ fn render_post_body_html_for_rss(root: &str, slug: &str, title: &str) -> Option<
         return None;
     }
     let full = Path::new(root).join(format!("{slug}.md"));
-    if fs::metadata(&full)
-        .ok()
-        .is_some_and(|m| (m.len() as usize) > MAX_POST_BYTES)
-    {
-        return None;
-    }
-    let bytes = fs::read(&full).ok()?;
-    if bytes.len() > MAX_POST_BYTES {
-        return None;
-    }
-    let source = String::from_utf8(bytes).ok()?;
+    let source = read_bounded_string(&full, MAX_POST_BYTES)?;
     let (_, raw_body) = parse_frontmatter(&source);
     let body = strip_leading_duplicate_h1(raw_body, title);
     let (html, _) = render_blog_markdown(body);
@@ -1411,9 +1481,9 @@ fn render_rss_from_items(items: &[(BlogPostMeta, Option<String>)]) -> String {
     }
     let mut content_bytes_used = 0usize;
     for (post, body_html) in items.iter().take(MAX_RSS_ITEMS) {
-        let link = format!("https://fortitude.grexie.com/blog/{}/", escape(&post.slug));
+        let link = format!("https://fortitude.grexie.com/blog/{}/", escape_xml(&post.slug));
         xml.push_str("    <item>\n");
-        write!(xml, "      <title>{}</title>\n", escape(&post.title)).unwrap();
+        write!(xml, "      <title>{}</title>\n", escape_xml(&post.title)).unwrap();
         write!(xml, "      <link>{link}</link>\n").unwrap();
         write!(xml, "      <guid isPermaLink=\"true\">{link}</guid>\n").unwrap();
         if let Some(pub_date) = format_rfc2822_date(&post.date) {
@@ -1423,18 +1493,18 @@ fn render_rss_from_items(items: &[(BlogPostMeta, Option<String>)]) -> String {
             write!(
                 xml,
                 "      <dc:creator>{}</dc:creator>\n",
-                escape(&post.author)
+                escape_xml(&post.author)
             )
             .unwrap();
         }
         for tag in &post.tags {
-            write!(xml, "      <category>{}</category>\n", escape(tag)).unwrap();
+            write!(xml, "      <category>{}</category>\n", escape_xml(tag)).unwrap();
         }
         if !post.summary.is_empty() {
             write!(
                 xml,
                 "      <description>{}</description>\n",
-                escape(&post.summary)
+                escape_xml(&post.summary)
             )
             .unwrap();
         }
@@ -1442,7 +1512,7 @@ fn render_rss_from_items(items: &[(BlogPostMeta, Option<String>)]) -> String {
             if html.len() <= MAX_RSS_ITEM_HTML_BYTES
                 && content_bytes_used + html.len() <= MAX_RSS_TOTAL_CONTENT_BYTES
             {
-                let safe_cdata = html.replace("]]>", "]]]]><![CDATA[>");
+                let safe_cdata = strip_xml_illegal_c0(html).replace("]]>", "]]]]><![CDATA[>");
                 content_bytes_used += safe_cdata.len();
                 write!(
                     xml,
@@ -1508,19 +1578,7 @@ fn render_blog_rss_xml_from_dir(root: &str) -> String {
             continue;
         }
         let full = Path::new(root).join(&name);
-        if fs::metadata(&full)
-            .ok()
-            .is_some_and(|m| (m.len() as usize) > MAX_POST_BYTES)
-        {
-            continue;
-        }
-        let Ok(bytes) = fs::read(&full) else {
-            continue;
-        };
-        if bytes.len() > MAX_POST_BYTES {
-            continue;
-        }
-        let Ok(source) = String::from_utf8(bytes) else {
+        let Some(source) = read_bounded_string(&full, MAX_POST_BYTES) else {
             continue;
         };
         scanned += 1;
@@ -1635,6 +1693,71 @@ mod tests {
         assert_eq!(parsed.len(), 1);
         assert_eq!(parsed[0].slug, "post-01");
         assert_eq!(parsed[0].tags, vec!["zk", "pq"]);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn docs001_parse_index_json_handles_large_multibyte_utf8_in_linear_time() {
+        let mut arr = String::from("[");
+        for i in 0..200 {
+            if i > 0 {
+                arr.push(',');
+            }
+            let title = "Fortitude Post — éàü🚀日本語 ".repeat(20);
+            let summary = "Summary with unicode 🔒 and details ".repeat(15);
+            write!(
+                arr,
+                r#"{{"slug":"post-{i:03}","title":"{title} {i}","date":"2026-06-{:02}","summary":"{summary}","author":"Grexie","tags":["zk","pq"],"reading_minutes":5}}"#,
+                (i % 28) + 1
+            )
+            .unwrap();
+        }
+        arr.push(']');
+        assert!(arr.len() > 128 * 1024);
+        let posts = parse_index_json(&arr).expect("200 multibyte posts parsed");
+        assert_eq!(posts.len(), 200);
+        assert!(posts[0].title.contains("🚀日本語"));
+    }
+
+    #[test]
+    fn docs003_xml_c0_control_chars_bounded_reads_and_rss_code_preservation() {
+        let dir = std::env::temp_dir().join(format!("fort_blog_docs003_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        // >8 MiB mock file must be rejected by read_bounded_bytes without OOM
+        let oversized = dir.join("huge.png");
+        {
+            use std::io::Write;
+            let mut f = File::create(&oversized).unwrap();
+            f.write_all(&vec![0u8; MAX_IMAGE_BYTES + 1024]).unwrap();
+        }
+        assert!(read_bounded_bytes(&oversized, MAX_IMAGE_BYTES).is_none());
+
+        // C0 control bytes in title/summary/body must be stripped from XML output
+        let items = vec![(
+            BlogPostMeta {
+                slug: "c0-test".into(),
+                title: "Bad\x00Title\x07Here".into(),
+                date: "2026-12-30".into(),
+                summary: "Sum\x0bMary\x1fEnd".into(),
+                author: "Team\x01".into(),
+                tags: vec!["tag\x02".into()],
+                image: None,
+                reading_minutes: 1,
+            },
+            Some("<p>Hello\x00 <a href=\"/blog/foo/\">link</a> <code>href=\"/blog/bar/\"</code></p>".into()),
+        )];
+        let rss = render_rss_from_items(&items);
+        assert!(!rss.bytes().any(|b| b < 0x20 && !matches!(b, b'\t' | b'\n' | b'\r')));
+
+        let abs = absolutize_rss_html(
+            r#"<p><a href="/blog/a/">A</a> and <code>href="/blog/b/"</code> and <pre><code>src="/blog/c.png"</code></pre></p>"#.to_string(),
+        );
+        assert!(abs.contains(r#"href="https://fortitude.grexie.com/blog/a/""#));
+        assert!(abs.contains(r#"<code>href="/blog/b/"</code>"#));
+        assert!(abs.contains(r#"<pre><code>src="/blog/c.png"</code></pre>"#));
 
         let _ = fs::remove_dir_all(&dir);
     }

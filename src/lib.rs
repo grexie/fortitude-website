@@ -8,6 +8,8 @@
 //! - Dynamic `/sitemap.xml` covering all static pages and all live S3 blog posts
 //! - Home page dynamically featuring up to 2 most recent blog posts
 
+#![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+
 mod blog;
 mod negotiation;
 #[path = "../render/reader.rs"]
@@ -19,6 +21,7 @@ use wasi::http::types::{
 };
 
 const INDEX_HTML_RAW: &str = include_str!("../public/index.html");
+const RELEASE_JSON: &[u8] = include_bytes!("../release.json");
 const STYLES_CSS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/styles.css.gz"));
 const APP_JS_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/app.js.gz"));
 const TFRC20_SVG_GZ: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gz/tokens/tfrc20.svg.gz"));
@@ -52,8 +55,13 @@ const SITEMAP_STATIC_URLS: &[&str] = include!(concat!(env!("OUT_DIR"), "/sitemap
 
 const NOT_FOUND_HTML: &[u8] = b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=icon href='/favicon.ico' sizes=any><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>";
 
+const DEFAULT_CSP: &str = "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self' https://p.grexie.com; connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com https://p.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const SVG_SANDBOX_CSP: &str = "default-src 'none'; sandbox";
+
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 struct FortitudeWebsiteServer;
 
+#[cfg(target_arch = "wasm32")]
 wasi::http::proxy::export!(FortitudeWebsiteServer);
 
 impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
@@ -98,6 +106,42 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     r#"","wip":true,"runtime":"solid-hosted","wasip2":true,"blog_vfs":true}"#
                 )
                 .as_bytes(),
+                None,
+                None,
+            );
+            return;
+        }
+
+        if path == "/release.json" {
+            send_response(
+                response_out,
+                200,
+                "application/json; charset=utf-8",
+                false,
+                is_head,
+                "public, max-age=300",
+                RELEASE_JSON,
+                None,
+                None,
+            );
+            return;
+        }
+
+        if path == "/wit" {
+            send_redirect(response_out, 301, "/wit/", is_head);
+            return;
+        }
+
+        if path == "/wit/" || path == "/wit/index.html" {
+            let html = wit_index_html();
+            send_response(
+                response_out,
+                200,
+                "text/html; charset=utf-8",
+                false,
+                is_head,
+                "public, max-age=300",
+                html.as_bytes(),
                 None,
                 None,
             );
@@ -306,6 +350,14 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                 "application/javascript; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/home.js.gz")),
             )),
+            "/console-guard.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/console-guard.js.gz")),
+            )),
+            "/posthog.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/posthog.js.gz")),
+            )),
             "/economics.css" => Some((
                 "text/css; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/economics.css.gz")),
@@ -449,6 +501,8 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     | "/home.js"
                     | "/economics.css"
                     | "/economics.js"
+                    | "/console-guard.js"
+                    | "/posthog.js"
                     | "/reader.css"
                     | "/reader.js"
                     | "/app.js"
@@ -457,10 +511,31 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                     env!("FORT_SCRIPT") | env!("FORT_STYLE") => "public, max-age=31536000, immutable",
                     _ => "public, max-age=300",
                 };
+                let csp_override = csp_override_for_path(path);
                 if accepts_gzip {
-                    send_response(response_out, 200, ct, true, is_head, cc, gz, None, None);
+                    send_response(
+                        response_out,
+                        200,
+                        ct,
+                        true,
+                        is_head,
+                        cc,
+                        gz,
+                        None,
+                        csp_override,
+                    );
                 } else if let Some(raw) = gunzip_bytes(gz) {
-                    send_response(response_out, 200, ct, false, is_head, cc, &raw, None, None);
+                    send_response(
+                        response_out,
+                        200,
+                        ct,
+                        false,
+                        is_head,
+                        cc,
+                        &raw,
+                        None,
+                        csp_override,
+                    );
                 } else {
                     send_response(
                         response_out,
@@ -601,13 +676,34 @@ fn send_response(
     out: ResponseOutparam,
     status: u16,
     content_type: &str,
-    gzip: bool,
+    mut gzip: bool,
     head_only: bool,
     cache_control: &str,
     body: &[u8],
     location: Option<&str>,
     csp_override: Option<&str>,
 ) {
+    let mut injected_buf: Option<Vec<u8>> = None;
+    if status == 200 && content_type.starts_with("text/html") {
+        if let Some((token, host, ui_host)) = read_posthog_config() {
+            if gzip {
+                if let Some(plain) = gunzip_bytes(body) {
+                    if let Some(updated) =
+                        inject_posthog_meta_with(&plain, &token, &host, ui_host.as_deref())
+                    {
+                        injected_buf = Some(updated);
+                        gzip = false;
+                    }
+                }
+            } else if let Some(updated) =
+                inject_posthog_meta_with(body, &token, &host, ui_host.as_deref())
+            {
+                injected_buf = Some(updated);
+            }
+        }
+    }
+    let body = injected_buf.as_deref().unwrap_or(body);
+
     let headers = Fields::new();
     let _ = headers.set(
         &"content-type".to_string(),
@@ -636,9 +732,7 @@ fn send_response(
     if status == 405 {
         let _ = headers.set(&"allow".to_string(), &[b"GET, HEAD".to_vec()]);
     }
-    let csp = csp_override.unwrap_or(
-        "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.testnet.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
-    );
+    let csp = csp_override.unwrap_or(DEFAULT_CSP);
     let _ = headers.set(&"content-security-policy".to_string(), &[csp.as_bytes().to_vec()]);
     let _ = headers.set(&"x-content-type-options".to_string(), &[b"nosniff".to_vec()]);
     let _ = headers.set(&"x-frame-options".to_string(), &[b"DENY".to_vec()]);
@@ -759,5 +853,223 @@ fn gunzip_bytes(gz: &[u8]) -> Option<Vec<u8>> {
         Some(out)
     } else {
         None
+    }
+}
+
+fn csp_override_for_path(path: &str) -> Option<&'static str> {
+    if path == "/tokens/tfrc20.svg" {
+        Some(SVG_SANDBOX_CSP)
+    } else {
+        None
+    }
+}
+
+fn wit_index_html() -> String {
+    concat!(
+        r##"<!doctype html>
+<html lang="en" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WIT Contract World Index | Fortitude</title>
+  <meta name="description" content="Canonical WASI Preview 2 WIT contract interfaces for Fortitude smart contracts.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://fortitude.grexie.com/wit/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/reader.css?v=9">
+  <script src="/console-guard.js"></script>
+  <script defer src="/posthog.js"></script>
+</head>
+<body class="reader">
+  <a class="skip" href="#article">Skip to content</a>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/"><img src="/logo.png" alt="" class="brand-logo" width="28" height="28"><span>Fortitude</span></a>
+      <nav class="reader-sections" aria-label="Main">
+        <a class="catalog" href="/blog/">Blog</a>
+        <a class="catalog" href="/specs/">Standards</a>
+        <a class="catalog" href="/forlica/">Forlica Reference</a>
+        <a class="catalog" href="/rpc/">RPC Reference</a>
+        <a class="catalog" href="/engineering/">Engineering</a>
+        <a class="catalog" href="https://fortscan.grexie.com">Explorer</a>
+        <a class="catalog" href="https://grants.fortitude.grexie.com">Grants</a>
+        <a class="catalog" href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a class="catalog" href="https://honeypot.grexie.com">Honeypot</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="mast">
+      <div class="measure">
+        <div class="identity"><strong>WASI Preview 2</strong><span class="category">WIT Contract World</span></div>
+        <h1>Fortitude WIT Interfaces</h1>
+      </div>
+    </div>
+    <div class="measure layout">
+      <aside><a class="back" href="/engineering/architecture/">← Architecture &amp; WIT Viewer</a></aside>
+      <article id="article">
+        <p>Canonical WASI Preview 2 WebAssembly Interface Types (WIT) definitions synced from <code>grexie/fortitude</code>:</p>
+        <ul>
+          <li><a href="/wit/contract.wit"><code>/wit/contract.wit</code></a> — Root smart contract world (<code>fortitude:contract</code>)</li>
+          <li><a href="/wit/chain-ctx.wit"><code>/wit/chain-ctx.wit</code></a> (<a href="/wit/deps/chain-ctx/chain-ctx.wit"><code>deps/chain-ctx</code></a>) — Execution context, caller tags, <code>FIP-115</code> custody &amp; <code>FIP-117</code> deferred timers</li>
+          <li><a href="/wit/chain-state.wit"><code>/wit/chain-state.wit</code></a> (<a href="/wit/deps/chain-state/chain-state.wit"><code>deps/chain-state</code></a>) — Persistent slots, KV state &amp; host-backed transient <code>tload</code>/<code>tstore</code></li>
+          <li><a href="/wit/crypto-pq.wit"><code>/wit/crypto-pq.wit</code></a> (<a href="/wit/deps/crypto-pq/crypto-pq.wit"><code>deps/crypto-pq</code></a>) — Fuel-metered PQ signatures, Poseidon2, SHA3 &amp; <code>zk-verify</code></li>
+        </ul>
+      </article>
+    </div>
+  </main>
+</body>
+</html>"##
+    )
+    .to_string()
+}
+
+fn normalize_https_origin(raw: &str) -> Option<String> {
+    let origin = raw.trim().trim_end_matches('/');
+    if origin.is_empty()
+        || origin.len() > 256
+        || !origin.starts_with("https://")
+        || origin.len() <= "https://".len()
+        || origin
+            .bytes()
+            .any(|b| b <= 0x20 || b >= 0x7f || matches!(b, b'"' | b'\'' | b'<' | b'>'))
+    {
+        return None;
+    }
+    Some(origin.to_string())
+}
+
+fn normalize_posthog_config(
+    raw_token: &str,
+    raw_host: &str,
+    raw_ui_host: &str,
+) -> Option<(String, String, Option<String>)> {
+    let token = raw_token.trim();
+    if token.is_empty()
+        || token.len() > 128
+        || !token
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        return None;
+    }
+    let host = normalize_https_origin(raw_host)?;
+    let ui_host = normalize_https_origin(raw_ui_host);
+    Some((token.to_string(), host, ui_host))
+}
+
+fn read_posthog_config() -> Option<(String, String, Option<String>)> {
+    #[cfg(target_arch = "wasm32")]
+    let (token, host, ui_host) = {
+        let mut token = String::new();
+        let mut host = String::new();
+        let mut ui_host = String::new();
+        for (k, v) in wasi::cli::environment::get_environment() {
+            if k == "POSTHOG_PROJECT_TOKEN" {
+                token = v;
+            } else if k == "POSTHOG_HOST" {
+                host = v;
+            } else if k == "POSTHOG_UI_HOST" {
+                ui_host = v;
+            }
+        }
+        (token, host, ui_host)
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let (token, host, ui_host) = (
+        std::env::var("POSTHOG_PROJECT_TOKEN").unwrap_or_default(),
+        std::env::var("POSTHOG_HOST").unwrap_or_default(),
+        std::env::var("POSTHOG_UI_HOST").unwrap_or_default(),
+    );
+    normalize_posthog_config(&token, &host, &ui_host)
+}
+
+fn inject_posthog_meta_with(
+    html: &[u8],
+    token: &str,
+    host: &str,
+    ui_host: Option<&str>,
+) -> Option<Vec<u8>> {
+    let html_str = std::str::from_utf8(html).ok()?;
+    let idx = html_str.find("</head>")?;
+    let ui_meta = match ui_host {
+        Some(ui) => format!("  <meta name=\"posthog-ui-host\" content=\"{ui}\">\n"),
+        None => String::new(),
+    };
+    let meta = format!(
+        "  <meta name=\"posthog-token\" content=\"{token}\">\n  <meta name=\"posthog-host\" content=\"{host}\">\n{ui_meta}"
+    );
+    let mut out = String::with_capacity(html_str.len() + meta.len());
+    out.push_str(&html_str[..idx]);
+    out.push_str(&meta);
+    out.push_str(&html_str[idx..]);
+    Some(out.into_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grok_network_001_csp_excludes_stale_testnet_rpc_and_sandboxes_svg() {
+        assert!(!DEFAULT_CSP.contains("rpc.testnet.fortitude.grexie.com"));
+        assert!(DEFAULT_CSP.contains("https://rpc.testnet-maranaia.fortitude.grexie.com"));
+        assert!(DEFAULT_CSP.contains("https://rpc.mainnet.fortitude.grexie.com"));
+        assert!(DEFAULT_CSP.contains("script-src 'self' https://p.grexie.com;"));
+        assert!(DEFAULT_CSP.contains("https://p.grexie.com"));
+        assert!(DEFAULT_CSP.contains("worker-src 'self' blob:;"));
+        assert!(!DEFAULT_CSP.contains("us.i.posthog.com"));
+        assert!(!DEFAULT_CSP.contains("us-assets.i.posthog.com"));
+        assert!(!DEFAULT_CSP.contains("unsafe-inline"));
+        assert!(!DEFAULT_CSP.contains("script-src 'self' https://p.grexie.com blob:"));
+        assert_eq!(csp_override_for_path("/tokens/tfrc20.svg"), Some(SVG_SANDBOX_CSP));
+        assert_eq!(csp_override_for_path("/app.js"), None);
+    }
+
+    #[test]
+    fn posthog_env_normalization_and_html_meta_injection() {
+        assert_eq!(normalize_posthog_config("", "", ""), None);
+        assert_eq!(normalize_posthog_config("phc_test_123", "", ""), None);
+        assert_eq!(
+            normalize_posthog_config("phc_test_123", "https://p.grexie.com/", "https://us.posthog.com/"),
+            Some((
+                "phc_test_123".into(),
+                "https://p.grexie.com".into(),
+                Some("https://us.posthog.com".into()),
+            ))
+        );
+        assert_eq!(
+            normalize_posthog_config("bad\"token", "https://p.grexie.com", ""),
+            None
+        );
+        assert_eq!(
+            normalize_posthog_config("phc_test_123", "http://p.grexie.com", ""),
+            None
+        );
+        let sample = b"<html><head><title>x</title></head><body>ok</body></html>";
+        let injected = inject_posthog_meta_with(
+            sample,
+            "phc_test_123",
+            "https://p.grexie.com",
+            Some("https://us.posthog.com"),
+        )
+        .expect("inject");
+        let injected_s = std::str::from_utf8(&injected).unwrap();
+        assert!(injected_s.contains(r#"<meta name="posthog-token" content="phc_test_123">"#));
+        assert!(injected_s.contains(r#"<meta name="posthog-host" content="https://p.grexie.com">"#));
+        assert!(injected_s.contains(r#"<meta name="posthog-ui-host" content="https://us.posthog.com">"#));
+    }
+
+    #[test]
+    fn release_json_and_wit_index_are_embedded_and_valid() {
+        let rel = std::str::from_utf8(RELEASE_JSON).expect("utf8 release.json");
+        assert!(rel.contains(env!("FORT_RELEASE")));
+        let wit_html = wit_index_html();
+        assert!(wit_html.contains("/wit/contract.wit"));
+        assert!(wit_html.contains("/wit/chain-ctx.wit"));
+        assert!(wit_html.contains("/wit/chain-state.wit"));
+        assert!(wit_html.contains("/wit/crypto-pq.wit"));
     }
 }

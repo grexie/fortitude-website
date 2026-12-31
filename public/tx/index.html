@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) | Chain 4314 Testnet Transaction Inspector</title>
-  <meta name="description" content="Inspect live Chain 4314 testnet transactions, finality status, shielded note commitments, nullifiers, and fort:rcpt:v3: contract events on Fortitude v0.8.9 (Maranaia Chain 4314, Protocol V16)." />
+  <meta name="description" content="Inspect live Chain 4314 testnet transactions, finality status, shielded note commitments, nullifiers, and fort:rcpt:v3: contract events on Fortitude v0.9.0 (Maranaia Chain 4314, Protocol V17)." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/tx/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -26,6 +26,8 @@
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude Chain 4314 Testnet Transaction Inspector" />
   <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
+  <script src="/console-guard.js"></script>
+  <script defer src="/posthog.js"></script>
 </head>
 <body>
 <header class="nav">
@@ -51,7 +53,7 @@
       <div class="page-breadcrumb">
         <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Transaction Inspector</span>
       </div>
-      <div class="eyebrow">Fortitude v0.8.11 (Maranaia Chain 4314, Protocol V16)</div>
+      <div class="eyebrow">Fortitude v0.9.0 (Maranaia Chain 4314, Protocol V17)</div>
       <h1>Inspect a Chain 4314 transaction.</h1>
       <p>Native <code>FORT</code> senders, recipients, and amounts are shielded at consensus. Enter any 64-character hex transaction hash to inspect its finalized block, quorum certificate status, fuel accounting, cryptographic nullifiers, note commitments, and public contract receipts directly from <code>rpc.testnet-maranaia.fortitude.grexie.com</code>.</p>
     </div>
@@ -66,16 +68,16 @@
         </div>
         <form id="tx-form" class="faucet-form" novalidate>
           <label class="f-label" for="tx-input">Transaction Hash (64-character hex, optional 0x prefix)</label>
-          <input id="tx-input" class="f-input" type="text" placeholder="Enter any 64-character hexadecimal Chain 4314 transaction hash" maxlength="66" autocomplete="off" spellcheck="false" />
+          <input id="tx-input" class="f-input ph-no-capture" data-pii="true" type="text" placeholder="Enter any 64-character hexadecimal Chain 4314 transaction hash" maxlength="66" autocomplete="off" spellcheck="false" />
           <div class="faucet-actions">
             <button class="btn btn-primary" id="tx-submit" type="submit">Inspect transaction</button>
             <a class="btn btn-secondary" href="https://fortscan.grexie.com/testnet-maranaia" target="_blank" rel="noopener noreferrer">Browse live Chain 4314 transactions on Fortscan</a>
           </div>
         </form>
-        <p class="faucet-sub" id="tx-message">Paste a Chain 4314 transaction hash above or copy a live transaction hash from Fortscan.</p>
+        <p class="faucet-sub ph-no-capture" data-pii="true" id="tx-message">Paste a Chain 4314 transaction hash above or copy a live transaction hash from Fortscan.</p>
       </div>
 
-      <div id="tx-details" class="arch-grid mt-24" hidden>
+      <div id="tx-details" class="arch-grid mt-24 ph-no-capture" data-pii="true" hidden>
         <div class="arch-card">
           <div class="wit-header">
             <h3>Execution &amp; Finality Summary</h3>
@@ -88,14 +90,14 @@
         <div class="arch-card">
           <div class="wit-header">
             <h3>Shielded Pool &amp; Contract Metadata</h3>
-            <span class="wit-pill" id="tx-kind-pill">Shielded V16</span>
+            <span class="wit-pill" id="tx-kind-pill">Shielded V17</span>
           </div>
-          <p class="faucet-sub">Sender wallet, recipient wallet, and native FORT amounts stay private inside the KoalaBear FRI ZK-STARK proof and ML-KEM-768 encrypted notes.</p>
+          <p class="faucet-sub">Sender wallet, recipient wallet, and native FORT amounts stay private inside the KoalaBear FRI ZK-STARK proof and ML-KEM-1024 (FIP-118) / legacy ML-KEM-768 encrypted notes.</p>
           <ul class="crate-list" id="tx-crypto-list"></ul>
         </div>
       </div>
 
-      <div id="tx-events-card" class="arch-card mt-24" hidden>
+      <div id="tx-events-card" class="arch-card mt-24 ph-no-capture" data-pii="true" hidden>
         <div class="wit-header">
           <h3>Contract Receipt Events (<code>fort:rcpt:v3:</code>)</h3>
           <span class="wit-pill" id="tx-events-count">0 events</span>

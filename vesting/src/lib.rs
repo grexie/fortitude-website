@@ -1,14 +1,18 @@
-#![no_std]
+#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 //! Standalone Solid Hosted treasury site. Read-only HTTP and no signing keys.
 extern crate alloc;
 
 use alloc::alloc::{GlobalAlloc, Layout};
-use alloc::string::ToString;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 use core::cell::UnsafeCell;
 use wasi::http::types::{
     Fields, IncomingRequest, Method, OutgoingBody, OutgoingResponse, ResponseOutparam,
 };
 
+#[repr(C, align(16))]
 struct BumpAlloc<const N: usize> {
     heap: UnsafeCell<[u8; N]>,
     offset: UnsafeCell<usize>,
@@ -27,10 +31,17 @@ impl<const N: usize> BumpAlloc<N> {
 
 unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let base = (*self.heap.get()).as_ptr() as usize;
         let off = &mut *self.offset.get();
-        let align = layout.align().max(8);
-        let start = (*off + align - 1) & !(align - 1);
-        let end = start.saturating_add(layout.size());
+        let align = layout.align().max(16);
+        let Some(cur_addr) = base.checked_add(*off) else {
+            return core::ptr::null_mut();
+        };
+        let aligned_addr = (cur_addr + align - 1) & !(align - 1);
+        let start = aligned_addr - base;
+        let Some(end) = start.checked_add(layout.size()) else {
+            return core::ptr::null_mut();
+        };
         if end > N {
             return core::ptr::null_mut();
         }
@@ -41,17 +52,20 @@ unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
     unsafe fn dealloc(&self, _ptr: *mut u8, _layout: Layout) {}
 }
 
+#[cfg(target_arch = "wasm32")]
 #[global_allocator]
-static ALLOC: BumpAlloc<{ 256 * 1024 }> = BumpAlloc {
-    heap: UnsafeCell::new([0u8; 256 * 1024]),
+static ALLOC: BumpAlloc<{ 1024 * 1024 }> = BumpAlloc {
+    heap: UnsafeCell::new([0u8; 1024 * 1024]),
     offset: UnsafeCell::new(0),
 };
 
+#[cfg(target_arch = "wasm32")]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
     core::arch::wasm32::unreachable()
 }
 
+#[cfg(target_arch = "wasm32")]
 #[allow(suspicious_runtime_symbol_definitions)]
 #[no_mangle]
 pub unsafe extern "C" fn memcmp(s1: *const u8, s2: *const u8, n: usize) -> i32 {
@@ -65,6 +79,7 @@ pub unsafe extern "C" fn memcmp(s1: *const u8, s2: *const u8, n: usize) -> i32 {
     0
 }
 
+#[cfg(target_arch = "wasm32")]
 #[no_mangle]
 pub unsafe extern "C" fn cabi_realloc(
     old_ptr: *mut u8,
@@ -87,11 +102,16 @@ pub unsafe extern "C" fn cabi_realloc(
 
 struct Vesting;
 
+#[cfg(target_arch = "wasm32")]
 wasi::http::proxy::export!(Vesting);
+
+const MAX_REQUEST_PATH_BYTES: usize = 4096;
+const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://p.grexie.com; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com https://p.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 impl wasi::exports::http::incoming_handler::Guest for Vesting {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
         // SAFETY: Wasm32 is single-threaded; no live allocations survive between HTTP invocations.
+        #[cfg(target_arch = "wasm32")]
         unsafe {
             ALLOC.reset();
         }
@@ -112,6 +132,18 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
         }
 
         let raw_path = request.path_with_query().unwrap_or_else(|| "/".to_string());
+        if raw_path.len() > MAX_REQUEST_PATH_BYTES {
+            send_response(
+                response_out,
+                414,
+                "text/plain; charset=utf-8",
+                false,
+                is_head,
+                "no-store",
+                b"URI Too Long",
+            );
+            return;
+        }
 
         let path = raw_path.split('?').next().unwrap_or("/");
         let (status, mime, cc, data): (u16, &str, &str, &[u8]) = match path {
@@ -138,6 +170,24 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 "text/javascript; charset=utf-8",
                 "no-store",
                 include_bytes!("../public/wallet.js"),
+            ),
+            "/mlkem1024.js" => (
+                200,
+                "text/javascript; charset=utf-8",
+                "no-store",
+                include_bytes!("../public/mlkem1024.js"),
+            ),
+            "/console-guard.js" => (
+                200,
+                "text/javascript; charset=utf-8",
+                "no-store",
+                include_bytes!("../public/console-guard.js"),
+            ),
+            "/posthog.js" => (
+                200,
+                "text/javascript; charset=utf-8",
+                "no-store",
+                include_bytes!("../public/posthog.js"),
             ),
             "/style.css" => (
                 200,
@@ -179,7 +229,12 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 200,
                 "application/json",
                 "no-store",
-                br#"{"status":"ok","service":"fortitude-vesting","version":"0.8.9"}"#,
+                concat!(
+                    r#"{"status":"ok","service":"fortitude-vesting","version":""#,
+                    env!("CARGO_PKG_VERSION"),
+                    r#""}"#
+                )
+                .as_bytes(),
             ),
             _ => (404, "text/plain", "no-store", b"Not found"),
         };
@@ -196,6 +251,14 @@ fn send_response(
     cache_control: &str,
     body: &[u8],
 ) {
+    let injected_buf = if status == 200 && content_type.starts_with("text/html") && !gzip {
+        read_posthog_config()
+            .and_then(|(token, host, ui_host)| inject_posthog_meta_with(body, &token, &host, ui_host.as_deref()))
+    } else {
+        None
+    };
+    let body = injected_buf.as_deref().unwrap_or(body);
+
     let headers = Fields::new();
     let _ = headers.set(
         &"content-type".to_string(),
@@ -224,7 +287,7 @@ fn send_response(
     // Security headers (`[S-04]`)
     let _ = headers.set(
         &"content-security-policy".to_string(),
-        &[b"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'".to_vec()],
+        &[VESTING_CSP.as_bytes().to_vec()],
     );
     let _ = headers.set(
         &"x-content-type-options".to_string(),
@@ -261,4 +324,155 @@ fn send_response(
         }
     }
     let _ = OutgoingBody::finish(ob, None);
+}
+
+fn normalize_https_origin(raw: &str) -> Option<String> {
+    let origin = raw.trim().trim_end_matches('/');
+    if origin.is_empty()
+        || origin.len() > 256
+        || !origin.starts_with("https://")
+        || origin.len() <= "https://".len()
+        || origin
+            .bytes()
+            .any(|b| b <= 0x20 || b >= 0x7f || matches!(b, b'"' | b'\'' | b'<' | b'>'))
+    {
+        return None;
+    }
+    Some(origin.to_string())
+}
+
+fn normalize_posthog_config(
+    raw_token: &str,
+    raw_host: &str,
+    raw_ui_host: &str,
+) -> Option<(String, String, Option<String>)> {
+    let token = raw_token.trim();
+    if token.is_empty()
+        || token.len() > 128
+        || !token
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        return None;
+    }
+    let host = normalize_https_origin(raw_host)?;
+    let ui_host = normalize_https_origin(raw_ui_host);
+    Some((token.to_string(), host, ui_host))
+}
+
+fn read_posthog_config() -> Option<(String, String, Option<String>)> {
+    #[cfg(target_arch = "wasm32")]
+    let (token, host, ui_host) = {
+        let mut token = String::new();
+        let mut host = String::new();
+        let mut ui_host = String::new();
+        for (k, v) in wasi::cli::environment::get_environment() {
+            if k == "POSTHOG_PROJECT_TOKEN" {
+                token = v;
+            } else if k == "POSTHOG_HOST" {
+                host = v;
+            } else if k == "POSTHOG_UI_HOST" {
+                ui_host = v;
+            }
+        }
+        (token, host, ui_host)
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let (token, host, ui_host) = (
+        std::env::var("POSTHOG_PROJECT_TOKEN").unwrap_or_default(),
+        std::env::var("POSTHOG_HOST").unwrap_or_default(),
+        std::env::var("POSTHOG_UI_HOST").unwrap_or_default(),
+    );
+    normalize_posthog_config(&token, &host, &ui_host)
+}
+
+fn inject_posthog_meta_with(
+    html: &[u8],
+    token: &str,
+    host: &str,
+    ui_host: Option<&str>,
+) -> Option<Vec<u8>> {
+    let html_str = core::str::from_utf8(html).ok()?;
+    let idx = html_str.find("</head>")?;
+    let ui_meta = match ui_host {
+        Some(ui) => format!("  <meta name=\"posthog-ui-host\" content=\"{ui}\">\n"),
+        None => String::new(),
+    };
+    let meta = format!(
+        "  <meta name=\"posthog-token\" content=\"{token}\">\n  <meta name=\"posthog-host\" content=\"{host}\">\n{ui_meta}"
+    );
+    let mut out = String::with_capacity(html_str.len() + meta.len());
+    out.push_str(&html_str[..idx]);
+    out.push_str(&meta);
+    out.push_str(&html_str[idx..]);
+    Some(out.into_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vesting_csp_allows_posthog_without_unsafe_inline_or_blob() {
+        assert!(VESTING_CSP.contains("script-src 'self' https://p.grexie.com;"));
+        assert!(VESTING_CSP.contains("https://p.grexie.com"));
+        assert!(VESTING_CSP.contains("worker-src 'self' blob:;"));
+        assert!(!VESTING_CSP.contains("us.i.posthog.com"));
+        assert!(!VESTING_CSP.contains("us-assets.i.posthog.com"));
+        assert!(!VESTING_CSP.contains("unsafe-inline"));
+        assert!(!VESTING_CSP.contains("script-src 'self' https://p.grexie.com blob:"));
+    }
+
+    #[test]
+    fn vesting_posthog_config_validation_and_injection() {
+        assert_eq!(normalize_posthog_config("", "", ""), None);
+        assert_eq!(
+            normalize_posthog_config("phc_vest_1", "https://p.grexie.com/", "https://us.posthog.com/"),
+            Some((
+                "phc_vest_1".into(),
+                "https://p.grexie.com".into(),
+                Some("https://us.posthog.com".into()),
+            ))
+        );
+        let sample = b"<html><head></head><body>ok</body></html>";
+        let injected = inject_posthog_meta_with(
+            sample,
+            "phc_vest_1",
+            "https://p.grexie.com",
+            Some("https://us.posthog.com"),
+        )
+        .expect("inject");
+        let s = core::str::from_utf8(&injected).unwrap();
+        assert!(s.contains(r#"<meta name="posthog-token" content="phc_vest_1">"#));
+        assert!(s.contains(r#"<meta name="posthog-host" content="https://p.grexie.com">"#));
+        assert!(s.contains(r#"<meta name="posthog-ui-host" content="https://us.posthog.com">"#));
+    }
+
+    #[test]
+    fn wallet008_bump_alloc_guarantees_16_byte_alignment_and_1000_sequential_resets() {
+        static TEST_ALLOC: BumpAlloc<{ 1024 * 1024 }> = BumpAlloc {
+            heap: UnsafeCell::new([0u8; 1024 * 1024]),
+            offset: UnsafeCell::new(0),
+        };
+        assert_eq!(
+            core::mem::align_of::<BumpAlloc<{ 1024 * 1024 }>>(),
+            16,
+            "BumpAlloc struct alignment must be 16"
+        );
+        unsafe {
+            for req in 0..1000usize {
+                TEST_ALLOC.reset();
+                for align in [1usize, 4, 8, 16, 32] {
+                    let layout = Layout::from_size_align(256 + (req % 64), align).unwrap();
+                    let ptr = TEST_ALLOC.alloc(layout);
+                    assert!(!ptr.is_null(), "OOM at sequential request {req}");
+                    assert_eq!(
+                        (ptr as usize) % layout.align().max(16),
+                        0,
+                        "pointer misaligned for align={align}"
+                    );
+                }
+            }
+        }
+    }
 }

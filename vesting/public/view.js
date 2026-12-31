@@ -32,6 +32,8 @@ function setNetMenuOpen(open) {
 }
 
 let activeNetKey = 'maranaia';
+let networkEpoch = 0;
+let pairAbort = null;
 let head = null;
 let session = null;
 let daoAccess = null;
@@ -78,8 +80,10 @@ function buildRows() {
     element('summary', more, 'Contract details');
     element('p', more, fund.note);
     element('p', more, liveMode ? 'Immutable vesting contract' : 'Deterministic vesting contract');
-    const addrLine = element('p', more);
-    element('code', addrLine, fund.to);
+    const addrLine = element('p', more, undefined, 'ph-no-capture');
+    addrLine.setAttribute('data-pii', 'true');
+    const addrCode = element('code', addrLine, fund.to, 'ph-no-capture');
+    addrCode.setAttribute('data-pii', 'true');
     if (liveMode) {
       const expLink = element('a', element('p', more), 'View on Fortscan ↗');
       expLink.href = net.explorerOrigin + (net.explorerPathPrefix || '') + '/address/' + fund.to;
@@ -87,7 +91,8 @@ function buildRows() {
       expLink.rel = 'noopener noreferrer';
     }
     element('p', more, fund.kind === 'dao' ? 'Fixed Grants DAO destination' : 'Fixed shielded treasury wallet');
-    element('code', more, fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient);
+    const recipientEl = element('code', more, fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient, 'ph-no-capture');
+    recipientEl.setAttribute('data-pii', 'true');
     const specLink = element('a', element('p', more),
       fund.kind === 'dao' ? 'Fortitude Grants Portal (FIP-116) ↗' : 'Full recipient manifest (FIP-101) ↗');
     specLink.href = fund.kind === 'dao'
@@ -242,7 +247,12 @@ async function checkReceipt(force = false) {
   }
   const pin = currentNet().pin;
   let tx;
-  try { tx = await receipt(hash, pin); } catch {
+  try { tx = await receipt(hash, pin); } catch (err) {
+    console.error('[vesting:receipt] poll failed', {
+      code: err && err.code,
+      status: err && err.status,
+      reason: err && err.message ? err.message : 'unconfirmed',
+    });
     announce('Submitted (' + hash + '). Receipt unconfirmed; waiting for the next finalized block.');
     return;
   }
@@ -274,6 +284,12 @@ async function run(action, { preserveHead = false, background = false } = {}) {
   try {
     await action();
   } catch (err) {
+    console.error('[vesting:ui] action failed', {
+      chainId: currentNet().chainId,
+      code: err && err.code,
+      status: err && err.status,
+      reason: err && typeof err.message === 'string' ? err.message : 'unexpected_error',
+    });
     if (!preserveHead) head = null;
     const msg = err && typeof err.message === 'string' ? err.message : '';
     if (msg === 'Honeypot disconnected.') {
@@ -307,14 +323,22 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
     announce('Interactive preview of the FIP-100 / FIP-101 / FIP-116 Mainnet (Chain 4134) vesting schedule: 10M Grexie (10-year) + 30M Fortitude Grants DAO across 4 ring-fenced pools (20-year). Switch to Maranaia Testnet (4314) for live on-chain balances.');
     return;
   }
+  const expectedEpoch = networkEpoch;
   const expectedKey = activeNetKey;
   const activeSession = session;
   const nextHead = await snapshot(net.pin, undefined, net.funds);
-  if (activeNetKey !== expectedKey) return;
+  if (networkEpoch !== expectedEpoch || activeNetKey !== expectedKey) return;
   const nextDaoAccess = activeSession
-    ? await fetchDaoAccess(net.pin, activeSession, undefined, nextHead).catch(() => null)
+    ? await fetchDaoAccess(net.pin, activeSession, undefined, nextHead).catch((err) => {
+        console.error('[vesting:dao] access query failed', {
+          chainId: net.chainId,
+          status: err && err.status,
+          reason: err && err.message ? err.message : 'access_query_failed',
+        });
+        return null;
+      })
     : null;
-  if (activeNetKey !== expectedKey) return;
+  if (networkEpoch !== expectedEpoch || activeNetKey !== expectedKey) return;
   head = nextHead;
   if (session === activeSession) daoAccess = nextDaoAccess;
   if (pending) {
@@ -344,30 +368,31 @@ function attachStream() {
     draw();
     return;
   }
+  const scopeEpoch = networkEpoch;
   const scopeKey = activeNetKey;
   let debounceTimer = null;
   const stop = subscribeHead(net.pin, {
     onStatus: s => {
-      if (activeNetKey !== scopeKey) return;
+      if (networkEpoch !== scopeEpoch || activeNetKey !== scopeKey) return;
       wsStatus = s;
       draw();
     },
     onHead: ev => {
-      if (activeNetKey !== scopeKey) return;
+      if (networkEpoch !== scopeEpoch || activeNetKey !== scopeKey) return;
       if (ev.finalizedHeight !== ev.height) return;
       const nextHeight = ev.finalizedHeight;
       if (head && nextHeight <= head.height && ev.stateRoot === head.stateRoot) return;
       if (debounceTimer !== null) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         debounceTimer = null;
-        if (activeNetKey !== scopeKey) return;
+        if (networkEpoch !== scopeEpoch || activeNetKey !== scopeKey) return;
         const activeNet = currentNet();
         // On empty heartbeat blocks with unchanged stateRoot, advance using 1 verified
         // GET /block-header/<h> call instead of re-reading all 5 contracts (or triggering 404 receipt checks).
         if (head && ev.txCount === 0 && ev.stateRoot === head.stateRoot && activeNet.pin) {
           void run(async () => {
             const next = await advanceIdleHead(head, ev, activeNet.pin, undefined, activeNet.funds);
-            if (activeNetKey === scopeKey) head = next;
+            if (networkEpoch === scopeEpoch && activeNetKey === scopeKey) head = next;
           }, { preserveHead: true, background: true });
           return;
         }
@@ -383,11 +408,20 @@ function attachStream() {
 
 async function selectNetwork(key) {
   if (!NETWORKS[key] || key === activeNetKey) return;
+  const myEpoch = ++networkEpoch;
+  if (dialog.open) dialog.close();
+  if (pairAbort) {
+    pairAbort.abort(new Error('Network switched.'));
+    pairAbort = null;
+  }
+  queuedForeground = null;
+  refreshQueued = false;
   if (session) {
     const old = session;
     session = null;
     daoAccess = null;
     await old.disconnect();
+    if (networkEpoch !== myEpoch) return;
   }
   activeNetKey = key;
   head = null;
@@ -443,6 +477,8 @@ slider.oninput = () => {
 };
 
 byId('connect').onclick = () => run(async () => {
+  const myEpoch = networkEpoch;
+  const myNetKey = activeNetKey;
   const net = currentNet();
   if (!net.pin) return;
   if (session) {
@@ -458,13 +494,17 @@ byId('connect').onclick = () => run(async () => {
   tab.opener = null;
   announce('Approve the connection in Honeypot, then return here.');
   let opened = false;
+  const ctrl = new AbortController();
+  pairAbort = ctrl;
   try {
-    session = await pair(
+    const nextSession = await pair(
       url => { tab.location.replace(url); opened = true; },
       net.pin,
       net.funds,
       {
+        signal: ctrl.signal,
         onDisconnect: () => {
+          if (networkEpoch !== myEpoch || activeNetKey !== myNetKey) return;
           session = null;
           daoAccess = null;
           draw();
@@ -472,15 +512,28 @@ byId('connect').onclick = () => run(async () => {
         },
       }
     );
+    if (networkEpoch !== myEpoch || activeNetKey !== myNetKey) {
+      await nextSession.disconnect().catch((err) => {
+        console.warn('[vesting:wallet] stale session disconnect failed', {
+          reason: err && err.message ? err.message : 'disconnect_failed',
+        });
+      });
+      return;
+    }
+    session = nextSession;
     draw();
     await refresh({ preserveHead: true });
-  } finally { if (!opened) tab.close(); }
+  } finally {
+    if (pairAbort === ctrl) pairAbort = null;
+    if (!opened) tab.close();
+  }
 }, { preserveHead: true });
 
 byId('cancel').onclick = () => dialog.close();
 byId('sign').onclick = () => {
   if (!dialog.open || !reviewed || reviewed.session !== session || reviewed.netKey !== activeNetKey) return;
   const { index, paid, session: expectedSession, netKey } = reviewed;
+  const myEpoch = networkEpoch;
   const net = currentNet();
   if (!canTriggerFund(net.funds[index], session, daoAccess)) {
     dialog.close();
@@ -490,8 +543,10 @@ byId('sign').onclick = () => {
   dialog.close();
   reviewed = null;
   void run(async () => {
-    if (session !== expectedSession || activeNetKey !== netKey) return;
-    head = await snapshot(net.pin, undefined, net.funds);
+    if (networkEpoch !== myEpoch || session !== expectedSession || activeNetKey !== netKey) return;
+    const latestHead = await snapshot(net.pin, undefined, net.funds);
+    if (networkEpoch !== myEpoch || session !== expectedSession || activeNetKey !== netKey) return;
+    head = latestHead;
     const row = head.rows[index];
     if (row.released !== paid || !isReleasable(row.due, row.released, net.funds[index].cap)) {
       announce('Treasury balance changed or is below the minimum release dust floor. Review the latest amounts.');
@@ -499,6 +554,7 @@ byId('sign').onclick = () => {
     }
     announce('Review the contract call in Honeypot. Compare ' + session.code + ' before confirming.');
     const hash = await session.release(index);
+    if (networkEpoch !== myEpoch || session !== expectedSession || activeNetKey !== netKey) return;
     pending = { hash, index, paid, afterHeight: head.height, prevStateRoot: head.stateRoot };
     announce('Submitted (' + hash + '). Waiting for finalized receipt over WebSocket.');
   }, { preserveHead: true, background: false });

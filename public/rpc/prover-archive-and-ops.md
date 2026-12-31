@@ -1,8 +1,8 @@
 # Proof Network, Storage Archive, Faucet & Operations
 
-## Proof Network (`FIP-114` Recursive Batch Sealing · Protocol `V14+` / `V16`)
+## Proof Network (`FIP-114` Recursive Batch Sealing · Protocol `V14+` / `V17`)
 
-Stateless prover workers fold `2`, `16`, `256`, or `1,024` shielded wallet STARK proofs into a single outer BLAKE3 `KoalaBatchSeal` (hardened to `q=28, commit_pow=12, batch_pow=18, ood_pow=12, lookup_pow=12` for `>= 85` bits proven Johnson LDR / `>= 112` bits conjectured outer, with a `>= 72` bits proven / `>= 86` bits conjectured composite `Batch1024` floor after the `-10`-bit leaf union bound). Under **`v0.8.9` (Protocol `V16`)**, block capacity is consensus-governed and elastic up to **Tier-64** (**64 `SealedBatch`es** = `64 × 1,024 = 65,536` shielded transactions per block, defaulting to Tier-4 / `4,096` tx/block on bootstrap networks) with leaf proofs stripped on the wire. Prover epoch seals are automatically drained and settled every **`PROVER_EPOCH_BLOCKS = 1,800`** blocks.
+Stateless prover workers fold `2`, `16`, `256`, or `1,024` shielded wallet STARK proofs (`FTKOAL01`: `log_blowup=4, num_queries=54, query_pow_bits=18, commit_pow_bits=16, batch_pow_bits=20, ood_pow_bits=12`) through recursive stages `L1_BIN (4, 48, 14, 18, 20, 12, 10)`, `L1_QUAT (3, 76, 17, 18, 26, 14, 17)`, `L2_QUAT (3, 72, 16, 18, 26, 14, 16)`, and `L3_BIN (3, 72, 16, 18, 25, 14, 15)` into a single outer BLAKE3 `KoalaBatchSeal` (`OutConfig`: `log_blowup=4, num_queries=52, commit_pow_bits=16, query_pow_bits=18, batch_pow_bits=24, ood_pow_bits=14, lookup_pow_bits=14`), achieving `p3-security` honest LogUp composite union sums of `Compact2` `103.27b/111.17b`, `Standard16` `101.06b/108.34b`, `Batch256` `102.36b/106.73b`, and `Batch1024` `100.39b` proven / `104.75b` conjectured against the immutable 508-constraint ceiling `104.97b`. Under **`v0.9.0` (Protocol `V17`)**, block capacity is consensus-governed and elastic up to **Tier-64** (**64 `SealedBatch`es** = `64 × 1,024 = 65,536` shielded transactions per block, defaulting to Tier-4 / `4,096` tx/block on bootstrap networks) with leaf proofs stripped on the wire (`MAX_L2_PROOF_BYTES = 262_144` / `256 KiB` for standalone L2 proofs). Prover epoch seals are automatically drained and settled every **`PROVER_EPOCH_BLOCKS = 1,800`** blocks.
 
 ### `GET /prover/status`
 
@@ -12,9 +12,9 @@ Returns live proof-network metrics and escrow reward balances by prover payout a
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/prover/status | jq .
 ```
 
-Fields returned on `v0.8.9` (`Protocol V16`): `current_epoch`, `epoch_seals_count`, `escrow_balance`, `escrow_credits_by_payout`, `limit`, `offset`, `total_escrow_paid`, `total_proof_weight_verified`, `total_seals_verified`, and `sealed_batch_queue_len` (backed by byte-bounded ingress protection).
+Fields returned on `v0.9.0` (`Protocol V17`): `current_epoch`, `epoch_seals_count`, `escrow_balance`, `escrow_credits_by_payout`, `limit`, `offset`, `total_escrow_paid`, `total_proof_weight_verified`, `total_seals_verified`, and `sealed_batch_queue_len` (backed by byte-bounded ingress protection).
 
-### `POST /prover/submit-batch` *(Protocol `V14+` / `V16`)*
+### `POST /prover/submit-batch` *(Protocol `V14+` / `V17`)*
 
 Admits a cold-verified `SealedBatch` (`{ txs, seal }`) directly into the validator `SealedBatch` queue (and gossips it across the validator P2P plane via `PT_TAG_SEALED_BATCH`). Accepts either compact binary `application/octet-stream` (`postcard`-encoded `SealedBatch`) or `application/json`, up to **8 MiB**:
 
@@ -42,7 +42,7 @@ curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/archive/segments | jq
 ## Testnet Faucet (`Chain 4314` Maranaia Only)
 
 - **`GET /faucet/info`**: Returns faucet availability, drip amount, cooldown window, and challenge parameters.
-- **`POST /faucet`**: Requests a rate-limited shielded testnet `FORT` drip to a `forts1...` / `forts2...` shielded payment address (disabled on mainnet and validator nodes).
+- **`POST /faucet`**: Requests a rate-limited shielded testnet `FORT` drip to a `forts3:...` (`FIP-118` `ML-KEM-1024`, 2,147-char) shielded payment address (legacy `forts1:` / `forts2:` addresses are rejected on V17+; disabled on mainnet and validator nodes).
 
 ## WebSocket Subscriptions (`/ws`)
 

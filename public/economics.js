@@ -62,8 +62,8 @@
           computeDay = 4.20;
           nvmeDay = 1.80;
         }
-        // Batched P2P gossip (~4.8 KB/tx across bounded peer fanout)
-        const dailyGb = (txPerDay * 4800) / 1e9;
+        // Batched P2P gossip (~5.6 KB/tx including FIP-118 ML-KEM-1024 +960 B/tx across bounded peer fanout)
+        const dailyGb = (txPerDay * 5600) / 1e9;
         const bandwidthDay = dailyGb * 0.025;
         const dailyCost = computeDay + nvmeDay + bandwidthDay;
 
@@ -93,8 +93,8 @@
 
         const tier = tps >= 1000 ? 'c7g.4xlarge' : 'c7g.2xlarge';
         const computeDay = tps >= 1000 ? 11.80 : 6.80;
-        // Exact batched archive growth from benchmarks table (~4.8 GB / 1M tx)
-        const dailyGb = (txPerDay / 1e6) * 4.8;
+        // Exact batched archive growth including FIP-118 ML-KEM-1024 +960 B/tx (~5.6 GB / 1M tx)
+        const dailyGb = (txPerDay / 1e6) * 5.6;
         const rollingTb = Math.max(4, (dailyGb * 180) / 1000);
         // Blended hot NVMe + erasure-coded shard storage (~$0.035/GB-mo = $1.167/TB-day)
         const storageDay = rollingTb * 1.17;
@@ -123,7 +123,9 @@
       unitPlural: 'prover workers',
       computeModel(tps, era, nodeCount) {
         const eraPool = (ERA_0_TOTAL_FORT / Math.pow(2, era)) / ERA_DAYS;
-        // Calibrated to observed Planetary V 64-vCPU folding (105.75 TPS on c7a.16xlarge => ~26.4 TPS per 16-vCPU c7a.4xlarge, ~$3.65 / 1M tx Spot under v0.8.3 q=13 params)
+        // Historical uncalibrated v0.8.3 (q=13, commit_pow=0) baseline: 105.75 TPS on 64-vCPU c7a.16xlarge
+        // => ~26.4 TPS per 16-vCPU c7a.4xlarge, ~$3.65 / 1M tx Spot. Hardened v0.9.0 V17 FRI (q=54..76,
+        // batch_pow=20..26, ood_pow=12..14, lookup_pow=10..17) incurs higher proving cost until V17 re-benchmarking runs.
         const workerMaxTps = 26.4;
         const provedNetworkTps = Math.min(tps, nodeCount * workerMaxTps);
         const workerTps = provedNetworkTps / nodeCount;
@@ -135,7 +137,7 @@
         const dailyPoolFort = eraPool * 0.20 * usefulFactor + proverFeeFort;
         const dailyFort = dailyPoolFort / nodeCount;
 
-        // c7a.4xlarge Spot calibrated to observed 64-vCPU folding (~$3.65 / 1M tx) + $1.40 standby + $0.40 NVMe/net
+        // Uncalibrated historical v0.8.3 Spot baseline (~$3.65 / 1M tx) + $1.40 standby + $0.40 NVMe/net
         const txProvedDay = workerTps * SECONDS_PER_DAY;
         const proveComputeDay = (txProvedDay / 1e6) * 3.65;
         const dailyCost = 1.80 + proveComputeDay;
@@ -144,9 +146,9 @@
         return {
           dailyFort,
           dailyCost,
-          tierDesc: `c7a.4xlarge Spot, ${utilPct}% load`,
-          infraSub: `${nodeCount} workers, ${utilPct}% of 26.4 TPS/node (obs. 64-vCPU scaled)`,
-          pillDesc: `20% Proof Network, c7a.4xlarge Spot`,
+          tierDesc: `c7a.4xlarge Spot (v0.8.3 hist. baseline), ${utilPct}% load`,
+          infraSub: `${nodeCount} workers, ${utilPct}% of 26.4 TPS/node (uncalibrated v0.8.3 q=13 baseline; v0.9.0 re-bench TBD)`,
+          pillDesc: `20% Proof Network, c7a.4xlarge Spot (v0.8.3 baseline)`,
         };
       },
     },

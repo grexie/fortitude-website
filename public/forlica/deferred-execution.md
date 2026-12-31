@@ -1,6 +1,6 @@
-# Native Deferred Execution (`FIP-117`, Protocol V15–V16)
+# Native Deferred Execution (`FIP-117`, Protocol V15–V17)
 
-Introduced in `v0.8.8` / Protocol V15 and hardened in **`v0.8.9` / Protocol V16**, Forlica supports **native, consensus-enforced deferred execution** via the `defer(...)` statement — enabling autonomous, self-funding smart contracts with zero off-chain keepers, cron jobs, or external relayers.
+Introduced in `v0.8.8` / Protocol V15, hardened in `v0.8.9` / Protocol V16, and settlement-hardened in **`v0.9.0` / Protocol V17** (`DEFERRED-001` Option 1), Forlica supports **native, consensus-enforced deferred execution** via the `defer(...)` statement — enabling autonomous, self-funding smart contracts with zero off-chain keepers, cron jobs, or external relayers.
 
 ## Syntax
 
@@ -91,7 +91,11 @@ contract AutonomousRebalancer {
 
 - **Inline execution (`timestamp <= block.timestamp`):** Executes immediately on the active transaction's gas meter (`MAX_DEFERRED_INLINE_DEPTH = 4`). Starting in Protocol V16 (`v0.8.9`, `FORLICA-007`), an explicit `gasLimit > 0` is validated against `[50_000, 8_000_000]` and enforced as a hard fuel cap on the inline guard+body so inline execution cannot drain the outer transaction's remaining gas.
 - **Wallet-originated future `defer`:** Deducts `25_000` scheduling overhead + V16 holding-horizon/occupancy surcharge (`CONSENSUS-010`) + `gasLimit` upfront from the outer transaction's fuel meter (trapping `OutOfFuel` and reverting transactionally if insufficient) and escrows `gasLimit * 1_000_000` atomic FORT into `deferred_escrow_total`. In Protocol V16+ (`MONETARY-008`), future `defer` is disallowed inside `FIP-103` sponsored transactions and restricted to the root contract scope (`this == root_contract`, preserving `FIP-1967` proxies while blocking untrusted cross-contract callees from siphoning outer tx gas).
-- **Settlement at execution (Phase 0):** Actual fuel consumed (`guard + body`) is burned; unused escrowed FORT is credited back to the effective contract's `FIP-115` free custody balance (or burned for immutable `FIP-101` vesting contracts and legacy non-custody accounts with non-zero balance). Phase 0 `DeferredExecutionReceipt`s and emitted `DeferredEventLog`s are persisted and queryable via `/deferred/{defer_id}`, `/block/{h}/receipts`, and `/logs` (`CONSENSUS-011`).
+- **Settlement at execution (Phase 0, Protocol V17 `DEFERRED-001` Option 1):**
+  - **Wallet-funded and sponsor-funded timers (`funded_from_custody == false`):** **100% of `prepaid_fort` is burned** on settlement (actual execution fuel plus any unused remainder — zero unused wallet gas or sponsor budget ever enters `FIP-115` contract custody or caller balances).
+  - **Nested timers funded from contract custody (`funded_from_custody == true`):** Actual fuel consumed (`guard + body`) is burned, and unused remainder refunds back to the effective contract's `FIP-115` free custody balance (or burns for immutable `FIP-101` vesting contracts and ineligible accounts).
+  - **Cancellation (`.cancel()`):** Continues to burn 100% of `prepaid_fort` on both wallet-funded and custody-funded timers.
+  - Phase 0 `DeferredExecutionReceipt`s and emitted `DeferredEventLog`s are persisted and queryable via `/deferred/{defer_id}`, `/block/{h}/receipts`, and `/logs` (`CONSENSUS-011`).
 - **Nested future `defer` inside Phase 0:** Self-funds directly from the root effective contract's `FIP-115` free custody balance.
 - **Reserved consensus slots, V16 overflow spill & bounded catch-up:** Future timestamps map to `base_slot = ceil(timestamp / 1000)` (`MAX_DEFERRED_PER_SLOT = 32`, `MAX_DEFERRED_GAS_PER_SLOT = 16_000_000`, `MAX_PENDING_DEFERRED_PER_CONTRACT = 256`, `MAX_TOTAL_PENDING_DEFERRED = 65_536`). Starting in Protocol V16 (`CONSENSUS-010`), if `base_slot` is full, scheduling deterministically spills into the earliest open slot within `[base_slot, base_slot + 60]` (`MAX_DEFERRED_OVERFLOW_SLOTS = 60`), and non-refundable surcharges scale with holding horizon (`500 fuel/hr`) and global queue occupancy (`> 25%` quadratic). Phase 0 drains up to `MAX_DEFERRED_PER_BLOCK = 64` entries / `32_000_000` gas in strict `(target_slot, seq)` order.
 

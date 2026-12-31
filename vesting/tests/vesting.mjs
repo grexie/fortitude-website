@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {createHash, randomBytes, createCipheriv, createDecipheriv, hkdfSync} from 'node:crypto';
 import {
   NETWORK,
@@ -35,6 +36,7 @@ import {
   totalVestedAt,
 } from '../public/chain.js';
 import {pair} from '../public/wallet.js';
+import {mlKem1024Encapsulate} from '../public/mlkem1024.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../../public/specs/FIP-101-treasuries.json', import.meta.url)));
 const grexieManifest = manifest.pools?.grexie_treasury ?? manifest.grexie_treasury;
@@ -173,26 +175,62 @@ test('verify all five contracts (1610B FIP-118 Grexie shielded + 42B DAO feeds) 
   const data = await snapshot(pin, read, funds);
   assert.equal(data.rows.length, 5);
 
-  // Also verify live Maranaia 4314 pin + roster shape & 1-call WebSocket idle heartbeat advance
+  // Also verify live Maranaia 4314 pin + roster shape & WebSocket idle heartbeat advance with /status cross-check (WALLET-010)
   const mPin = { ...MARANAIA_NETWORK, genesisMs: Date.now() - 60_000 };
   const mData = await snapshot(mPin, makeRead(mPin, maranaiaFunds, 60_000n), maranaiaFunds);
   assert.equal(mData.rows.length, 5);
   let headerCalls = 0;
+  let statusCalls = 0;
   const advanced = await advanceIdleHead(
     mData,
     { height: mData.height + 1, finalizedHeight: mData.height + 1, stateRoot: mData.stateRoot, txCount: 0 },
     mPin,
     (p) => {
+      if (p === 'status') {
+        statusCalls++;
+        return {
+          chain_id: 4314,
+          genesis_hash: mPin.genesisHash,
+          shielded_only: true,
+          height: mData.height + 1,
+          finalized_height: mData.height + 1,
+          state_root: mData.stateRoot,
+        };
+      }
       headerCalls++;
       assert.equal(p, 'block-header/' + (mData.height + 1));
       return { chain_id: 4314, height: mData.height + 1, state_root: Array(32).fill(171), timestamp_ms: mPin.genesisMs + 120_000 };
     },
     maranaiaFunds
   );
+  assert.equal(statusCalls, 1);
   assert.equal(headerCalls, 1);
   assert.equal(advanced.height, mData.height + 1);
   assert.ok(advanced.rows[0].due > mData.rows[0].due);
   assert.equal(advanced.rows[0].released, mData.rows[0].released);
+
+  // WALLET-010: advanceIdleHead() must refuse to advance UI head when WS finalizedHeight exceeds /status.finalized_height
+  await assert.rejects(
+    advanceIdleHead(
+      mData,
+      { height: mData.height + 1, finalizedHeight: mData.height + 1, stateRoot: mData.stateRoot, txCount: 0 },
+      mPin,
+      (p) => {
+        if (p === 'status') {
+          return {
+            chain_id: 4314,
+            genesis_hash: mPin.genesisHash,
+            shielded_only: true,
+            height: mData.height,
+            finalized_height: mData.height,
+            state_root: mData.stateRoot,
+          };
+        }
+        return { chain_id: 4314, height: mData.height + 1, state_root: Array(32).fill(171), timestamp_ms: mPin.genesisMs + 120_000 };
+      },
+      maranaiaFunds
+    )
+  );
 
   // DOCS-010: advanceIdleHead must reject unfinalized height mismatch and timestamp regression
   await assert.rejects(
@@ -209,7 +247,19 @@ test('verify all five contracts (1610B FIP-118 Grexie shielded + 42B DAO feeds) 
       mData,
       { height: mData.height + 1, finalizedHeight: mData.height + 1, stateRoot: mData.stateRoot, txCount: 0 },
       mPin,
-      () => ({ chain_id: 4314, height: mData.height + 1, state_root: Array(32).fill(171), timestamp_ms: mData.time - 1 }),
+      (p) => {
+        if (p === 'status') {
+          return {
+            chain_id: 4314,
+            genesis_hash: mPin.genesisHash,
+            shielded_only: true,
+            height: mData.height + 1,
+            finalized_height: mData.height + 1,
+            state_root: mData.stateRoot,
+          };
+        }
+        return { chain_id: 4314, height: mData.height + 1, state_root: Array(32).fill(171), timestamp_ms: mData.time - 1 };
+      },
       maranaiaFunds
     )
   );
@@ -259,6 +309,24 @@ test('receipt requires the submitted hash and a finalized outcome', async () => 
 
 const hash = b => createHash('sha256').update(b).digest('hex');
 const relayAuth = key => Buffer.from(hkdfSync('sha256', key, Buffer.alloc(32), 'honeypot:wc:relay-auth:v1', 32)).toString('hex');
+const sessionAesKey = raw => Buffer.from(hkdfSync('sha256', raw, Buffer.alloc(32), 'honeypot:wc:aes-gcm:v2', 32));
+async function settleHybrid(proposal) {
+  assert.equal(proposal.proposerMlKemAlg, 'ml-kem-1024');
+  const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
+  const responderPublicKey = Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex');
+  const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
+  const xShared = Buffer.from(await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, peer.privateKey, 256));
+  const ekBytes = Buffer.from(proposal.proposerMlKemEk, 'hex');
+  assert.equal(ekBytes.length, 1568);
+  const enc = mlKem1024Encapsulate(ekBytes);
+  const mlKemCiphertext = Buffer.from(enc.cipherText).toString('hex');
+  const ikm = Buffer.concat([xShared, Buffer.from(enc.sharedSecret)]);
+  const salt = createHash('sha256')
+    .update(`${proposal.id}:${proposal.proposerPublicKey}:${responderPublicKey}:${proposal.proposerMlKemEk}:${mlKemCiphertext}`)
+    .digest();
+  const session = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v4', 32));
+  return { session, sessionAes: sessionAesKey(session), responderPublicKey, mlKemCiphertext };
+}
 function unpack(key, row) {
   const b = Buffer.from(row.ciphertext, 'base64url');
   assert.equal(b[0], 1);
@@ -283,7 +351,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, proposal, uri, reply, attempt = 0, requests = 0;
+  let sent, key, session, sessionAes, proposal, uri, reply, attempt = 0, requests = 0;
   const wallet = 'https://honeypot.grexie.com';
   const launch = link => {
     const url = new URL(link);
@@ -307,7 +375,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
       assert.match(row.auth, /^[0-9a-f]{64}$/);
       if (session && row.topic === hash(session)) {
         assert.equal(row.auth, relayAuth(session));
-        const body = unpack(session, row);
+        const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           assert.equal(body.method, 'fort_signTransaction');
           assert.equal(body.chainId, 'fortitude:4134');
@@ -316,20 +384,20 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
             chain_id: 4134, genesis_hash: pin.genesisHash, rpc_url: 'https://rpc.mainnet.fortitude.grexie.com'
           }]);
           requests++;
-          reply = pack(session, row.topic, { type: 'wc_session_response', id: body.id, result: 'cd'.repeat(32) });
+          reply = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result: 'cd'.repeat(32) });
         } else assert.equal(body.type, 'wc_session_delete');
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
         assert.equal(row.auth, relayAuth(key));
-        const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
-        const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
-        const secret = await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, peer.privateKey, 256);
-        session = Buffer.from(hkdfSync('sha256', Buffer.from(secret), Buffer.alloc(32), 'honeypot:wc:e2e:v2', 32));
+        const settled = await settleHybrid(proposal);
+        session = settled.session;
+        sessionAes = settled.sessionAes;
         const chain = attempt++ ? 'fortitude:4134' : 'fortitude:4080';
         reply = pack(key, row.topic, {
           type: 'wc_session_settle', proposalId: proposal.id,
-          responderPublicKey: Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex'),
+          responderPublicKey: settled.responderPublicKey,
+          mlKemCiphertext: settled.mlKemCiphertext,
           accounts: [chain + ':' + funds[0].to], chains: [chain], walletMeta: { url: wallet }
         });
       } else {
@@ -360,7 +428,7 @@ test('wallet session persists afterSk cursor and ignores replayed unacknowledged
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, proposal, seq = 0;
+  let sent, key, session, sessionAes, proposal, seq = 0;
   const pollCursors = [];
   const seenReplies = [];
   const wallet = 'https://honeypot.grexie.com';
@@ -374,24 +442,24 @@ test('wallet session persists afterSk cursor and ignores replayed unacknowledged
     if (url.endsWith('/publish')) {
       sent = row;
       if (session && row.topic === hash(session)) {
-        const body = unpack(session, row);
+        const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           seq++;
           const sk = String(100 + seq);
-          const msg = pack(session, row.topic, { type: 'wc_session_response', id: body.id, result: (seq === 1 ? 'aa' : 'bb').repeat(32) }, sk, 'msg-' + seq);
+          const msg = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result: (seq === 1 ? 'aa' : 'bb').repeat(32) }, sk, 'msg-' + seq);
           seenReplies.push(msg);
         }
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
-        const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
-        const secret = await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, peer.privateKey, 256);
-        session = Buffer.from(hkdfSync('sha256', Buffer.from(secret), Buffer.alloc(32), 'honeypot:wc:e2e:v2', 32));
+        const settled = await settleHybrid(proposal);
+        session = settled.session;
+        sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
-            responderPublicKey: Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex'),
+            responderPublicKey: settled.responderPublicKey,
+            mlKemCiphertext: settled.mlKemCiphertext,
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
           }, '10', 'settle-1')]
         });
@@ -412,7 +480,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, proposal, stage = 0, stage1Resp, stage2Resp, validResp;
+  let sent, key, session, sessionAes, proposal, stage = 0, stage1Resp, stage2Resp, validResp;
   const pollCursors = [];
   const ackedSks = [];
   const wallet = 'https://honeypot.grexie.com';
@@ -426,29 +494,29 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
     if (url.endsWith('/publish')) {
       sent = row;
       if (session && row.topic === hash(session)) {
-        const body = unpack(session, row);
+        const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           stage++;
           if (stage === 1) {
-            stage1Resp = pack(session, row.topic, { type: 'wc_session_response', id: body.id, error: { message: 'rejected' } }, '200', 'outer-err-1');
+            stage1Resp = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, error: { message: 'rejected' } }, '200', 'outer-err-1');
           } else if (stage === 2) {
-            stage2Resp = pack(session, row.topic, { type: 'wc_session_response', id: body.id, result: 'ee'.repeat(32) }, '180', 'outer-resp-2');
+            stage2Resp = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result: 'ee'.repeat(32) }, '180', 'outer-resp-2');
             validResp = stage2Resp;
           } else {
-            validResp = pack(session, row.topic, { type: 'wc_session_response', id: body.id, result: 'ff'.repeat(32) }, '250', 'outer-resp-3');
+            validResp = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result: 'ff'.repeat(32) }, '250', 'outer-resp-3');
           }
         }
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
-        const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
-        const secret = await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, peer.privateKey, 256);
-        session = Buffer.from(hkdfSync('sha256', Buffer.from(secret), Buffer.alloc(32), 'honeypot:wc:e2e:v2', 32));
+        const settled = await settleHybrid(proposal);
+        session = settled.session;
+        sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
-            responderPublicKey: Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex'),
+            responderPublicKey: settled.responderPublicKey,
+            mlKemCiphertext: settled.mlKemCiphertext,
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
           }, '10', 'settle-1')]
         });
@@ -479,7 +547,7 @@ test('peer wc_session_delete immediately deactivates session and triggers onDisc
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, proposal, deleteMsg, fetchCountAfterDelete = 0, deleted = false, onDisconnectCalls = 0;
+  let sent, key, session, sessionAes, proposal, deleteMsg, fetchCountAfterDelete = 0, deleted = false, onDisconnectCalls = 0;
   const wallet = 'https://honeypot.grexie.com';
   const launch = link => {
     const uri = new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
@@ -492,21 +560,21 @@ test('peer wc_session_delete immediately deactivates session and triggers onDisc
     if (url.endsWith('/publish')) {
       sent = row;
       if (session && row.topic === hash(session)) {
-        const body = unpack(session, row);
+        const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
-          deleteMsg = pack(session, row.topic, { type: 'wc_session_delete', reason: 'peer' }, '300', 'del-1');
+          deleteMsg = pack(sessionAes, row.topic, { type: 'wc_session_delete', reason: 'peer' }, '300', 'del-1');
         }
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
-        const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
-        const secret = await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, peer.privateKey, 256);
-        session = Buffer.from(hkdfSync('sha256', Buffer.from(secret), Buffer.alloc(32), 'honeypot:wc:e2e:v2', 32));
+        const settled = await settleHybrid(proposal);
+        session = settled.session;
+        sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
-            responderPublicKey: Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex'),
+            responderPublicKey: settled.responderPublicKey,
+            mlKemCiphertext: settled.mlKemCiphertext,
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
           }, '10', 'settle-1')]
         });
@@ -669,4 +737,230 @@ test('snapshot retries cleanly when chain head advances mid-hydration while reje
   const verified = await snapshot(pin, advancingRead, funds);
   assert.equal(verified.height, 124);
   assert.equal(verified.rows.length, 5);
+});
+
+test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disconnect() aborts polling, and classical downgrade is rejected', async t => {
+  const old = global.fetch;
+  global.location = { origin: 'https://vesting.fortitude.grexie.com' };
+  t.after(() => { global.fetch = old; delete global.location; });
+
+  // 1. Classical downgrade without mlKemCiphertext must fail closed
+  {
+    let sent, key, proposal;
+    global.fetch = async (url, opts) => {
+      const row = JSON.parse(opts.body);
+      if (url.endsWith('/publish')) {
+        sent = row;
+      } else if (url.endsWith('/poll')) {
+        const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
+        return Response.json({
+          messages: [pack(key, row.topic, {
+            type: 'wc_session_settle', proposalId: proposal.id,
+            responderPublicKey: Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex'),
+            accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'],
+            walletMeta: { url: 'https://honeypot.grexie.com' },
+          }, '10', 'settle-downgrade')],
+        });
+      }
+      return Response.json({});
+    };
+    const launch = link => {
+      const uri = new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
+      key = Buffer.from(new URLSearchParams(uri.split('?')[1]).get('symKey'), 'hex');
+      proposal = unpack(key, sent);
+    };
+    await assert.rejects(pair(launch, pin));
+  }
+
+  // 2. Replayed ciphertext with sk="~~~~" must NOT poison chan.afterSk, and disconnect() must abort in-flight polling immediately
+  let sent, key, session, sessionAes, proposal, resp1, resp2, reqCount = 0;
+  const pollCursors = [];
+  let release2Aborted = false;
+  const launch = link => {
+    const uri = new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
+    key = Buffer.from(new URLSearchParams(uri.split('?')[1]).get('symKey'), 'hex');
+    proposal = unpack(key, sent);
+  };
+  global.fetch = async (url, opts) => {
+    const row = JSON.parse(opts.body);
+    if (url.endsWith('/publish')) {
+      sent = row;
+      if (session && row.topic === hash(session)) {
+        const body = unpack(sessionAes, row);
+        if (body.type === 'wc_session_request') {
+          reqCount++;
+          if (reqCount === 1) {
+            resp1 = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result: '11'.repeat(32) }, '99', 'r-1');
+          } else if (reqCount === 2) {
+            resp2 = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result: '22'.repeat(32) }, '100', 'r-2');
+          }
+        }
+      }
+      return Response.json({});
+    }
+    if (url.endsWith('/poll')) {
+      if (row.topic === hash(key)) {
+        const settled = await settleHybrid(proposal);
+        session = settled.session;
+        sessionAes = settled.sessionAes;
+        return Response.json({
+          messages: [pack(key, row.topic, {
+            type: 'wc_session_settle', proposalId: proposal.id,
+            responderPublicKey: settled.responderPublicKey,
+            mlKemCiphertext: settled.mlKemCiphertext,
+            accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'],
+            walletMeta: { url: 'https://honeypot.grexie.com' },
+          }, '10', 'settle-pq')],
+        });
+      }
+      pollCursors.push(row.afterSk ?? null);
+      if (reqCount === 1) return Response.json({ messages: [resp1] });
+      if (reqCount === 2) {
+        // Replay resp1 with sk="~~~~" alongside resp2 with sk="100"
+        const poisonedReplay = { ...resp1, sk: '~~~~' };
+        return Response.json({ messages: [poisonedReplay, resp2] });
+      }
+      // reqCount === 3: hang until AbortSignal fires from disconnect()
+      return new Promise((_, reject) => {
+        if (opts.signal?.aborted) {
+          release2Aborted = true;
+          reject(new Error('Aborted'));
+          return;
+        }
+        opts.signal?.addEventListener('abort', () => {
+          release2Aborted = true;
+          reject(new Error('Aborted'));
+        }, { once: true });
+      });
+    }
+    return Response.json({});
+  };
+
+  const wc = await pair(launch, pin);
+  assert.equal(wc.e2eSuite, 'x25519-mlkem1024');
+  assert.equal(await wc.release(0), '11'.repeat(32));
+  assert.equal(await wc.release(1), '22'.repeat(32));
+  // Cursor progressed numerically from '99' to '100' (not poisoned by '~~~~')
+  assert.deepEqual(pollCursors, [null, '99']);
+
+  // Trigger reqCount=3 and immediately call disconnect() — AbortController must cancel polling immediately
+  const pendingAssertion = assert.rejects(wc.release(2), /disconnected|Aborted/i);
+  await new Promise(r => setTimeout(r, 20));
+  await wc.disconnect();
+  await pendingAssertion;
+  assert.equal(release2Aborted, true);
+});
+
+test('WALLET-008: networkEpoch guard in view.js prevents mid-flight pair/release cross-network race', () => {
+  const viewSrc = readFileSync(new URL('../public/view.js', import.meta.url), 'utf8');
+  assert.match(viewSrc, /let\s+networkEpoch\s*=\s*0/);
+  assert.match(viewSrc, /\+\+networkEpoch/);
+  assert.match(viewSrc, /networkEpoch\s*!==\s*myEpoch/);
+  assert.match(viewSrc, /networkEpoch\s*!==\s*expectedEpoch/);
+});
+
+test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in replay bridge, console PII guard, CSP, and unconfigured no-op', () => {
+  const phSrc = readFileSync(new URL('../public/posthog.js', import.meta.url), 'utf8');
+  const cgSrc = readFileSync(new URL('../public/console-guard.js', import.meta.url), 'utf8');
+  const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const viewSrc = readFileSync(new URL('../public/view.js', import.meta.url), 'utf8');
+  const libSrc = readFileSync(new URL('../src/lib.rs', import.meta.url), 'utf8');
+  const csp = libSrc.match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || '';
+
+  assert.ok(htmlSrc.includes('<script src="/console-guard.js"></script>'));
+  assert.ok(htmlSrc.includes('<script defer src="/posthog.js"></script>'));
+  for (const idAttr of ['id="notice"', 'id="confirm"', 'id="dialogTitle"', 'id="detail"', 'id="destination"']) {
+    const line = htmlSrc.split('\n').find(l => l.includes(idAttr)) || '';
+    assert.ok(line.includes('ph-no-capture') && line.includes('data-pii="true"'), `vesting ${idAttr} must be marked ph-no-capture + data-pii`);
+  }
+  assert.ok(viewSrc.includes('ph-no-capture') && viewSrc.includes('data-pii'));
+  assert.ok(csp.includes("script-src 'self' https://p.grexie.com;"));
+  assert.ok(csp.includes('https://p.grexie.com'));
+  assert.ok(csp.includes("worker-src 'self' blob:;"));
+  assert.ok(!csp.includes('us.i.posthog.com') && !csp.includes('us-assets.i.posthog.com'));
+  assert.ok(!csp.includes('unsafe-inline') && !csp.includes("script-src 'self' https://p.grexie.com blob:"));
+  assert.ok(phSrc.includes('disable_session_recording: true'));
+  assert.ok(phSrc.includes('disable_surveys: true'));
+  assert.ok(phSrc.includes('mask_all_text: true'));
+  assert.ok(phSrc.includes('mask_all_element_attributes: true'));
+  assert.ok(phSrc.includes('mask_personal_data_properties: true'));
+  assert.ok(!phSrc.includes('$pageview') && !phSrc.includes('.identify(') && !/phc_[A-Za-z0-9]/.test(phSrc) && !phSrc.includes('p.grexie.com') && !phSrc.includes('us.posthog.com'));
+
+  // Console PII guard redacts sensitive tokens/addresses while keeping subsystem & status
+  const logged = [];
+  const fakeCon = { log: (...a) => logged.push(a), info: () => {}, debug: () => {}, warn: () => {}, error: (...a) => logged.push(a) };
+  const cgGlobal = { console: fakeCon, URL, globalThis: {} };
+  cgGlobal.globalThis = cgGlobal;
+  vm.runInNewContext(cgSrc, cgGlobal);
+  fakeCon.error('[vesting:wallet] relay error', { status: 502, code: -32001, wallet: 'fort1secret12345678901234567890', uri: 'wc:topic@2?symKey=secret' });
+  assert.equal(logged[0][0], '[vesting:wallet] relay error');
+  assert.equal(logged[0][1].status, 502);
+  assert.equal(logged[0][1].code, -32001);
+  assert.equal(logged[0][1].wallet, '[redacted]');
+  assert.equal(logged[0][1].uri, '[redacted]');
+
+  let appended = [];
+  const winUnset = {};
+  vm.runInNewContext(phSrc, {
+    document: { querySelector: () => null, createElement: () => ({}), head: { appendChild: (el) => appended.push(el) } },
+    window: winUnset,
+    URL,
+    URLSearchParams,
+  });
+  assert.equal(appended.length, 0);
+  assert.equal(Object.isFrozen(winUnset.__grexieSupportReplay), true);
+  assert.equal(winUnset.__grexieSupportReplay.optInSessionReplay().supported, false);
+
+  appended = [];
+  let initCfg = null;
+  let started = false;
+  const win = {
+    posthog: {
+      init: (_t, cfg) => { initCfg = cfg; },
+      startSessionRecording: () => { started = true; },
+      stopSessionRecording: () => { started = false; },
+      sessionRecordingStarted: () => started,
+      get_session_id: () => 'vest_sess_1',
+      get_session_replay_url: () => 'https://us.posthog.com/project/1/replay/vest_sess_1',
+    },
+  };
+  const docSet = {
+    querySelector: (sel) => {
+      if (sel.includes('posthog-token')) return { getAttribute: () => 'phc_vesting_test_1' };
+      if (sel.includes('posthog-ui-host')) return { getAttribute: () => 'https://us.posthog.com' };
+      if (sel.includes('posthog-host')) return { getAttribute: () => 'https://p.grexie.com' };
+      return null;
+    },
+    createElement: () => ({ listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } }),
+    head: { appendChild: (el) => appended.push(el) },
+  };
+  vm.runInNewContext(phSrc, { document: docSet, window: win, URL, URLSearchParams });
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].src, 'https://p.grexie.com/static/array.js');
+  appended[0].listeners.load();
+  assert.equal(initCfg.api_host, 'https://p.grexie.com');
+  assert.equal(initCfg.ui_host, 'https://us.posthog.com');
+  assert.equal(initCfg.disable_session_recording, true);
+  assert.equal(initCfg.disable_surveys, true);
+  assert.equal(initCfg.mask_all_text, true);
+  assert.equal(initCfg.mask_all_element_attributes, true);
+  assert.equal(initCfg.mask_personal_data_properties, true);
+  assert.equal(initCfg.session_recording.maskAllInputs, true);
+  assert.equal(initCfg.session_recording.recordHeaders, false);
+  assert.equal(initCfg.session_recording.recordBody, false);
+  assert.equal(initCfg.session_recording.recordCrossOriginIframes, false);
+  assert.equal(win.__grexieSupportReplay.optInSessionReplay().active, true);
+  win.__grexieSupportReplay.optOutSessionReplay();
+  assert.equal(win.__grexieSupportReplay.isSessionReplayActive(), false);
+  const scrubbed = initCfg.before_send({
+    event: '$pageview',
+    properties: {
+      $current_url: 'https://vesting.fortitude.grexie.com/?tab=grexie&pin=9999&wallet=fort1abc12345678901234567890#wc:abc@2',
+      wallet: 'fort1qqqqqqqqqqqqqqqqqqqqqqqqqqqqq',
+      email: 'alice@grexie.com',
+    },
+  });
+  assert.equal(scrubbed.properties.$current_url, 'https://vesting.fortitude.grexie.com/?tab=grexie');
+  assert.equal(scrubbed.properties.wallet, '[redacted-address]');
+  assert.equal(scrubbed.properties.email, '[redacted-email]');
 });

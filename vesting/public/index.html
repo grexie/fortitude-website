@@ -26,7 +26,9 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
+  <script src="/console-guard.js"></script>
   <script type="module" src="/view.js"></script>
+  <script defer src="/posthog.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -175,7 +177,7 @@
       </div>
     </section>
 
-    <div id="notice" role="status">Connecting to Maranaia Testnet (Chain 4314) via initial REST hydration and live WebSocket updates…</div>
+    <div id="notice" class="ph-no-capture" data-pii="true" role="status">Connecting to Maranaia Testnet (Chain 4314) via initial REST hydration and live WebSocket updates…</div>
 
     <section class="treasuries">
       <div class="heading">
@@ -189,11 +191,11 @@
 
     <noscript>Enable JavaScript to inspect live on-chain vesting state or connect Honeypot.</noscript>
 
-    <dialog id="confirm">
+    <dialog id="confirm" class="ph-no-capture" data-pii="true">
       <div class="kicker">Shielded contract call</div>
-      <h2 id="dialogTitle">Review release</h2>
-      <p id="detail"></p>
-      <p id="destination"></p>
+      <h2 id="dialogTitle" class="ph-no-capture" data-pii="true">Review release</h2>
+      <p id="detail" class="ph-no-capture" data-pii="true"></p>
+      <p id="destination" class="ph-no-capture" data-pii="true"></p>
       <p id="dialogNote">Anyone may trigger this optional permissionless poke into the Grants DAO (Pools 1–4 are also auto-claimed transparently via FORT101V on proposal submit/award, sharing the same on-chain RELEASED counter). The connected wallet pays only the network fee; 100% of vested funds route exclusively to the immutable on-chain destination.</p>
       <div class="actions">
         <button class="plain" id="cancel">Cancel</button>

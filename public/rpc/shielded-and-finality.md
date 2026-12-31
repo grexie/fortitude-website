@@ -2,7 +2,7 @@
 
 ## Shielded Note Scanning & Merkle Witnesses
 
-Wallets scan encrypted shielded notes locally using their ML-KEM-768 viewing key and reconstruct depth-20 KoalaBear Poseidon2 Merkle authentication paths locally before constructing client-side STARK proofs.
+Wallets scan encrypted shielded notes locally using their `FIP-118` **`ML-KEM-1024`** (`forts3:`, `kem_alg = 0x02`) viewing key and reconstruct depth-20 KoalaBear Poseidon2 Merkle authentication paths locally before constructing client-side STARK proofs (while HTTPS/RPC TLS 1.3 transport negotiates hybrid `X25519MLKEM768`).
 
 > **RPC Privacy Best Practice (`PRIVACY-001`):** Production wallets (including Honeypot) MUST sync notes in bulk via **`GET /notes?from=...&limit=1000`** (and `/notes/epoch/{epoch}`) and compute depth-20 Merkle paths locally (`computeLocalNoteMerklePath`), checking spent status against synced block nullifiers. Calling per-note `GET /note-path/{leaf_index}` or `GET /nullifier/{nullifier_hex}` against an untrusted public RPC reveals which specific notes belong to your IP/session! Use per-note/nullifier lookups only against your own self-hosted RPC node, and route public RPC traffic through Tor or a VPN for network-layer privacy.
 

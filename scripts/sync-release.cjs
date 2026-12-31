@@ -19,6 +19,8 @@ const ver = `v${release.version}`;
 const protoVer = `V${release.protocol_version}`;
 const chainId = String(release.chain_id);
 const checkOnly = process.argv.includes("--check");
+const forceFortSync = process.argv.includes("--sync-fort");
+const semverPattern = String.raw`v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?`;
 
 const FIP106_PINNED_SHA256 =
   "12424b44438ac9b0d3e2d2c9b5e3844594123bcf1ee848d6c76628e879a9ea21";
@@ -35,6 +37,21 @@ function replaceRequired(src, label, regex, replacement) {
 }
 
 let drift = 0;
+
+function syncRootFile(relPath, updater) {
+  const fullPath = path.join(webRoot, relPath);
+  const oldContent = fs.readFileSync(fullPath, "utf8");
+  const newContent = updater(oldContent);
+  if (oldContent !== newContent) {
+    if (checkOnly) {
+      console.error(`DRIFT: ${relPath} out of sync with release.json (${ver})`);
+      drift++;
+    } else {
+      fs.writeFileSync(fullPath, newContent, "utf8");
+      console.log(`Updated ${relPath} -> ${ver}`);
+    }
+  }
+}
 
 function syncTextFile(relPath, updater) {
   const fullPath = path.join(pubDir, relPath);
@@ -98,19 +115,19 @@ for (const rel of engRelPaths) {
     out = replaceRequired(
       out,
       `${rel} <title>`,
-      /<title>Fortitude \(FORT\) v\d+\.\d+\.\d+ \|/,
+      new RegExp(`<title>Fortitude \\(FORT\\) ${semverPattern} \\|`),
       `<title>Fortitude (FORT) ${ver} |`
     );
     out = replaceRequired(
       out,
       `${rel} og:title`,
-      /<meta property="og:title" content="Fortitude \(FORT\) v\d+\.\d+\.\d+ \|/,
+      new RegExp(`<meta property="og:title" content="Fortitude \\(FORT\\) ${semverPattern} \\|`),
       `<meta property="og:title" content="Fortitude (FORT) ${ver} |`
     );
     out = replaceRequired(
       out,
       `${rel} twitter:title`,
-      /<meta name="twitter:title" content="Fortitude \(FORT\) v\d+\.\d+\.\d+ \|/,
+      new RegExp(`<meta name="twitter:title" content="Fortitude \\(FORT\\) ${semverPattern} \\|`),
       `<meta name="twitter:title" content="Fortitude (FORT) ${ver} |`
     );
     out = replaceRequired(
@@ -129,25 +146,25 @@ for (const rel of engRelPaths) {
   });
 }
 
-// Additional page-specific checks on overview, privacy, architecture, tx, and homepage
+// Additional page-specific checks on overview, privacy, architecture, tx, skill, manifests, and homepage
 syncTextFile("engineering/index.html", (src) => {
   let out = src;
   out = replaceRequired(
     out,
     "overview win-title",
-    /<span class="win-title">fort v\d+\.\d+\.\d+:/,
+    new RegExp(`<span class="win-title">fort ${semverPattern}:`),
     `<span class="win-title">fort ${ver}:`
   );
   out = replaceRequired(
     out,
     "overview chrome-tag",
-    /<span class="chrome-tag">v\d+\.\d+\.\d+ · chain \d+ · V\d+<\/span>/,
+    new RegExp(`<span class="chrome-tag">${semverPattern} · chain \\d+ · V\\d+<\\/span>`),
     `<span class="chrome-tag">${ver} · chain ${chainId} · ${protoVer}</span>`
   );
   out = replaceRequired(
     out,
     "overview docker image",
-    /ghcr\.io\/grexie\/fortitude:v\d+\.\d+\.\d+/g,
+    new RegExp(`ghcr\\.io\\/grexie\\/fortitude:${semverPattern}`, "g"),
     `ghcr.io/grexie/fortitude:${ver}`
   );
   return out;
@@ -157,7 +174,7 @@ syncTextFile("engineering/privacy/index.html", (src) =>
   replaceRequired(
     src,
     "privacy lab chrome-tag",
-    /<span class="chrome-tag">v\d+\.\d+\.\d+ Lab<\/span>/,
+    new RegExp(`<span class="chrome-tag">${semverPattern} Lab<\\/span>`),
     `<span class="chrome-tag">${ver} Lab</span>`
   )
 );
@@ -167,13 +184,13 @@ syncTextFile("engineering/architecture/index.html", (src) => {
   out = replaceRequired(
     out,
     "architecture hardening eyebrow",
-    /<div class="eyebrow eyebrow-gold">v\d+\.\d+\.\d+ Shielded-Only V\d+ KoalaBear &amp; Security Remediation \([^)]+\)<\/div>/,
+    new RegExp(`<div class="eyebrow eyebrow-gold">${semverPattern} Shielded-Only V\\d+ KoalaBear &amp; Security Remediation \\([^)]+\\)<\\/div>`),
     `<div class="eyebrow eyebrow-gold">${ver} Shielded-Only ${protoVer} KoalaBear &amp; Security Remediation (${release.handoff_ref})</div>`
   );
   out = replaceRequired(
     out,
     "architecture workspace crates heading",
-    /<h3>Workspace Crates \(v\d+\.\d+\.\d+\)<\/h3>/,
+    new RegExp(`<h3>Workspace Crates \\(${semverPattern}\\)<\\/h3>`),
     `<h3>Workspace Crates (${ver})</h3>`
   );
   return out;
@@ -183,8 +200,14 @@ syncTextFile("tx/index.html", (src) => {
   let out = src;
   out = replaceRequired(
     out,
+    "tx meta description",
+    new RegExp(`on Fortitude ${semverPattern} \\(Maranaia Chain \\d+, Protocol V\\d+\\)\\.`),
+    `on Fortitude ${ver} (Maranaia Chain ${chainId}, Protocol ${protoVer}).`
+  );
+  out = replaceRequired(
+    out,
     "tx eyebrow",
-    /<div class="eyebrow">Fortitude v\d+\.\d+\.\d+ \(Maranaia Chain \d+, Protocol V\d+\)<\/div>/,
+    new RegExp(`<div class="eyebrow">Fortitude ${semverPattern} \\(Maranaia Chain \\d+, Protocol V\\d+\\)<\\/div>`),
     `<div class="eyebrow">Fortitude ${ver} (Maranaia Chain ${chainId}, Protocol ${protoVer})</div>`
   );
   out = replaceRequired(
@@ -200,13 +223,69 @@ syncTextFile("index.html", (src) =>
   replaceRequired(
     src,
     "home fort row",
-    /<td><strong>Fortitude<\/strong> <span class="sub">v\d+\.\d+\.\d+, Protocol V\d+<\/span><\/td>/,
+    new RegExp(`<td><strong>Fortitude<\\/strong> <span class="sub">${semverPattern}, Protocol V\\d+<\\/span><\\/td>`),
     `<td><strong>Fortitude</strong> <span class="sub">${ver}, Protocol ${protoVer}</span></td>`
   )
 );
 
+syncTextFile("skill/SKILL.md", (src) => {
+  let out = src;
+  out = replaceRequired(
+    out,
+    "SKILL.md ecosystem release",
+    new RegExp(`ecosystem \\(\\*\\*\`${semverPattern}\`\\*\\*, Protocol V\\d+`),
+    `ecosystem (**\`${ver}\`**, Protocol ${protoVer}`
+  );
+  out = replaceRequired(
+    out,
+    "SKILL.md forc min version",
+    new RegExp(`forc >= \\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?`, "g"),
+    `forc >= ${release.version}`
+  );
+  out = replaceRequired(
+    out,
+    "SKILL.md docker image",
+    new RegExp(`ghcr\\.io\\/grexie\\/fortitude:${semverPattern}`, "g"),
+    `ghcr.io/grexie/fortitude:${ver}`
+  );
+  return out;
+});
+
+syncRootFile("Cargo.toml", (src) =>
+  replaceRequired(
+    src,
+    "Cargo.toml version",
+    /^version = "[^"]+"$/m,
+    `version = "${release.version}"`
+  )
+);
+
+syncRootFile("vesting/Cargo.toml", (src) =>
+  replaceRequired(
+    src,
+    "vesting/Cargo.toml version",
+    /^version = "[^"]+"$/m,
+    `version = "${release.version}"`
+  )
+);
+
+syncRootFile("docker-compose.yml", (src) =>
+  replaceRequired(
+    src,
+    "docker-compose.yml image tag",
+    /fortitude-website:[0-9A-Za-z._-]+/,
+    `fortitude-website:${release.version}`
+  )
+);
+
 // 3. Sync Markdown docs, JSON manifests, and WIT contract interfaces byte-for-byte from grexie/fort
-if (fs.existsSync(fortRoot)) {
+//    when fort/release.json matches release.json (or --sync-fort is explicitly passed).
+const fortReleasePath = path.join(fortRoot, "release.json");
+const fortRelease = fs.existsSync(fortReleasePath)
+  ? JSON.parse(fs.readFileSync(fortReleasePath, "utf8"))
+  : null;
+const fortMatchesRelease = fortRelease && fortRelease.version === release.version;
+if (fs.existsSync(fortRoot) && (forceFortSync || fortMatchesRelease)) {
   const filePairs = [
     ["FORTITUDE.md", "FORTITUDE.md"],
     ["FIR1.md", "FIR1.md"],

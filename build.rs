@@ -17,6 +17,8 @@ const GZ_ASSETS: &[&str] = &[
     "tx.js",
     "home.css",
     "home.js",
+    "console-guard.js",
+    "posthog.js",
     "economics.css",
     "economics.js",
     "styles.css",
@@ -76,7 +78,12 @@ fn main() {
         .split('"')
         .nth(1)
         .unwrap();
-    assert!(version.bytes().all(|b| b.is_ascii_digit() || b == b'.'));
+    assert!(
+        !version.is_empty()
+            && version
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+    );
     println!("cargo:rustc-env=FORT_RELEASE={version}");
     let html = fs::read_to_string("public/engineering/index.html").unwrap();
     let bundle = html

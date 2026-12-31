@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
+const vm = require("node:vm");
 
 const webRoot = path.join(__dirname, "..");
 const pubDir = path.join(webRoot, "public");
@@ -68,7 +69,7 @@ const checks = [
   ["hero chrome-tag", engPages.overview.match(/<span class="chrome-tag">([^<]*chain[^<]*)<\/span>/)?.[1]],
   ["lab chrome-tag", engPages.privacy.match(/<span class="chrome-tag">([^<]*Lab)<\/span>/)?.[1]],
   ["faucet eyebrow", engPages.faucet.match(/<div class="eyebrow">(Fortitude [^<]+)<\/div>/)?.[1]],
-  ["hardening eyebrow", engPages.architecture.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+ Shielded-Only [^<]+)<\/div>/)?.[1]],
+  ["hardening eyebrow", engPages.architecture.match(/<div class="eyebrow eyebrow-gold">(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)? Shielded-Only [^<]+)<\/div>/)?.[1]],
 ];
 
 for (const [label, val] of checks) {
@@ -118,7 +119,7 @@ assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucetBlock));
 assert(engPages.architecture.includes("Local archive tests.") && engPages.architecture.includes("observation mode"));
 assert(engPages.architecture.includes("Raw archive pruning remains disabled"));
 assert(engPages.architecture.includes("KoalaSdrSealAir") && engPages.architecture.includes("FTSEAL03"));
-assert(engPages.privacy.includes("110.44") && engPages.privacy.includes("100.44"));
+assert(engPages.privacy.includes("110.92") && engPages.privacy.includes("100.39"));
 assert(engPages.standards.includes("15M/6M/7M/2M") && engPages.standards.includes("FORT101V") && !engPages.standards.includes("15M/5M/5M/5M"));
 assert(fip101.includes("FORT101V"), "FIP-101.md must document FORT101V transparent DAO vesting auto-claim");
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-116.md"), "utf8").includes("FORT101V"), "FIP-116.md must document FORT101V transparent DAO vesting auto-claim");
@@ -251,5 +252,283 @@ assert(fip102.includes("/readyz") && fip102.includes("Single-host drills do not 
 assert(fip107.includes("zero qualifying field hours"));
 assert(fs.readFileSync(path.join(pubDir, "specs/FIP-108.md"), "utf8").includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
 assert(fs.readFileSync(path.join(pubDir, "specs/FIP-111.md"), "utf8").includes("Pruning remains disabled"));
+
+// W4-M6 checks: DOCS-002 / Codex FRC-01 / DOCS-005 / BENCH-001..002 / Codex DOCS-01 / Grok NETWORK-001
+const newAdminHash = "d3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad";
+const rpcGettingStarted = fs.readFileSync(path.join(pubDir, "rpc/getting-started.md"), "utf8");
+const deferredDoc = fs.readFileSync(path.join(forlicaDir, "deferred-execution.md"), "utf8");
+const secDoc = fs.readFileSync(path.join(forlicaDir, "security-and-auditing.md"), "utf8");
+for (const [label, text] of [
+  ["SKILL.md", skillMd],
+  ["engineering/faucet/index.html", engPages.faucet],
+  ["rpc/getting-started.md", rpcGettingStarted],
+]) {
+  assert(text.includes(newAdminHash), `${label} must use updated admin hash ${newAdminHash}`);
+  assert(!text.includes("79c5bed5"), `${label} must not contain stale 79c5bed5 admin hash`);
+}
+for (const [label, text] of [
+  ["SKILL.md", skillMd],
+  ["forlica/shielded-zk-and-custody.md", custodyDoc],
+  ["forlica/security-and-auditing.md", secDoc],
+]) {
+  assert(text.includes("forts3:"), `${label} must document forts3:`);
+  assert(text.includes("1,813") || text.includes("1813"), `${label} must document 1,813 B sealed envelope`);
+  assert(!text.includes("1,332") && !text.includes("1332 B"), `${label} must not use stale 1,332 B envelope size`);
+}
+assert(
+  deferredDoc.includes("funded_from_custody") && deferredDoc.includes("100%"),
+  "deferred-execution.md must document DEFERRED-001 Option 1 funded_from_custody & 100% burn"
+);
+assert(
+  engPages.faucet.includes("2486bdae") &&
+  engPages.faucet.includes("2,013,730 B") &&
+  engPages.faucet.includes("c3e8e5c0ae340cf99ea366555541f94696f9d63b49a30450edbe1288ef3e394b") &&
+  !engPages.faucet.includes("7924d1dd") &&
+  !engPages.faucet.includes("524,544"),
+  "engineering/faucet/index.html must use finalized V17 2486bdae leaf VK, c3e8e5c0 fort_zk.wasm (2,013,730 B), and 262,144 L2 proof cap"
+);
+assert(
+  brief.includes("c3e8e5c0ae340cf99ea366555541f94696f9d63b49a30450edbe1288ef3e394b") &&
+  brief.includes("2,013,730") &&
+  brief.includes("110.92") &&
+  brief.includes("100.39"),
+  "FORTITUDE.md must include finalized fort_zk_wasm_sha256 (c3e8e5c0, 2,013,730 bytes) and V17 FRI/LogUp constants"
+);
+assert(
+  !/W2-M5|W4-M2|W4-M7a|8062dff4|2,016,399|30f29a77|2,010,320/.test(allEngHtml + "\n" + homeHtml),
+  "public engineering/home HTML must contain zero pre-finalization placeholders or stale fort_zk hashes"
+);
+const readerJs = fs.readFileSync(path.join(pubDir, "reader.js"), "utf8");
+assert(readerJs.includes("forts[123]:"), "reader.js must auto-link forts[123]:");
+assert(txJs.includes("kem_alg"), "tx.js must read dynamic kem_alg");
+const composeYml = fs.readFileSync(path.join(webRoot, "docker-compose.yml"), "utf8");
+assert(composeYml.includes(`fortitude-website:${release.version}`), "docker-compose.yml tag must match release.json");
+const cargoToml = fs.readFileSync(path.join(webRoot, "Cargo.toml"), "utf8");
+const vestingCargoToml = fs.readFileSync(path.join(webRoot, "vesting/Cargo.toml"), "utf8");
+assert(cargoToml.includes(`version = "${release.version}"`) && vestingCargoToml.includes(`version = "${release.version}"`), "Cargo manifests must match release.json");
+const srcLibRs = fs.readFileSync(path.join(webRoot, "src/lib.rs"), "utf8");
+const defaultCsp = srcLibRs.match(/^const DEFAULT_CSP: &str = "([^"]+)";$/m)?.[1] || "";
+assert(defaultCsp && !defaultCsp.includes("rpc.testnet.fortitude.grexie.com"), "Grok NETWORK-001: stale rpc.testnet.fortitude.grexie.com must not be in DEFAULT_CSP");
+assert(srcLibRs.includes('"/release.json"') && srcLibRs.includes('"/wit/"') && srcLibRs.includes("default-src 'none'; sandbox"), "src/lib.rs must serve /release.json, /wit/, and sandbox SVG CSP");
+assert(econJs.includes("v0.8.3") && econJs.includes("5600"), "economics.js must include FIP-118 5,600 B and v0.8.3 prover labels");
+assert(engPages.benchmarks.includes("v0.8.3") && homeHtml.includes("5.6"), "homepage and benchmarks must reflect FIP-118 +960 B/tx and v0.8.3 historical labels");
+assert(rpcNotes.includes("ML-KEM-1024") && rpcNotes.includes("X25519MLKEM768"), "rpc/shielded-and-finality.md must distinguish ML-KEM-1024 from X25519MLKEM768 TLS");
+
+// PostHog Web Analytics (no session replay, env-driven, strict CSP without unsafe-inline/blob:)
+const posthogJs = fs.readFileSync(path.join(pubDir, "posthog.js"), "utf8");
+const vestingPosthogJs = fs.readFileSync(path.join(webRoot, "vesting/public/posthog.js"), "utf8");
+assert.equal(posthogJs, vestingPosthogJs, "public/posthog.js and vesting/public/posthog.js must match");
+assert(posthogJs.includes("disable_session_recording: true"), "posthog.js must disable session recording");
+assert(posthogJs.includes("disable_surveys: true"), "posthog.js must disable surveys");
+assert(posthogJs.includes("mask_all_text: true"), "posthog.js must mask all text");
+assert(posthogJs.includes("mask_all_element_attributes: true"), "posthog.js must mask all element attributes");
+assert(posthogJs.includes("mask_personal_data_properties: true"), "posthog.js must mask personal data properties");
+assert(posthogJs.includes('defaults: "2026-08-30"'), "posthog.js must set defaults: 2026-08-30");
+assert(posthogJs.includes("capture_performance: { web_vitals: true }"), "posthog.js must enable web_vitals");
+assert(posthogJs.includes('person_profiles: "identified_only"'), "posthog.js must restrict person_profiles");
+assert(posthogJs.includes('`${posthogHost}/static/array.js`'), "posthog.js must load array.js from posthogHost");
+assert(!posthogJs.includes("us-assets.i.posthog.com") && !posthogJs.includes("us.i.posthog.com"), "posthog.js must route via POSTHOG_HOST, not hardcode posthog origins");
+assert(!posthogJs.includes("$pageview") && !posthogJs.includes(".identify(") && !/phc_[A-Za-z0-9]/.test(posthogJs) && !posthogJs.includes("p.grexie.com") && !posthogJs.includes("us.posthog.com"), "posthog.js must not hardcode tokens/hosts, identify, or stack manual $pageview");
+
+for (const envPath of [".env.example", "vesting/.env.example"]) {
+  const envSrc = fs.readFileSync(path.join(webRoot, envPath), "utf8");
+  assert(
+    /^POSTHOG_PROJECT_TOKEN=$/m.test(envSrc) && /^POSTHOG_HOST=$/m.test(envSrc) && /^POSTHOG_UI_HOST=$/m.test(envSrc),
+    `${envPath} must define empty PostHog env placeholders`
+  );
+}
+for (const [label, csp] of [
+  ["DEFAULT_CSP", defaultCsp],
+  ["VESTING_CSP", fs.readFileSync(path.join(webRoot, "vesting/src/lib.rs"), "utf8").match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || ""],
+]) {
+  assert(csp.includes("script-src 'self' https://p.grexie.com;"), `${label} must allow only https://p.grexie.com in script-src`);
+  assert(csp.includes("https://p.grexie.com"), `${label} must allow https://p.grexie.com in connect-src`);
+  assert(csp.includes("worker-src 'self' blob:;"), `${label} must allow worker-src 'self' blob: for opt-in replay worker`);
+  assert(!csp.includes("us.i.posthog.com") && !csp.includes("us-assets.i.posthog.com"), `${label} must not reference direct PostHog hosts`);
+  assert(!csp.includes("unsafe-inline") && !csp.includes("script-src 'self' https://p.grexie.com blob:"), `${label} must not allow unsafe-inline or blob: in script-src`);
+}
+const consoleGuardJs = fs.readFileSync(path.join(pubDir, "console-guard.js"), "utf8");
+assert.equal(consoleGuardJs, fs.readFileSync(path.join(webRoot, "vesting/public/console-guard.js"), "utf8"), "console-guard.js must match between main site and vesting");
+for (const [label, html] of [
+  ...Object.entries(engPages),
+  ["home", homeHtml],
+  ["tx", txHtml],
+  ["reader.html", fs.readFileSync(path.join(webRoot, "render/reader.html"), "utf8")],
+  ["vesting/index.html", fs.readFileSync(path.join(webRoot, "vesting/public/index.html"), "utf8")],
+]) {
+  assert(html.includes('<script src="/console-guard.js"></script>'), `${label} must load /console-guard.js early`);
+  assert(html.includes('<script defer src="/posthog.js"></script>'), `${label} must include /posthog.js`);
+}
+for (const needId of ['id="faucet-target"', 'id="faucet-verify"', 'id="faucet-code"', 'id="faucet-gist"', 'id="faucet-output"']) {
+  const tag = engPages.faucet.split("\n").find((l) => l.includes(needId)) || "";
+  assert(tag.includes("ph-no-capture") && tag.includes('data-pii="true"'), `faucet ${needId} must carry ph-no-capture and data-pii="true"`);
+}
+for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id="tx-events-card"']) {
+  const tag = txHtml.split("\n").find((l) => l.includes(needId)) || "";
+  assert(tag.includes("ph-no-capture") && tag.includes('data-pii="true"'), `/tx/ ${needId} must carry ph-no-capture and data-pii="true"`);
+}
+{
+  // Console guard idempotency + PII/secret scrubbing + diagnostic preservation
+  const calls = [];
+  const fakeConsole = {
+    log: (...a) => calls.push(["log", ...a]),
+    info: (...a) => calls.push(["info", ...a]),
+    debug: (...a) => calls.push(["debug", ...a]),
+    warn: (...a) => calls.push(["warn", ...a]),
+    error: (...a) => calls.push(["error", ...a]),
+  };
+  const g = { console: fakeConsole, URL, globalThis: {} };
+  g.globalThis = g;
+  vm.runInNewContext(consoleGuardJs, g);
+  const firstErrorWrapper = fakeConsole.error;
+  vm.runInNewContext(consoleGuardJs, g);
+  assert.equal(fakeConsole.error, firstErrorWrapper, "console-guard.js must be idempotent");
+
+  const causeErr = new TypeError("failed https://alice:s3cr3t@rpc.example.com/tx/" + "a".repeat(64) + "?token=xyz#wc:topic1@2");
+  const outerErr = new Error("user alice@example.com phone 415-555-0199 IP 10.20.30.40 ssn 123-45-6789 card 4111-2222-3333-4444 forts3:" + "b".repeat(30));
+  outerErr.cause = causeErr;
+  outerErr.code = -32005;
+  outerErr.status = 502;
+  outerErr.method = "fort_sendRawTransaction";
+  outerErr.address = "fort1secretaddress12345678901234567890";
+  const cyc = { ok: true, status: 400, secret: "my-secret", jwt: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.sig12345", wallet: "0x" + "c".repeat(40) };
+  cyc.self = cyc;
+  fakeConsole.error("[fortitude:faucet] claim failed", outerErr, cyc);
+  assert.equal(calls.length, 1);
+  const [lvl, tag, errOut, metaOut] = calls[0];
+  assert.equal(lvl, "error");
+  assert.equal(tag, "[fortitude:faucet] claim failed");
+  assert.equal(errOut.name, "Error");
+  assert.equal(errOut.code, -32005);
+  assert.equal(errOut.status, 502);
+  assert.equal(errOut.method, "fort_sendRawTransaction");
+  assert.equal(errOut.address, "[redacted]");
+  assert(typeof errOut.stack === "string" && errOut.stack.includes("claims.cjs"), "Error stack frames preserved");
+  assert(!/alice@example\.com|415-555-0199|10\.20\.30\.40|123-45-6789|4111-2222|forts3:|s3cr3t|xyz|wc:topic|fort1secret/i.test(JSON.stringify(calls[0])), "console-guard leaked PII/secret");
+  assert(errOut.cause.message.includes("https://rpc.example.com/tx/[redacted]?token=[redacted]"), `redacted URL path lost: ${errOut.cause.message}`);
+  assert.equal(metaOut.status, 400);
+  assert.equal(metaOut.secret, "[redacted]");
+  assert.equal(metaOut.jwt, "[redacted]");
+  assert.equal(metaOut.wallet, "[redacted]");
+  assert.equal(metaOut.self, "[circular]");
+}
+{
+  // No-op when meta tags are unset; support bridge is frozen & returns unsupported cleanly
+  let appended = [];
+  const winUnset = {};
+  const docUnset = { querySelector: () => null, createElement: () => ({ addEventListener() {} }), head: { appendChild: (el) => appended.push(el) } };
+  vm.runInNewContext(posthogJs, { document: docUnset, window: winUnset, URL, URLSearchParams });
+  assert.equal(appended.length, 0, "posthog.js must be a clean no-op when unconfigured");
+  assert.equal(Object.isFrozen(winUnset.__grexieSupportReplay), true, "__grexieSupportReplay must be frozen");
+  assert.deepEqual({ ...winUnset.__grexieSupportReplay.optInSessionReplay() }, {
+    supported: false,
+    active: false,
+    sessionId: null,
+    replayUrl: null,
+  });
+  assert.equal(winUnset.__grexieSupportReplay.isSessionReplayActive(), false);
+  assert.equal(winUnset.__grexieSupportReplay.getSessionId(), null);
+
+  // Initializes cleanly with exact config + session_recording opt-in readiness + frozen bridge + before_send scrubber
+  appended = [];
+  let initCalls = [];
+  let recStarted = false;
+  let startArgs = null;
+  const win = {
+    posthog: {
+      init: (t, cfg) => initCalls.push([t, cfg]),
+      startSessionRecording: (opts) => { startArgs = opts; recStarted = true; },
+      stopSessionRecording: () => { recStarted = false; },
+      sessionRecordingStarted: () => recStarted,
+      get_session_id: () => "sess_123",
+      get_session_replay_url: () => "https://us.posthog.com/project/1/replay/sess_123",
+    },
+  };
+  const docSet = {
+    querySelector: (sel) => {
+      if (sel.includes("posthog-token")) return { getAttribute: () => "phc_test_token_123" };
+      if (sel.includes("posthog-ui-host")) return { getAttribute: () => "https://us.posthog.com" };
+      if (sel.includes("posthog-host")) return { getAttribute: () => "https://p.grexie.com" };
+      return null;
+    },
+    createElement: () => ({ listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } }),
+    head: { appendChild: (el) => appended.push(el) },
+  };
+  vm.runInNewContext(posthogJs, { document: docSet, window: win, URL, URLSearchParams });
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].src, "https://p.grexie.com/static/array.js");
+  appended[0].listeners.load();
+  assert.equal(initCalls.length, 1);
+  const [initTok, initCfg] = initCalls[0];
+  assert.equal(initTok, "phc_test_token_123");
+  assert.equal(initCfg.api_host, "https://p.grexie.com");
+  assert.equal(initCfg.ui_host, "https://us.posthog.com");
+  assert.equal(initCfg.defaults, "2026-08-30");
+  assert.equal(initCfg.disable_session_recording, true);
+  assert.equal(initCfg.disable_surveys, true);
+  assert.equal(initCfg.capture_performance?.web_vitals, true);
+  assert.equal(initCfg.person_profiles, "identified_only");
+  assert.equal(typeof initCfg.person_profiles, "string");
+  assert.equal(initCfg.mask_all_text, true);
+  assert.equal(initCfg.mask_all_element_attributes, true);
+  assert.equal(initCfg.mask_personal_data_properties, true);
+  assert.equal(typeof initCfg.before_send, "function");
+
+  const sr = initCfg.session_recording;
+  assert.equal(sr.maskAllInputs, true);
+  assert(sr.blockSelector.includes(".ph-no-capture") && sr.blockSelector.includes("[data-pii]") && sr.blockSelector.includes("[data-qr]"));
+  assert.equal(sr.maskTextSelector, ".ph-mask, [data-pii-text]");
+  assert.equal(sr.recordHeaders, false);
+  assert.equal(sr.recordBody, false);
+  assert.equal(sr.recordCrossOriginIframes, false);
+  assert.equal(sr.maskTextFn("sent to alice@example.com forts3:" + "z".repeat(25)), "sent to [redacted-email] [redacted-address]");
+  assert.equal(sr.maskAttributeFn("data-wallet", "fort1xyz"), "[redacted]");
+  assert.equal(sr.maskAttributeFn("href", "https://fortitude.grexie.com/tx/" + "a".repeat(64) + "?token=1#frag"), "https://fortitude.grexie.com/tx/[redacted-hash]");
+  const netReq = sr.maskCapturedNetworkRequestFn({
+    isInitial: true,
+    name: "https://fortitude.grexie.com/forts3:secret1234567890123456?utm_source=x&secret=y#hash",
+    requestHeaders: { Authorization: "Bearer secret" },
+    responseBody: "{\"secret\":1}",
+  });
+  assert.equal(netReq.name, "https://fortitude.grexie.com/[redacted-address]?utm_source=x");
+  assert.equal(netReq.requestHeaders, undefined);
+  assert.equal(netReq.responseBody, undefined);
+
+  assert.equal(win.__grexieSupportReplay.isSessionReplayActive(), false);
+  const optRes = win.__grexieSupportReplay.optInSessionReplay();
+  assert.deepEqual({ ...startArgs }, { sampling: true, linked_flag: true, url_trigger: true, event_trigger: true });
+  assert.deepEqual({ ...optRes }, {
+    supported: true,
+    active: true,
+    sessionId: "sess_123",
+    replayUrl: "https://us.posthog.com/project/1/replay/sess_123",
+  });
+  assert.equal(win.__grexieSupportReplay.getSessionId(), "sess_123");
+  win.__grexieSupportReplay.optOutSessionReplay();
+  assert.equal(win.__grexieSupportReplay.isSessionReplayActive(), false);
+
+  const scrubbed = initCfg.before_send({
+    event: "$pageview",
+    properties: {
+      $current_url: "https://fortitude.grexie.com/tx/" + "a".repeat(64) + "?utm_source=docs&address=fort1secretaddr12345678901234567890&token=secret#wc:123@2?symKey=abc",
+      $pathname: "/wallet/fort1qqqqqqqqqqqqqqqqqqqqqqqqqqq/0x1234567890abcdef1234/550e8400-e29b-41d4-a716-446655440000",
+      $referrer: "https://vesting.fortitude.grexie.com/forts3:secretKeyMaterial123456789012345?network=maranaia&secret=leak#frag",
+      $initial_referrer: "https://example.com/cb?code=oauthsecret&utm_medium=web#hash",
+      $prev_pageview_pathname: "/engineering/faucet/?tab=claims&gist=abc",
+      $elements: [{ tag_name: "button", $el_text: "Secret Balance", attr__value: "fort1abc", text: "raw" }],
+      note: "user alice@example.com from 192.168.1.42 / 2001:0db8:85a3:0000:0000:8a2e:0370:7334 sent forts3:" + "x".repeat(30) + " wc:topic123@2?relay=foo Bearer tok_abc.123 eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.sig12345 phc_AbCdEfGhIjKlMnOpQrStUvWxYz 0x" + "f".repeat(40),
+    },
+  });
+  const p = scrubbed.properties;
+  assert.equal(p.$current_url, "https://fortitude.grexie.com/tx/[redacted-hash]?utm_source=docs");
+  assert.equal(p.$pathname, "/wallet/[redacted-address]/[redacted-hex]/[redacted-uuid]");
+  assert.equal(p.$referrer, "https://vesting.fortitude.grexie.com/[redacted-address]?network=maranaia");
+  assert.equal(p.$initial_referrer, "https://example.com/cb?utm_medium=web");
+  assert.equal(p.$prev_pageview_pathname, "/engineering/faucet/?tab=claims");
+  assert.equal(p.$elements[0].$el_text, undefined);
+  assert.equal(p.$elements[0].attr__value, undefined);
+  assert.equal(p.$elements[0].text, undefined);
+  assert(!/alice@example\.com|192\.168\.1\.42|2001:0db8|forts3:|wc:topic|tok_abc|eyJhbGci|phc_AbCd|0xffffff/i.test(p.note), `secret leaked in scrubbed note: ${p.note}`);
+}
 
 console.log(`claims.cjs PASS (${ver}, chain=${chain}, proto=${proto}, script=${m[1]}, style=${style[1]}, fip106=${fip106Hash.slice(0, 12)})`);

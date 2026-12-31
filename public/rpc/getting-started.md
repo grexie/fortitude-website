@@ -12,7 +12,7 @@ curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/readyz
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/status | jq '{version, chain_id, protocol_version, height, finalized_height, history_synced_floor, earliest_historical_state_height}'
 ```
 
-> **Live on Maranaia (`v0.8.11` / Protocol `V16`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply`, `FIP-117` `/deferred` queue & Phase 0 receipts/logs, and `POST /prover/submit-batch` are active on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
+> **Live on Maranaia (`v0.9.0` / Protocol `V17`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply`, `FIP-117` `/deferred` queue & Phase 0 receipts/logs, and `POST /prover/submit-batch` are active on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
 
 ## 2. JSON-RPC 2.0 vs REST Conventions
 
@@ -76,7 +76,7 @@ import {
 const CHAIN_ID = 4314;
 // Pin the genesis hash & validator roster out-of-band (never trust RPC-supplied validator lists).
 const PINNED_GENESIS_HASH = hexToBytes(
-  "0x79c5bed52116e8416992857aa4c56ef8a3523dabb480bcf6d9274554b0cf51cd"
+  "0xd3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad"
 );
 
 const client = new FortitudeRpcClient("https://rpc.testnet-maranaia.fortitude.grexie.com");

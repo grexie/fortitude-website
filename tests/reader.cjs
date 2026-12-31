@@ -124,7 +124,49 @@ function assertSocialMeta(html, label) {
   const json = await fetch(origin + "/specs/FIP-106-inputs.json", { headers: { accept: browser } });
   assert.match(json.headers.get("content-type"), /^application\/json/);
   assert.equal(await json.text(), fs.readFileSync(path.join(root, "specs/FIP-106-inputs.json"), "utf8"));
-  console.log("PASS", docs.length, "documents, social meta for all pages & bots, MathML integrity, blog RSS/404s, anchors, aliases, HEAD, JSON and 404");
+
+  // DOCS-002 / DOCS-005 / Grok NETWORK-001 HTTP checks
+  const relRes = await fetch(origin + "/release.json");
+  assert.equal(relRes.status, 200);
+  assert.match(relRes.headers.get("content-type"), /^application\/json/);
+  assert.equal(await relRes.text(), fs.readFileSync(path.join(__dirname, "../release.json"), "utf8"));
+
+  const witRedir = await fetch(origin + "/wit", { redirect: "manual" });
+  assert.equal(witRedir.status, 301);
+  assert.equal(witRedir.headers.get("location"), "/wit/");
+
+  const witIdx = await fetch(origin + "/wit/", { headers: { accept: browser } });
+  assert.equal(witIdx.status, 200);
+  assert.match(witIdx.headers.get("content-type"), /^text\/html/);
+  const witHtml = await witIdx.text();
+  assert.ok(witHtml.includes("/wit/contract.wit") && witHtml.includes("chain-state.wit"), "/wit/ must list WIT contracts");
+
+  const svgRes = await fetch(origin + "/tokens/tfrc20.svg");
+  assert.equal(svgRes.status, 200);
+  assert.equal(svgRes.headers.get("content-security-policy"), "default-src 'none'; sandbox");
+
+  const homeCsp = (await fetch(origin + "/")).headers.get("content-security-policy") || "";
+  assert.ok(!homeCsp.includes("rpc.testnet.fortitude.grexie.com"), "Grok NETWORK-001: stale rpc.testnet.fortitude.grexie.com must not appear in CSP");
+  assert.ok(homeCsp.includes("rpc.testnet-maranaia.fortitude.grexie.com"));
+  assert.ok(homeCsp.includes("script-src 'self' https://p.grexie.com;"), "CSP must allow https://p.grexie.com in script-src");
+  assert.ok(homeCsp.includes("https://p.grexie.com"), "CSP must allow https://p.grexie.com in connect-src");
+  assert.ok(homeCsp.includes("worker-src 'self' blob:;"), "CSP must allow worker-src 'self' blob: for opt-in replay worker");
+  assert.ok(!homeCsp.includes("us.i.posthog.com") && !homeCsp.includes("us-assets.i.posthog.com"), "CSP must not allow direct PostHog domains");
+  assert.ok(!homeCsp.includes("unsafe-inline") && !homeCsp.includes("script-src 'self' https://p.grexie.com blob:"), "CSP must disallow unsafe-inline and blob: in script-src");
+
+  const cgRes = await fetch(origin + "/console-guard.js");
+  assert.equal(cgRes.status, 200);
+  assert.match(cgRes.headers.get("content-type"), /^application\/javascript/);
+  assert.equal(await cgRes.text(), fs.readFileSync(path.join(root, "console-guard.js"), "utf8"));
+
+  const posthogRes = await fetch(origin + "/posthog.js");
+  assert.equal(posthogRes.status, 200);
+  assert.match(posthogRes.headers.get("content-type"), /^application\/javascript/);
+  const posthogBody = await posthogRes.text();
+  assert.equal(posthogBody, fs.readFileSync(path.join(root, "posthog.js"), "utf8"));
+  assert.ok(posthogBody.includes("disable_session_recording: true") && posthogBody.includes("__grexieSupportReplay"));
+
+  console.log("PASS", docs.length, "documents, social meta for all pages & bots, MathML integrity, blog RSS/404s, anchors, aliases, HEAD, JSON, /release.json, /wit/, SVG sandbox CSP, and 404");
 })().catch((e) => {
   console.error(e);
   process.exitCode = 1;
