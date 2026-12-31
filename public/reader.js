@@ -84,3 +84,24 @@ for (const table of document.querySelectorAll("article table")) {
   }
   table.classList.add("stackable");
 }
+
+// Open Grexie Support in a fresh chat scoped to the current page for `[contact]` / replaced email triggers.
+if (!window.__grexieSupportContactWired) {
+  window.__grexieSupportContactWired = true;
+  document.addEventListener("click", (event) => {
+    const trigger =
+      event.target && typeof event.target.closest === "function"
+        ? event.target.closest('[data-grexie-support-action="new-chat"]')
+        : null;
+    if (!trigger) return;
+    event.preventDefault();
+    const api = window.GrexieSupport;
+    if (api && typeof api.openNewChat === "function") {
+      api.openNewChat();
+    } else if (api && typeof api.newChat === "function") {
+      api.newChat();
+    } else {
+      window.open("https://hello.grexie.com", "_blank", "noopener,noreferrer");
+    }
+  });
+}

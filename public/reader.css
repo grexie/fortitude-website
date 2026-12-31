@@ -676,3 +676,33 @@ math { font-size: 1.02em; }
   background: #fafaf8;
   color: #52525b;
 }
+
+.grexie-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  margin: 0 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(78, 42, 158, 0.28);
+  background: rgba(78, 42, 158, 0.08);
+  color: #4e2a9e;
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.grexie-contact-btn:hover {
+  background: #4e2a9e;
+  border-color: #4e2a9e;
+  color: #ffffff;
+}
+
+.grexie-contact-btn:focus-visible {
+  outline: 2px solid #4e2a9e;
+  outline-offset: 2px;
+}

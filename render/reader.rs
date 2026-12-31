@@ -1,7 +1,69 @@
 //! Compile the standards into self-contained HTML. No Markdown parser ships in Wasm.
-use pulldown_cmark::{html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{
+    html, BrokenLink, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
+};
 use std::collections::HashSet;
 use std::fmt::Write;
+
+pub(crate) const CONTACT_LINK_SENTINEL: &str = "grexie-support:new-chat";
+const CONTACT_DEFAULT_LABEL: &str = "Contact us";
+
+pub(crate) fn is_hello_mailto(url: &str) -> bool {
+    let trimmed = url.trim();
+    trimmed.eq_ignore_ascii_case("mailto:hello@grexie.com")
+}
+
+pub(crate) fn is_contact_dest(url: &str) -> bool {
+    let trimmed = url.trim();
+    trimmed.eq_ignore_ascii_case(CONTACT_LINK_SENTINEL)
+        || trimmed.eq_ignore_ascii_case("contact")
+        || is_hello_mailto(trimmed)
+}
+
+pub(crate) fn render_contact_button(raw_label: &str) -> String {
+    let trimmed = raw_label.trim();
+    let label = if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("contact")
+        || trimmed.eq_ignore_ascii_case("hello@grexie.com")
+    {
+        CONTACT_DEFAULT_LABEL
+    } else {
+        trimmed
+    };
+    format!(
+        r#"<button type="button" class="grexie-contact-btn" data-grexie-support-action="new-chat" aria-label="Start a new Grexie Support chat for this page">{}</button>"#,
+        escape(label)
+    )
+}
+
+/// Replaces plain-text `hello@grexie.com` occurrences (case-insensitive) with the Grexie Support
+/// contact button, returning `Some(html)` when at least one replacement occurred.
+pub(crate) fn replace_hello_email_in_text(text: &str) -> Option<String> {
+    let lower = text.to_ascii_lowercase();
+    let needle = "hello@grexie.com";
+    if !lower.contains(needle) {
+        return None;
+    }
+    let mut out = String::with_capacity(text.len() + 128);
+    let mut pos = 0usize;
+    while let Some(rel) = lower[pos..].find(needle) {
+        let idx = pos + rel;
+        let end = idx + needle.len();
+        let prev_is_email_char = idx > 0
+            && text.as_bytes()[idx - 1].is_ascii_alphanumeric();
+        let next_is_email_char = end < text.len()
+            && text.as_bytes()[end].is_ascii_alphanumeric();
+        if prev_is_email_char || next_is_email_char {
+            out.push_str(&escape(&text[pos..end]));
+        } else {
+            out.push_str(&escape(&text[pos..idx]));
+            out.push_str(&render_contact_button(CONTACT_DEFAULT_LABEL));
+        }
+        pos = end;
+    }
+    out.push_str(&escape(&text[pos..]));
+    Some(out)
+}
 
 pub(crate) fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -118,10 +180,44 @@ impl Document<'_> {
             | Options::ENABLE_MATH;
         let mut events = Vec::new();
         let mut linked = false;
+        let mut contact_link: Option<String> = None;
         let mut heading = None;
         let mut label = String::new();
         let mut code_block: Option<(String, String)> = None;
-        for event in Parser::new_ext(input, options) {
+        let mut broken_cb = |bl: BrokenLink<'_>| {
+            if bl.reference.trim().eq_ignore_ascii_case("contact") {
+                Some((
+                    CONTACT_LINK_SENTINEL.into(),
+                    "Start a new Grexie Support chat for this page".into(),
+                ))
+            } else {
+                None
+            }
+        };
+        for event in Parser::new_with_broken_link_callback(input, options, Some(&mut broken_cb)) {
+            if let Some(mut clabel) = contact_link.take() {
+                match event {
+                    Event::Text(t) | Event::Code(t) => {
+                        clabel.push_str(&t);
+                        contact_link = Some(clabel);
+                        continue;
+                    }
+                    Event::SoftBreak | Event::HardBreak => {
+                        clabel.push(' ');
+                        contact_link = Some(clabel);
+                        continue;
+                    }
+                    Event::End(TagEnd::Link) => {
+                        linked = false;
+                        events.push(Event::InlineHtml(render_contact_button(&clabel).into()));
+                        continue;
+                    }
+                    _ => {
+                        contact_link = Some(clabel);
+                        continue;
+                    }
+                }
+            }
             if let Some((lang, mut buf)) = code_block.take() {
                 match event {
                     Event::Text(t) => {
@@ -213,6 +309,10 @@ impl Document<'_> {
                     id,
                 }) => {
                     linked = true;
+                    if is_contact_dest(&dest_url) {
+                        contact_link = Some(String::new());
+                        continue;
+                    }
                     Event::Start(Tag::Link {
                         link_type,
                         dest_url: href(&dest_url, self.section_root).into(),
@@ -223,6 +323,13 @@ impl Document<'_> {
                 Event::End(TagEnd::Link) => {
                     linked = false;
                     event
+                }
+                Event::Text(ref t) if !linked => {
+                    if let Some(replaced) = replace_hello_email_in_text(t) {
+                        Event::InlineHtml(replaced.into())
+                    } else {
+                        event
+                    }
                 }
                 Event::Start(Tag::Image { .. }) | Event::End(TagEnd::Image) => continue,
                 Event::Code(ref code)
@@ -1288,5 +1395,26 @@ mod tests {
 
         let langle_out = render_mathml(r"\langle x \rangle", false);
         assert!(!langle_out.contains("&lang;") && !langle_out.contains("&rang;"), "XML-invalid named entity leaked: {langle_out}");
+    }
+
+    #[test]
+    fn contact_helper_and_hello_email_render_support_button() {
+        let files: Vec<String> = Vec::new();
+        let mut doc = Document {
+            files: &files,
+            section_root: "/specs/",
+            anchors: HashSet::new(),
+            contents: String::new(),
+        };
+        let md = "Need help? [contact] or [Talk to us][contact] or [Ask](contact). Email hello@grexie.com or [Email](mailto:hello@grexie.com). Code `[contact]` and `hello@grexie.com` stay literal.";
+        let out = doc.markdown(md);
+        assert!(out.contains(r#"data-grexie-support-action="new-chat""#), "missing support button: {out}");
+        assert!(out.contains(">Contact us</button>"), "missing default label: {out}");
+        assert!(out.contains(">Talk to us</button>"), "missing custom reference label: {out}");
+        assert!(out.contains(">Ask</button>"), "missing custom inline label: {out}");
+        assert!(out.contains(">Email</button>"), "missing mailto custom label: {out}");
+        assert!(!out.contains("mailto:hello@grexie.com"), "mailto:hello@grexie.com must be replaced: {out}");
+        assert!(out.contains("<code>[contact]</code>"), "inline code [contact] must stay literal: {out}");
+        assert!(out.contains("<code>hello@grexie.com</code>"), "inline code email must stay literal: {out}");
     }
 }

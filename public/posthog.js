@@ -249,6 +249,25 @@
 
   if (typeof window !== "undefined") {
     window.__grexieSupportReplay = supportReplayBridge;
+    if (typeof document !== "undefined" && !window.__grexieSupportContactWired) {
+      window.__grexieSupportContactWired = true;
+      document.addEventListener("click", (event) => {
+        const trigger =
+          event.target && typeof event.target.closest === "function"
+            ? event.target.closest('[data-grexie-support-action="new-chat"]')
+            : null;
+        if (!trigger) return;
+        event.preventDefault();
+        const api = window.GrexieSupport;
+        if (api && typeof api.openNewChat === "function") {
+          api.openNewChat();
+        } else if (api && typeof api.newChat === "function") {
+          api.newChat();
+        } else {
+          window.open("https://hello.grexie.com", "_blank", "noopener,noreferrer");
+        }
+      });
+    }
   }
 
   if (typeof document === "undefined") return;

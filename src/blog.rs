@@ -11,8 +11,13 @@
 //!   S3-backed images, optional `index.json` manifest fast-path (avoiding per-request S3 fan-out),
 //!   and left-sidebar TOC headed by the post title. All raw HTML in Markdown is escaped as text.
 
-use crate::reader::{escape, highlight_code, is_safe_mailto, render_mathml, truncate_summary};
-use pulldown_cmark::{html, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use crate::reader::{
+    escape, highlight_code, is_contact_dest, is_safe_mailto, render_contact_button, render_mathml,
+    replace_hello_email_in_text, truncate_summary, CONTACT_LINK_SENTINEL,
+};
+use pulldown_cmark::{
+    html, BrokenLink, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd,
+};
 use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::fs::{self, File};
@@ -985,9 +990,42 @@ fn render_blog_markdown(input: &str) -> (String, String) {
     let mut heading_label = String::new();
     let mut code_block: Option<(String, String)> = None;
     let mut img_state: Option<(String, String, String)> = None; // (src, title, alt)
+    let mut contact_link: Option<String> = None;
     let mut custom_link_stack: Vec<bool> = Vec::new();
+    let mut broken_cb = |bl: BrokenLink<'_>| {
+        if bl.reference.trim().eq_ignore_ascii_case("contact") {
+            Some((
+                CONTACT_LINK_SENTINEL.into(),
+                "Start a new Grexie Support chat for this page".into(),
+            ))
+        } else {
+            None
+        }
+    };
 
-    for event in Parser::new_ext(input, options) {
+    for event in Parser::new_with_broken_link_callback(input, options, Some(&mut broken_cb)) {
+        if let Some(mut clabel) = contact_link.take() {
+            match event {
+                Event::Text(t) | Event::Code(t) => {
+                    clabel.push_str(&t);
+                    contact_link = Some(clabel);
+                    continue;
+                }
+                Event::SoftBreak | Event::HardBreak => {
+                    clabel.push(' ');
+                    contact_link = Some(clabel);
+                    continue;
+                }
+                Event::End(TagEnd::Link) => {
+                    events.push(Event::InlineHtml(render_contact_button(&clabel).into()));
+                    continue;
+                }
+                _ => {
+                    contact_link = Some(clabel);
+                    continue;
+                }
+            }
+        }
         if let Some((src, title, mut alt)) = img_state.take() {
             match event {
                 Event::Text(t) | Event::Code(t) => {
@@ -1135,6 +1173,10 @@ fn render_blog_markdown(input: &str) -> (String, String) {
                 title,
                 id,
             }) => {
+                if is_contact_dest(&dest_url) {
+                    contact_link = Some(String::new());
+                    continue;
+                }
                 let resolved = resolve_blog_link_url(&dest_url);
                 if resolved.starts_with('#') || resolved.starts_with("mailto:") {
                     custom_link_stack.push(false);
@@ -1165,6 +1207,13 @@ fn render_blog_markdown(input: &str) -> (String, String) {
                     Event::InlineHtml("</a>".into())
                 } else {
                     Event::End(TagEnd::Link)
+                }
+            }
+            Event::Text(ref t) if custom_link_stack.is_empty() => {
+                if let Some(replaced) = replace_hello_email_in_text(t) {
+                    Event::InlineHtml(replaced.into())
+                } else {
+                    event
                 }
             }
             Event::Start(Tag::Table(_)) => {
@@ -1235,9 +1284,9 @@ fn render_blog_shell(
   <link rel="canonical" href="https://fortitude.grexie.com/{canonical_path}">
   <link rel="alternate" type="application/rss+xml" title="Fortitude Blog" href="https://fortitude.grexie.com/blog/rss.xml">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/reader.css?v=9">
+  <link rel="stylesheet" href="/reader.css?v=10">
   <script src="/console-guard.js"></script>
-  <script defer src="/reader.js?v=2"></script>
+  <script defer src="/reader.js?v=3"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>
 </head>
@@ -1654,11 +1703,25 @@ mod tests {
 
     #[test]
     fn blog_links_allow_strict_mailto_and_block_dangerous_schemes() {
-        let (html, _) = render_blog_markdown("[Email](mailto:hello@grexie.com) [Bad](javascript:alert(1)) [Inject](mailto:a@b.com?body=x)");
-        assert!(html.contains(r#"href="mailto:hello@grexie.com""#), "missing mailto: {html}");
-        assert!(!html.contains(r#"href="mailto:hello@grexie.com" target="_blank""#), "mailto should not open blank tab: {html}");
+        let (html, _) = render_blog_markdown("[Security](mailto:security@grexie.com) [Bad](javascript:alert(1)) [Inject](mailto:a@b.com?body=x)");
+        assert!(html.contains(r#"href="mailto:security@grexie.com""#), "missing mailto: {html}");
+        assert!(!html.contains(r#"href="mailto:security@grexie.com" target="_blank""#), "mailto should not open blank tab: {html}");
         assert!(!html.contains("javascript:"), "js URI leaked: {html}");
         assert!(!html.contains("body=x"), "mailto query header leaked: {html}");
+    }
+
+    #[test]
+    fn blog_contact_helper_and_hello_email_render_support_button() {
+        let (html, _) = render_blog_markdown(
+            "Questions? [contact] or [Chat with us][contact] or [Reach out](contact). Or hello@grexie.com / [hello@grexie.com](mailto:hello@grexie.com). Literal `[contact]` and `hello@grexie.com`.",
+        );
+        assert!(html.contains(r#"data-grexie-support-action="new-chat""#), "missing support button: {html}");
+        assert!(html.contains(">Contact us</button>"), "missing default label: {html}");
+        assert!(html.contains(">Chat with us</button>"), "missing custom reference label: {html}");
+        assert!(html.contains(">Reach out</button>"), "missing custom inline label: {html}");
+        assert!(!html.contains("mailto:hello@grexie.com"), "mailto:hello@grexie.com must be replaced: {html}");
+        assert!(html.contains("<code>[contact]</code>"), "inline code [contact] must stay literal: {html}");
+        assert!(html.contains("<code>hello@grexie.com</code>"), "inline code email must stay literal: {html}");
     }
 
     #[test]
