@@ -35,6 +35,7 @@ const healthyInfo = {
     "https://fortitude.grexie.com/quickstart",
   ],
   fort_enabled: true,
+  frc20_enabled: true,
   tfrc20_enabled: true,
   chain_id: 4314,
   github_account_cooldown_seconds: 86400,
@@ -133,8 +134,9 @@ async function run(mode) {
           enabled: mode !== "disabled",
           ...({
             oldFort: { fort_drip_amount: "10000000000000000000" },
-            oldToken: { frc20_drip_amount: "1000000000000000000000" },
-            noCap: { frc20_drip_amount: undefined },
+            oldToken: { frc20_enabled: true, frc20_drip_amount: "1000000000000000000000" },
+            noCap: { frc20_enabled: true, frc20_drip_amount: undefined },
+            fortOnly: { frc20_enabled: false, frc20_drip_amount: null },
             shortWindow: { github_account_cooldown_seconds: 86399 },
             gistLegacy: { verification: "github-gist-v1", github_oauth_client_id: undefined },
           }[mode] || {}),
@@ -221,6 +223,18 @@ async function run(mode) {
   } else if (mode === "callback-bad-state") {
     assert.equal(calls.length, 2);
     assert.match(get("faucet-output").textContent, /mismatch|expired/);
+  } else if (mode === "fortOnly") {
+    assert.equal(badge.textContent, "LIVE · Chain 4314 · V17 Shielded · #25 · 25 certs");
+    assert.equal(btn.disabled, false);
+    get("faucet-asset").value = "FRC20";
+    get("faucet-target").value = "11".repeat(32);
+    await btn.click();
+    assert.equal(assignedUrl, null, "disabled tFRC20 must not redirect");
+    assert.match(get("faucet-output").textContent, /tFRC20 faucet drips are currently unavailable/);
+    get("faucet-asset").value = "FORT_SHIELDED";
+    get("faucet-target").value = "forts3:" + "B".repeat(2140);
+    await btn.click();
+    assert(assignedUrl && assignedUrl.startsWith("https://github.com/login/oauth/authorize?"), "FORT_SHIELDED must stay live when frc20_enabled=false");
   } else if (mode === "healthy") {
     assert.equal(badge.textContent, "LIVE · Chain 4314 · V17 Shielded · #25 · 25 certs");
     assert.equal(btn.disabled, false);
@@ -266,6 +280,7 @@ async function run(mode) {
 (async () => {
   for (const mode of [
     "healthy",
+    "fortOnly",
     "callback-fort",
     "callback-frc20",
     "callback-invalid",

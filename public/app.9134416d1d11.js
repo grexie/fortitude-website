@@ -514,10 +514,14 @@
           `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled} verification=${info.verification}`
         );
       }
+      const frc20Enabled = info.frc20_enabled === true;
+      const frc20LimitOk = frc20Enabled
+        ? info.frc20_drip_amount === "10000000000000000000"
+        : info.frc20_drip_amount === null || info.frc20_drip_amount === undefined;
       if (
         info.github_account_cooldown_seconds !== 86400 ||
         info.fort_drip_amount !== "500000000000000000" ||
-        info.frc20_drip_amount !== "10000000000000000000"
+        !frc20LimitOk
       ) {
         throw new Error("The writer has not confirmed the daily limits. Try again later.");
       }
@@ -554,6 +558,11 @@
     const asset = assetField.value;
     const target = (targetField.value || "").trim();
     const native = asset === "FORT_SHIELDED";
+    if (!native && faucetInfo.frc20_enabled !== true) {
+      faucetOutEl.textContent =
+        "tFRC20 faucet drips are currently unavailable on this RPC writer. Select Shielded Native FORT (0.5 FORT).";
+      return;
+    }
     const validShielded = /^forts3:[A-Za-z0-9_-]{2140}$/.test(target);
     if (
       native
