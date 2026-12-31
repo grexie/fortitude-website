@@ -513,6 +513,15 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
   const scrubbed = initCfg.before_send({
     event: "$pageview",
     properties: {
+      token: "phc_test_token_123",
+      $raw_user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      $session_id: "019b72a1-2345-7678-9012-345678901234",
+      utm_source: "aads",
+      utm_medium: "text",
+      utm_campaign: "test1",
+      $session_entry_utm_source: "aads",
+      $session_entry_utm_campaign: "test1",
+      $session_entry_url: "https://fortitude.grexie.com/?utm_source=aads&utm_medium=text&utm_campaign=test1&secret=drop",
       $current_url: "https://fortitude.grexie.com/tx/" + "a".repeat(64) + "?utm_source=docs&address=fort1secretaddr12345678901234567890&token=secret#wc:123@2?symKey=abc",
       $pathname: "/wallet/fort1qqqqqqqqqqqqqqqqqqqqqqqqqqq/0x1234567890abcdef1234/550e8400-e29b-41d4-a716-446655440000",
       $referrer: "https://vesting.fortitude.grexie.com/forts3:secretKeyMaterial123456789012345?network=maranaia&secret=leak#frag",
@@ -523,6 +532,14 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
     },
   });
   const p = scrubbed.properties;
+  assert.equal(p.token, "phc_test_token_123", "before_send must preserve configured project token");
+  assert.equal(p.$raw_user_agent, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "before_send must preserve $raw_user_agent");
+  assert.equal(p.utm_source, "aads");
+  assert.equal(p.utm_medium, "text");
+  assert.equal(p.utm_campaign, "test1");
+  assert.equal(p.$session_entry_utm_source, "aads");
+  assert.equal(p.$session_entry_utm_campaign, "test1");
+  assert.equal(p.$session_entry_url, "https://fortitude.grexie.com/?utm_source=aads&utm_medium=text&utm_campaign=test1");
   assert.equal(p.$current_url, "https://fortitude.grexie.com/tx/[redacted-hash]?utm_source=docs");
   assert.equal(p.$pathname, "/wallet/[redacted-address]/[redacted-hex]/[redacted-uuid]");
   assert.equal(p.$referrer, "https://vesting.fortitude.grexie.com/[redacted-address]?network=maranaia");
@@ -532,6 +549,61 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
   assert.equal(p.$elements[0].attr__value, undefined);
   assert.equal(p.$elements[0].text, undefined);
   assert(!/alice@example\.com|192\.168\.1\.42|2001:0db8|forts3:|wc:topic|tok_abc|eyJhbGci|phc_AbCd|0xffffff/i.test(p.note), `secret leaked in scrubbed note: ${p.note}`);
+
+  // Outbound click and support chat open custom events (category only, no URL/PII)
+  const captured = [];
+  const docHandlers = {};
+  const winHandlers = {};
+  const appended2 = [];
+  const win2 = {
+    location: { href: "https://fortitude.grexie.com/?utm_source=aads&utm_campaign=test1", hostname: "fortitude.grexie.com", pathname: "/" },
+    addEventListener: (ev, fn) => { winHandlers[ev] = fn; },
+    GrexieSupport: { openNewChat: () => { if (winHandlers["grexie-support:open"]) winHandlers["grexie-support:open"](); } },
+    posthog: {
+      init: () => {},
+      capture: (ev, props, opts) => captured.push({ ev, props, opts }),
+    },
+  };
+  const doc2 = {
+    querySelector: (sel) => {
+      if (sel.includes("posthog-token")) return { getAttribute: () => "phc_test_token_12345678901234567890" };
+      if (sel.includes("posthog-host")) return { getAttribute: () => "https://p.grexie.com" };
+      return null;
+    },
+    addEventListener: (ev, fn) => { docHandlers[ev] = fn; },
+    createElement: () => ({ listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } }),
+    head: { appendChild: (el) => appended2.push(el) },
+  };
+  vm.runInNewContext(posthogJs, { document: doc2, window: win2, URL, URLSearchParams, Date });
+  appended2[0].listeners.load();
+  for (const [href, expected] of [
+    ["https://fortscan.grexie.com/tx/0xabc", "fortscan"],
+    ["https://honeypot.grexie.com/", "honeypot"],
+    ["https://grants.fortitude.grexie.com/proposals", "grants"],
+    ["https://vesting.fortitude.grexie.com/", "vesting"],
+    ["/engineering/faucet/", "faucet"],
+    ["https://github.com/grexie/fortitude", "github"],
+  ]) {
+    docHandlers.click({
+      target: {
+        closest: (sel) => (sel === "a[href]" ? { getAttribute: () => href } : null),
+      },
+      preventDefault() {},
+    });
+    const last = captured[captured.length - 1];
+    assert.equal(last.ev, "outbound_click");
+    assert.deepEqual({ ...last.props }, { target: expected });
+    assert.equal(last.opts?.transport, "sendBeacon");
+  }
+  const beforeChat = captured.length;
+  docHandlers.click({
+    target: {
+      closest: (sel) => (sel.includes("data-grexie-support-action") ? {} : null),
+    },
+    preventDefault() {},
+  });
+  assert.equal(captured.length, beforeChat + 1, "support_chat_open must fire once (deduped across click + open event)");
+  assert.equal(captured[captured.length - 1].ev, "support_chat_open");
 }
 
 console.log(`claims.cjs PASS (${ver}, chain=${chain}, proto=${proto}, script=${m[1]}, style=${style[1]}, fip106=${fip106Hash.slice(0, 12)})`);

@@ -13,14 +13,37 @@
 
   const URL_KEYS = new Set([
     "$current_url",
+    "$initial_current_url",
+    "$session_entry_url",
     "$referrer",
     "$initial_referrer",
+    "$session_entry_referrer",
     "$pathname",
+    "$session_entry_pathname",
     "$prev_pageview_pathname",
+    "$prev_pageview_url",
     "$prev_pageview_last_url",
+    "$last_url",
     "url",
     "referrer",
     "pathname",
+  ]);
+
+  const PRESERVED_SYSTEM_KEYS = new Set([
+    "$lib",
+    "$lib_version",
+    "$browser",
+    "$browser_version",
+    "$os",
+    "$os_version",
+    "$raw_user_agent",
+    "$session_id",
+    "$window_id",
+    "$device_id",
+    "distinct_id",
+    "$insert_id",
+    "$host",
+    "$session_entry_host",
   ]);
 
   function redactPathSegment(seg) {
@@ -96,6 +119,8 @@
     return scrubText(trimmed);
   }
 
+  let configuredProjectToken = "";
+
   function sanitizeValue(val, key, seen) {
     if (val === null || val === undefined) return val;
     if (typeof val === "string") {
@@ -113,6 +138,14 @@
     }
     const out = {};
     for (const [k, v] of Object.entries(val)) {
+      if (key === "properties" && k === "token" && typeof v === "string" && configuredProjectToken && v === configuredProjectToken) {
+        out[k] = v;
+        continue;
+      }
+      if (key === "properties" && PRESERVED_SYSTEM_KEYS.has(k) && typeof v === "string") {
+        out[k] = v;
+        continue;
+      }
       if (key === "$elements" && (k === "$el_text" || k === "text" || k.startsWith("attr__"))) {
         continue;
       }
@@ -175,6 +208,77 @@
   let analyticsConfigured = false;
   let posthogReady = false;
   let pendingReplayOptIn = false;
+  const pendingEvents = [];
+  let lastSupportOpenAt = 0;
+
+  function captureCustomEvent(eventName, properties, options) {
+    if (!analyticsConfigured) return;
+    const ph = typeof window !== "undefined" ? window.posthog : undefined;
+    if (posthogReady && ph && typeof ph.capture === "function") {
+      try {
+        if (options) {
+          ph.capture(eventName, properties || {}, options);
+        } else {
+          ph.capture(eventName, properties || {});
+        }
+      } catch (_) {}
+      return;
+    }
+    if (pendingEvents.length < 20) {
+      pendingEvents.push([eventName, properties || {}, options]);
+    }
+  }
+
+  function captureSupportChatOpen() {
+    const now = Date.now();
+    if (now - lastSupportOpenAt < 500) return;
+    lastSupportOpenAt = now;
+    captureCustomEvent("support_chat_open", {});
+  }
+
+  function classifyOutboundTarget(rawHref) {
+    if (typeof rawHref !== "string") return null;
+    const trimmed = rawHref.trim();
+    if (!trimmed || trimmed.startsWith("#") || /^(?:javascript|mailto|tel):/i.test(trimmed)) {
+      return null;
+    }
+    const baseHref =
+      typeof window !== "undefined" && window.location && window.location.href
+        ? window.location.href
+        : "https://fortitude.grexie.com/";
+    let parsed;
+    try {
+      parsed = new URL(trimmed, baseHref);
+    } catch (_) {
+      return null;
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    const host = (parsed.hostname || "").toLowerCase();
+    const currentHost =
+      typeof window !== "undefined" && window.location && window.location.hostname
+        ? window.location.hostname.toLowerCase()
+        : "";
+    if (host === "fortscan.grexie.com") return "fortscan";
+    if (host === "honeypot.grexie.com") return "honeypot";
+    if (host === "grants.fortitude.grexie.com") return "grants";
+    if (host === "vesting.fortitude.grexie.com" && currentHost !== host) return "vesting";
+    if (host === "github.com" || host === "gist.github.com" || host.endsWith(".github.com")) {
+      return "github";
+    }
+    if (
+      (host === "fortitude.grexie.com" || (currentHost && host === currentHost)) &&
+      /^\/engineering\/faucet(?:\/|$)/i.test(parsed.pathname || "")
+    ) {
+      const currentPath =
+        typeof window !== "undefined" && window.location && window.location.pathname
+          ? window.location.pathname
+          : "";
+      if (!/^\/engineering\/faucet(?:\/|$)/i.test(currentPath)) {
+        return "faucet";
+      }
+    }
+    return null;
+  }
 
   function applyOptIn(ph) {
     if (typeof ph.set_config === "function") {
@@ -249,6 +353,48 @@
 
   if (typeof window !== "undefined") {
     window.__grexieSupportReplay = supportReplayBridge;
+    if (
+      typeof document !== "undefined" &&
+      typeof document.addEventListener === "function" &&
+      !window.__grexieSupportContactWired
+    ) {
+      window.__grexieSupportContactWired = true;
+      document.addEventListener("click", (event) => {
+        const trigger =
+          event.target && typeof event.target.closest === "function"
+            ? event.target.closest('[data-grexie-support-action="new-chat"]')
+            : null;
+        if (trigger) {
+          event.preventDefault();
+          captureSupportChatOpen();
+          const api = window.GrexieSupport;
+          if (api && typeof api.openNewChat === "function") {
+            api.openNewChat();
+          } else if (api && typeof api.newChat === "function") {
+            api.newChat();
+          } else if (typeof window.open === "function") {
+            window.open("https://hello.grexie.com", "_blank", "noopener,noreferrer");
+          }
+          return;
+        }
+        const anchor =
+          event.target && typeof event.target.closest === "function"
+            ? event.target.closest("a[href]")
+            : null;
+        if (anchor && typeof anchor.getAttribute === "function") {
+          const target = classifyOutboundTarget(anchor.getAttribute("href"));
+          if (target) {
+            captureCustomEvent("outbound_click", { target }, { transport: "sendBeacon" });
+          }
+        }
+      });
+    }
+    if (typeof window.addEventListener === "function" && !window.__fortSupportOpenWired) {
+      window.__fortSupportOpenWired = true;
+      window.addEventListener("grexie-support:open", () => {
+        captureSupportChatOpen();
+      });
+    }
   }
 
   if (typeof document === "undefined") return;
@@ -264,6 +410,7 @@
   const posthogUiHost = /^https:\/\/[^\s"'<>]+$/.test(rawUiHost) ? rawUiHost : "";
   if (typeof window !== "undefined" && window.__fortPosthogLoaded) return;
   if (typeof window !== "undefined") window.__fortPosthogLoaded = true;
+  configuredProjectToken = token;
   analyticsConfigured = true;
 
   const script = document.createElement("script");
@@ -300,6 +447,10 @@
       }
       window.posthog.init(token, cfg);
       posthogReady = true;
+      while (pendingEvents.length > 0) {
+        const [evName, evProps, evOpts] = pendingEvents.shift();
+        captureCustomEvent(evName, evProps, evOpts);
+      }
       if (pendingReplayOptIn) {
         applyOptIn(window.posthog);
       }

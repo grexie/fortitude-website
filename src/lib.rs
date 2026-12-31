@@ -128,7 +128,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         }
 
         if path == "/wit" {
-            send_redirect(response_out, 301, "/wit/", is_head);
+            send_redirect(response_out, 301, &redirect_with_query("/wit/", query), is_head);
             return;
         }
 
@@ -224,7 +224,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
 
         // Blog section (always HTML; raw .md, dotfiles, and README.txt are strictly forbidden)
         if path == "/blog" {
-            send_redirect(response_out, 301, "/blog/", is_head);
+            send_redirect(response_out, 301, &redirect_with_query("/blog/", query), is_head);
             return;
         }
         if path == "/blog/" {
@@ -244,7 +244,7 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
             return;
         }
         if let Some(rest) = path.strip_prefix("/blog/") {
-            handle_blog_subpath(rest, is_head, response_out);
+            handle_blog_subpath(rest, query, is_head, response_out);
             return;
         }
 
@@ -568,7 +568,7 @@ fn path_contains_forbidden_segment(path: &str) -> bool {
     false
 }
 
-fn handle_blog_subpath(rest: &str, is_head: bool, out: ResponseOutparam) {
+fn handle_blog_subpath(rest: &str, query: &str, is_head: bool, out: ResponseOutparam) {
     // Strictly block empty, raw markdown, dotfiles, README.txt, or traversal
     if rest.is_empty()
         || rest.to_ascii_lowercase().ends_with(".md")
@@ -603,7 +603,12 @@ fn handle_blog_subpath(rest: &str, is_head: bool, out: ResponseOutparam) {
 
     // 2. Non-trailing-slash slug (`/blog/<slug>`): redirect 301 to `/blog/<slug>/` if valid post exists
     if !rest.contains('/') && blog::post_exists(rest) {
-        send_redirect(out, 301, &format!("/blog/{rest}/"), is_head);
+        send_redirect(
+            out,
+            301,
+            &redirect_with_query(&format!("/blog/{rest}/"), query),
+            is_head,
+        );
         return;
     }
 
@@ -643,6 +648,14 @@ fn send_not_found(out: ResponseOutparam, is_head: bool) {
         None,
         None,
     );
+}
+
+fn redirect_with_query(target: &str, query: &str) -> String {
+    if query.is_empty() {
+        target.to_string()
+    } else {
+        format!("{target}?{query}")
+    }
 }
 
 fn send_redirect(out: ResponseOutparam, status: u16, location: &str, is_head: bool) {
