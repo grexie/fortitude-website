@@ -309,8 +309,8 @@ test('receipt requires the submitted hash and a finalized outcome', async () => 
 
 const hash = b => createHash('sha256').update(b).digest('hex');
 const relayAuth = key => Buffer.from(hkdfSync('sha256', key, Buffer.alloc(32), 'honeypot:wc:relay-auth:v1', 32)).toString('hex');
-const sessionAesKey = raw => Buffer.from(hkdfSync('sha256', raw, Buffer.alloc(32), 'honeypot:wc:aes-gcm:v2', 32));
-async function settleHybrid(proposal) {
+const sessionAesKey = raw => raw;
+async function settleHybrid(proposal, pairingTopic) {
   assert.equal(proposal.proposerMlKemAlg, 'ml-kem-1024');
   const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
   const responderPublicKey = Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex');
@@ -322,9 +322,17 @@ async function settleHybrid(proposal) {
   const mlKemCiphertext = Buffer.from(enc.cipherText).toString('hex');
   const ikm = Buffer.concat([xShared, Buffer.from(enc.sharedSecret)]);
   const salt = createHash('sha256')
-    .update(`${proposal.id}:${proposal.proposerPublicKey}:${responderPublicKey}:${proposal.proposerMlKemEk}:${mlKemCiphertext}`)
+    .update([
+      'honeypot:wc:e2e:pq-v3-salt:v1',
+      pairingTopic.trim().toLowerCase(),
+      proposal.id.trim(),
+      proposal.proposerPublicKey.trim().toLowerCase(),
+      proposal.proposerMlKemEk.trim().toLowerCase(),
+      responderPublicKey.trim().toLowerCase(),
+      mlKemCiphertext.trim().toLowerCase(),
+    ].join('\n'))
     .digest();
-  const session = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v4', 32));
+  const session = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v3', 32));
   return { session, sessionAes: sessionAesKey(session), responderPublicKey, mlKemCiphertext };
 }
 function unpack(key, row) {
@@ -390,7 +398,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
         assert.equal(row.auth, relayAuth(key));
-        const settled = await settleHybrid(proposal);
+        const settled = await settleHybrid(proposal, row.topic);
         session = settled.session;
         sessionAes = settled.sessionAes;
         const chain = attempt++ ? 'fortitude:4134' : 'fortitude:4080';
@@ -452,7 +460,7 @@ test('wallet session persists afterSk cursor and ignores replayed unacknowledged
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const settled = await settleHybrid(proposal);
+        const settled = await settleHybrid(proposal, row.topic);
         session = settled.session;
         sessionAes = settled.sessionAes;
         return Response.json({
@@ -509,7 +517,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const settled = await settleHybrid(proposal);
+        const settled = await settleHybrid(proposal, row.topic);
         session = settled.session;
         sessionAes = settled.sessionAes;
         return Response.json({
@@ -567,7 +575,7 @@ test('peer wc_session_delete immediately deactivates session and triggers onDisc
       }
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const settled = await settleHybrid(proposal);
+        const settled = await settleHybrid(proposal, row.topic);
         session = settled.session;
         sessionAes = settled.sessionAes;
         return Response.json({
@@ -800,7 +808,7 @@ test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disc
     }
     if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
-        const settled = await settleHybrid(proposal);
+        const settled = await settleHybrid(proposal, row.topic);
         session = settled.session;
         sessionAes = settled.sessionAes;
         return Response.json({

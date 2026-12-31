@@ -286,15 +286,23 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
     ikm.set(sharedBytes, 0);
     ikm.set(kemShared, sharedBytes.length);
 
-    // Domain-separated HKDF transcript binding (proposalId, proposerPk, responderPk, proposerMlKemEk, mlKemCiphertext)
+    // Domain-separated HKDF transcript binding matching Honeypot `wcCrypto.ts` (`PQ-008` / `honeypot:wc:e2e:pq-v3`)
     const transcriptSalt = await sha256Bytes(
-      utf8.encode(`${proposalId}:${proposerPublicKey}:${responderPublicKey}:${proposerMlKemEk}:${mlKemCiphertextHex}`)
+      utf8.encode([
+        'honeypot:wc:e2e:pq-v3-salt:v1',
+        pairing.topic.trim().toLowerCase(),
+        proposalId.trim(),
+        proposerPublicKey.trim().toLowerCase(),
+        proposerMlKemEk.trim().toLowerCase(),
+        responderPublicKey.trim().toLowerCase(),
+        mlKemCiphertextHex.trim().toLowerCase(),
+      ].join('\n'))
     );
     const base = await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);
     sessionBytes = new Uint8Array(await crypto.subtle.deriveBits({
-      name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v4')
+      name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v3')
     },base,256));
-    const session = await channel(sessionBytes, 'v2-hkdf');
+    const session = await channel(sessionBytes, 'v1-compat');
     const check = (await digest(utf8.encode('safety:'+session.topic))).slice(0,8).toUpperCase();
     const expires = Date.now()+900000;
     const sessionAbort = new AbortController();
