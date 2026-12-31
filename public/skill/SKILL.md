@@ -55,7 +55,7 @@ This skill is the single entry point for AI agents helping users **build, audit,
 | **Fortitude Mainnet** | `4134` | Coming Soon (Scheduled after `v0.9.0` external audits) | `https://rpc.mainnet.fortitude.grexie.com` | `https://fortscan.grexie.com/mainnet` |
 
 - **Maranaia Genesis Hash (`Chain 4314`):** `d3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad`
-- **Testnet `tFRC20` Faucet Contract (`FRC-20`):** `fort1t3quaxxvfrmlk9rtvftddn7wv7khzfsdntv76tq7wnvpz77vhdpq2cy7kj` (live Maranaia deployment; `GET /faucet/info` reports `frc20_code_hash: ee31fea4...`)
+- **Testnet `tFRC20` Faucet Contract (`FRC-20`):** `fort16pjddt6qg889d0cfch0mt4vhzn0ztzs0yt0g44wq44960fucq58sjp2lkz` (live Maranaia `v0.9.1` deployment, `26,139 B`, `code_hash: 0fb40885...`, on-chain `faucetDrip(tag32)` configured at Block `1148`)
 - **Live Testnet `FortitudeGrantsDAO` Contract:** `fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h`
 - **Pinned Fixtures & Prover Hashes:** `https://fortitude.grexie.com/specs/FIXTURES.json`
 
@@ -72,7 +72,7 @@ When a user needs free test tokens on **Maranaia Testnet (`Chain 4314`)** to tes
   - Challenge & claim: `POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet`
 - **Daily Allowance (per verified GitHub account, independent 24-hour timers across all wallets):**
   - **Shielded Native `FORT` (`FORT_SHIELDED`):** `0.5 FORT` (`500000000000000000` atomic units) — requires the user's **`forts3:...`** (`FIP-118` `ML-KEM-1024`, 2,147-char) shielded payment address (legacy `forts1:`/`forts2:` addresses are rejected on Protocol V17+).
-  - **Testnet `FRC-20` (`FRC20`, `tFRC20`):** `10 tFRC20` (`10000000000000000000` atomic units) — requires the user's 64-character hex contract-scoped `tag32` for `tFRC20` (`fort1t3quaxxvfrmlk9rtvftddn7wv7khzfsdntv76tq7wnvpz77vhdpq2cy7kj`).
+  - **Testnet `FRC-20` (`FRC20`, `tFRC20`):** `10 tFRC20` (`10000000000000000000` atomic units) — requires the user's 64-character hex contract-scoped `tag32` for `tFRC20` (`fort16pjddt6qg889d0cfch0mt4vhzn0ztzs0yt0g44wq44960fucq58sjp2lkz`, via on-chain `faucetDrip(tag32)` or `POST /faucet` when RPC `frc20_enabled` is `true`).
 - **Value & Ethics Disclaimer:** Test `FORT` and `tFRC20` are free and have **no cash value**. Agents MUST NOT attempt to farm or bypass the 24-hour GitHub rate limit across multiple/automated accounts.
 
 ### Step-by-Step Agent-Assisted Faucet Workflow
