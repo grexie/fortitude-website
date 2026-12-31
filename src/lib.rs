@@ -55,7 +55,7 @@ const SITEMAP_STATIC_URLS: &[&str] = include!(concat!(env!("OUT_DIR"), "/sitemap
 
 const NOT_FOUND_HTML: &[u8] = b"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 - Fortitude</title><link rel=icon href='/favicon.ico' sizes=any><link rel=stylesheet href='/styles.css'></head><body class=page-404><img class=page-404-logo src='/logo.png' width='56' height='56' alt='Fortitude'><h1>404</h1><p class=page-404-msg>Resource not found.</p><p><a class=page-404-link href='/'>Return to Fortitude</a></p></body></html>";
 
-const DEFAULT_CSP: &str = "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self' https://p.grexie.com; connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com https://p.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const DEFAULT_CSP: &str = "default-src 'self'; img-src 'self' data: https:; style-src 'self' https://hello.grexie.com; script-src 'self' https://p.grexie.com https://hello.grexie.com; connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com https://p.grexie.com https://hello.grexie.com wss://hello.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 const SVG_SANDBOX_CSP: &str = "default-src 'none'; sandbox";
 
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
@@ -746,7 +746,7 @@ fn send_response(
     );
     let _ = headers.set(
         &"cross-origin-opener-policy".to_string(),
-        &[b"same-origin".to_vec()],
+        &[b"same-origin-allow-popups".to_vec()],
     );
     let _ = headers.set(
         &"strict-transport-security".to_string(),
@@ -881,6 +881,7 @@ fn wit_index_html() -> String {
   <link rel="stylesheet" href="/reader.css?v=9">
   <script src="/console-guard.js"></script>
   <script defer src="/posthog.js"></script>
+  <script defer src="https://hello.grexie.com/support.js"></script>
 </head>
 <body class="reader">
   <a class="skip" href="#article">Skip to content</a>
@@ -1017,13 +1018,16 @@ mod tests {
         assert!(!DEFAULT_CSP.contains("rpc.testnet.fortitude.grexie.com"));
         assert!(DEFAULT_CSP.contains("https://rpc.testnet-maranaia.fortitude.grexie.com"));
         assert!(DEFAULT_CSP.contains("https://rpc.mainnet.fortitude.grexie.com"));
-        assert!(DEFAULT_CSP.contains("script-src 'self' https://p.grexie.com;"));
+        assert!(DEFAULT_CSP.contains("style-src 'self' https://hello.grexie.com;"));
+        assert!(DEFAULT_CSP.contains("script-src 'self' https://p.grexie.com https://hello.grexie.com;"));
         assert!(DEFAULT_CSP.contains("https://p.grexie.com"));
+        assert!(DEFAULT_CSP.contains("https://hello.grexie.com"));
+        assert!(DEFAULT_CSP.contains("wss://hello.grexie.com"));
         assert!(DEFAULT_CSP.contains("worker-src 'self' blob:;"));
         assert!(!DEFAULT_CSP.contains("us.i.posthog.com"));
         assert!(!DEFAULT_CSP.contains("us-assets.i.posthog.com"));
         assert!(!DEFAULT_CSP.contains("unsafe-inline"));
-        assert!(!DEFAULT_CSP.contains("script-src 'self' https://p.grexie.com blob:"));
+        assert!(!DEFAULT_CSP.contains("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"));
         assert_eq!(csp_override_for_path("/tokens/tfrc20.svg"), Some(SVG_SANDBOX_CSP));
         assert_eq!(csp_override_for_path("/app.js"), None);
     }

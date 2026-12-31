@@ -869,16 +869,19 @@ test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in r
 
   assert.ok(htmlSrc.includes('<script src="/console-guard.js"></script>'));
   assert.ok(htmlSrc.includes('<script defer src="/posthog.js"></script>'));
+  assert.ok(htmlSrc.includes('<script defer src="https://hello.grexie.com/support.js"></script>'));
   for (const idAttr of ['id="notice"', 'id="confirm"', 'id="dialogTitle"', 'id="detail"', 'id="destination"']) {
     const line = htmlSrc.split('\n').find(l => l.includes(idAttr)) || '';
     assert.ok(line.includes('ph-no-capture') && line.includes('data-pii="true"'), `vesting ${idAttr} must be marked ph-no-capture + data-pii`);
   }
   assert.ok(viewSrc.includes('ph-no-capture') && viewSrc.includes('data-pii'));
-  assert.ok(csp.includes("script-src 'self' https://p.grexie.com;"));
+  assert.ok(csp.includes("style-src 'self' https://hello.grexie.com;"));
+  assert.ok(csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"));
   assert.ok(csp.includes('https://p.grexie.com'));
+  assert.ok(csp.includes('https://hello.grexie.com') && csp.includes('wss://hello.grexie.com'));
   assert.ok(csp.includes("worker-src 'self' blob:;"));
   assert.ok(!csp.includes('us.i.posthog.com') && !csp.includes('us-assets.i.posthog.com'));
-  assert.ok(!csp.includes('unsafe-inline') && !csp.includes("script-src 'self' https://p.grexie.com blob:"));
+  assert.ok(!csp.includes('unsafe-inline') && !csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"));
   assert.ok(phSrc.includes('disable_session_recording: true'));
   assert.ok(phSrc.includes('disable_surveys: true'));
   assert.ok(phSrc.includes('mask_all_text: true'));
@@ -950,6 +953,7 @@ test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in r
   assert.equal(initCfg.session_recording.recordBody, false);
   assert.equal(initCfg.session_recording.recordCrossOriginIframes, false);
   assert.equal(win.__grexieSupportReplay.optInSessionReplay().active, true);
+  assert.equal(win.__grexieSupportReplay.getReplayUrl(), 'https://us.posthog.com/project/1/replay/vest_sess_1');
   win.__grexieSupportReplay.optOutSessionReplay();
   assert.equal(win.__grexieSupportReplay.isSessionReplayActive(), false);
   const scrubbed = initCfg.before_send({

@@ -341,11 +341,13 @@ for (const [label, csp] of [
   ["DEFAULT_CSP", defaultCsp],
   ["VESTING_CSP", fs.readFileSync(path.join(webRoot, "vesting/src/lib.rs"), "utf8").match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || ""],
 ]) {
-  assert(csp.includes("script-src 'self' https://p.grexie.com;"), `${label} must allow only https://p.grexie.com in script-src`);
+  assert(csp.includes("style-src 'self' https://hello.grexie.com;"), `${label} must allow https://hello.grexie.com in style-src`);
+  assert(csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"), `${label} must allow https://p.grexie.com and https://hello.grexie.com in script-src`);
   assert(csp.includes("https://p.grexie.com"), `${label} must allow https://p.grexie.com in connect-src`);
+  assert(csp.includes("https://hello.grexie.com") && csp.includes("wss://hello.grexie.com"), `${label} must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src`);
   assert(csp.includes("worker-src 'self' blob:;"), `${label} must allow worker-src 'self' blob: for opt-in replay worker`);
   assert(!csp.includes("us.i.posthog.com") && !csp.includes("us-assets.i.posthog.com"), `${label} must not reference direct PostHog hosts`);
-  assert(!csp.includes("unsafe-inline") && !csp.includes("script-src 'self' https://p.grexie.com blob:"), `${label} must not allow unsafe-inline or blob: in script-src`);
+  assert(!csp.includes("unsafe-inline") && !csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), `${label} must not allow unsafe-inline or blob: in script-src`);
 }
 const consoleGuardJs = fs.readFileSync(path.join(pubDir, "console-guard.js"), "utf8");
 assert.equal(consoleGuardJs, fs.readFileSync(path.join(webRoot, "vesting/public/console-guard.js"), "utf8"), "console-guard.js must match between main site and vesting");
@@ -358,6 +360,7 @@ for (const [label, html] of [
 ]) {
   assert(html.includes('<script src="/console-guard.js"></script>'), `${label} must load /console-guard.js early`);
   assert(html.includes('<script defer src="/posthog.js"></script>'), `${label} must include /posthog.js`);
+  assert(html.includes('<script defer src="https://hello.grexie.com/support.js"></script>'), `${label} must include hello.grexie.com/support.js`);
 }
 for (const needId of ['id="faucet-target"', 'id="faucet-verify"', 'id="faucet-code"', 'id="faucet-gist"', 'id="faucet-output"']) {
   const tag = engPages.faucet.split("\n").find((l) => l.includes(needId)) || "";

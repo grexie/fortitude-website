@@ -173,21 +173,36 @@
   }
 
   let analyticsConfigured = false;
+  let posthogReady = false;
+  let pendingReplayOptIn = false;
 
-  const supportReplayBridge = Object.freeze({
-    optInSessionReplay() {
-      const ph = typeof window !== "undefined" ? window.posthog : undefined;
-      if (!analyticsConfigured || !ph || typeof ph.startSessionRecording !== "function") {
-        return { supported: false, active: false, sessionId: null, replayUrl: null };
-      }
+  function applyOptIn(ph) {
+    if (typeof ph.set_config === "function") {
+      ph.set_config({ enable_recording_console_log: true });
+    }
+    if (typeof ph.startSessionRecording === "function") {
       ph.startSessionRecording({
         sampling: true,
         linked_flag: true,
         url_trigger: true,
         event_trigger: true,
       });
+    }
+  }
+
+  const supportReplayBridge = Object.freeze({
+    optInSessionReplay() {
+      if (!analyticsConfigured) {
+        return { supported: false, active: false, sessionId: null, replayUrl: null };
+      }
+      pendingReplayOptIn = true;
+      const ph = typeof window !== "undefined" ? window.posthog : undefined;
+      if (!posthogReady || !ph || typeof ph.startSessionRecording !== "function") {
+        return { supported: true, active: true, sessionId: null, replayUrl: null };
+      }
+      applyOptIn(ph);
       const active =
-        typeof ph.sessionRecordingStarted === "function" ? Boolean(ph.sessionRecordingStarted()) : false;
+        typeof ph.sessionRecordingStarted === "function" ? Boolean(ph.sessionRecordingStarted()) : true;
       const sessionId =
         typeof ph.get_session_id === "function" ? (ph.get_session_id() ?? null) : null;
       const replayUrl =
@@ -197,25 +212,38 @@
       return { supported: true, active, sessionId, replayUrl };
     },
     optOutSessionReplay() {
+      pendingReplayOptIn = false;
       const ph = typeof window !== "undefined" ? window.posthog : undefined;
+      if (ph && typeof ph.set_config === "function") {
+        ph.set_config({ enable_recording_console_log: false });
+      }
       if (ph && typeof ph.stopSessionRecording === "function") {
         ph.stopSessionRecording();
       }
     },
     isSessionReplayActive() {
+      if (!analyticsConfigured) return false;
       const ph = typeof window !== "undefined" ? window.posthog : undefined;
-      return Boolean(
-        analyticsConfigured &&
-          ph &&
-          typeof ph.sessionRecordingStarted === "function" &&
-          ph.sessionRecordingStarted()
-      );
+      if (ph && typeof ph.sessionRecordingStarted === "function" && ph.sessionRecordingStarted()) {
+        return true;
+      }
+      return pendingReplayOptIn;
     },
     getSessionId() {
       const ph = typeof window !== "undefined" ? window.posthog : undefined;
-      return analyticsConfigured && ph && typeof ph.get_session_id === "function"
+      return analyticsConfigured && posthogReady && ph && typeof ph.get_session_id === "function"
         ? (ph.get_session_id() ?? null)
         : null;
+    },
+    getReplayUrl() {
+      const ph = typeof window !== "undefined" ? window.posthog : undefined;
+      if (!analyticsConfigured || !posthogReady || !ph) return null;
+      if (typeof ph.get_session_replay_url === "function") {
+        const url = ph.get_session_replay_url({ withTimestamp: true });
+        if (url && /^https:\/\//i.test(url)) return url;
+      }
+      const sid = typeof ph.get_session_id === "function" ? ph.get_session_id() : null;
+      return sid ? `posthog-session:${sid}` : null;
     },
   });
 
@@ -271,6 +299,10 @@
         cfg.ui_host = posthogUiHost;
       }
       window.posthog.init(token, cfg);
+      posthogReady = true;
+      if (pendingReplayOptIn) {
+        applyOptIn(window.posthog);
+      }
     }
   });
   (document.head || document.documentElement).appendChild(script);

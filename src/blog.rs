@@ -1239,6 +1239,7 @@ fn render_blog_shell(
   <script src="/console-guard.js"></script>
   <script defer src="/reader.js?v=2"></script>
   <script defer src="/posthog.js"></script>
+  <script defer src="https://hello.grexie.com/support.js"></script>
 </head>
 <body class="reader blog-page">
   <a class="skip" href="#article">Skip to content</a>

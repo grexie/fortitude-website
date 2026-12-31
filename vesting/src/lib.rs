@@ -106,7 +106,7 @@ struct Vesting;
 wasi::http::proxy::export!(Vesting);
 
 const MAX_REQUEST_PATH_BYTES: usize = 4096;
-const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://p.grexie.com; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com https://p.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' https://hello.grexie.com; script-src 'self' https://p.grexie.com https://hello.grexie.com; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com https://p.grexie.com https://hello.grexie.com wss://hello.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 impl wasi::exports::http::incoming_handler::Guest for Vesting {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
@@ -414,13 +414,16 @@ mod tests {
 
     #[test]
     fn vesting_csp_allows_posthog_without_unsafe_inline_or_blob() {
-        assert!(VESTING_CSP.contains("script-src 'self' https://p.grexie.com;"));
+        assert!(VESTING_CSP.contains("style-src 'self' https://hello.grexie.com;"));
+        assert!(VESTING_CSP.contains("script-src 'self' https://p.grexie.com https://hello.grexie.com;"));
         assert!(VESTING_CSP.contains("https://p.grexie.com"));
+        assert!(VESTING_CSP.contains("https://hello.grexie.com"));
+        assert!(VESTING_CSP.contains("wss://hello.grexie.com"));
         assert!(VESTING_CSP.contains("worker-src 'self' blob:;"));
         assert!(!VESTING_CSP.contains("us.i.posthog.com"));
         assert!(!VESTING_CSP.contains("us-assets.i.posthog.com"));
         assert!(!VESTING_CSP.contains("unsafe-inline"));
-        assert!(!VESTING_CSP.contains("script-src 'self' https://p.grexie.com blob:"));
+        assert!(!VESTING_CSP.contains("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"));
     }
 
     #[test]
