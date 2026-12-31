@@ -290,17 +290,66 @@
     });
   }
 
-  // Live Testnet Faucet & Network Identity Verification (rpc.testnet-maranaia.fortitude.grexie.com, Chain 4314 V8 KoalaBear Shielded-Only)
+  // Live Testnet Faucet & Network Identity Verification (rpc.testnet-maranaia.fortitude.grexie.com, Chain 4314 V8+ KoalaBear Shielded-Only, GitHub OAuth Login)
   const TESTNET_RPC = "https://rpc.testnet-maranaia.fortitude.grexie.com";
   const EXPECTED_CHAIN_ID = 4314;
   const MIN_SHIELDED_PROTOCOL_VERSION = 8;
+  const OAUTH_STATE_KEY = "fort_faucet_oauth_eng_v1";
   const faucetStatusEl = document.getElementById("faucet-net-status");
   const faucetOutEl = document.getElementById("faucet-output");
   const faucetBtnEl = document.getElementById("btn-faucet-drip");
+  const assetField = document.getElementById("faucet-asset");
+  const targetField = document.getElementById("faucet-target");
+  if (!faucetStatusEl || !faucetOutEl || !faucetBtnEl || !assetField || !targetField) {
+    return;
+  }
 
+  let faucetInfo;
   let cooldownTimer;
+
+  function randomStateHex() {
+    const arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function canonicalRedirectUri() {
+    const origin =
+      typeof location !== "undefined" && location.origin
+        ? location.origin
+        : "https://fortitude.grexie.com";
+    return `${origin}/engineering/faucet/`;
+  }
+
+  function updateAssetUi() {
+    const native = assetField.value === "FORT_SHIELDED";
+    targetField.placeholder = native
+      ? "forts3:… shielded payment address (ML-KEM-1024)"
+      : "64-character tag32";
+    faucetBtnEl.textContent = native
+      ? "Sign in with GitHub & claim 0.5 FORT"
+      : "Sign in with GitHub & claim 10 tFRC20";
+  }
+
+  function scrubOAuthUrl() {
+    try {
+      if (typeof location === "undefined" || !location.href) return;
+      const u = new URL(location.href);
+      let changed = false;
+      for (const k of ["code", "state", "error", "error_description"]) {
+        if (u.searchParams.has(k)) {
+          u.searchParams.delete(k);
+          changed = true;
+        }
+      }
+      if (changed && typeof history !== "undefined" && typeof history.replaceState === "function") {
+        history.replaceState(null, "", u.pathname + u.search + u.hash);
+      }
+    } catch {}
+  }
+
   function cooldown(...responses) {
-    const wait = Math.max(1, ...responses.filter(resp => resp.status === 429).map(resp => {
+    const wait = Math.max(1, ...responses.filter((resp) => resp.status === 429).map((resp) => {
       const raw = (resp.headers?.get?.("Retry-After") || "").trim();
       if (/^\d+$/.test(raw)) {
         const seconds = Number(raw);
@@ -313,17 +362,128 @@
     faucetBtnEl.disabled = true;
     faucetStatusEl.textContent = "RATE LIMITED";
     faucetStatusEl.className = "badge-pending";
-    if (faucetOutEl) faucetOutEl.textContent = `RPC rate limit reached. Wait ${wait} second${wait === 1 ? "" : "s"} before trying again. No automatic claim will be sent.`;
-    // Recheck identity only. Never resubmit the claim. Very long cooldowns
-    // require an explicit reload instead of overflowing the browser timer.
+    if (faucetOutEl) {
+      faucetOutEl.textContent = `RPC rate limit reached. Wait ${wait} second${wait === 1 ? "" : "s"} before trying again. No automatic claim will be sent.`;
+    }
     if (wait <= 86401) cooldownTimer = setTimeout(verifyTestnetFaucetStatus, wait * 1000);
   }
 
+  async function submitOAuthClaim(asset, target, githubCode, redirectUri) {
+    const native = asset === "FORT_SHIELDED";
+    const body = {
+      asset,
+      ...(native ? { address: target } : { owner_tag_hex: target }),
+      github_code: githubCode,
+      redirect_uri: redirectUri,
+    };
+    faucetBtnEl.disabled = true;
+    assetField.disabled = targetField.disabled = true;
+    faucetOutEl.textContent = "Verifying your GitHub login and requesting the transfer…";
+    let limited = false;
+    try {
+      const resp = await fetch(`${TESTNET_RPC}/faucet`, {
+        method: "POST",
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (resp.status === 429) {
+        limited = true;
+        cooldown(resp);
+        return;
+      }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        console.error("[fortitude:faucet] request rejected", {
+          action: "oauth_claim",
+          asset,
+          status: resp.status,
+        });
+        faucetOutEl.textContent =
+          [400, 403].includes(resp.status) && typeof data.error === "string"
+            ? data.error.slice(0, 300)
+            : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
+        return;
+      }
+      if (
+        !data.ok ||
+        data.asset !== asset ||
+        data.amount !== (native ? "500000000000000000" : "10000000000000000000") ||
+        !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)
+      ) {
+        throw new Error("Unexpected faucet claim response");
+      }
+      faucetOutEl.textContent =
+        "Submitted to the testnet. Check finality in your wallet.\n" + data.tx_hash;
+    } catch (err) {
+      console.error("[fortitude:faucet] action failed", {
+        action: "oauth_claim",
+        asset,
+        reason: err && err.message ? err.message : "request_failed",
+      });
+      faucetOutEl.textContent = "Claim status unknown. Check your wallet before trying again.";
+    } finally {
+      assetField.disabled = targetField.disabled = false;
+      if (!limited) faucetBtnEl.disabled = false;
+    }
+  }
+
+  let pendingOAuthCallback = null;
+  (function captureOAuthCallback() {
+    if (typeof location === "undefined" || !location.search) return;
+    const params = new URLSearchParams(location.search);
+    const code = params.get("code");
+    const state = params.get("state");
+    const err = params.get("error");
+    if (err) {
+      scrubOAuthUrl();
+      try {
+        sessionStorage.removeItem(OAUTH_STATE_KEY);
+      } catch {}
+      faucetOutEl.textContent = "GitHub sign-in was cancelled. No transfer requested.";
+      return;
+    }
+    if (!code || !state) return;
+    scrubOAuthUrl();
+    try {
+      const raw = sessionStorage.getItem(OAUTH_STATE_KEY);
+      sessionStorage.removeItem(OAUTH_STATE_KEY);
+      if (!raw) {
+        faucetOutEl.textContent = "GitHub login session expired. Enter your recipient and sign in again.";
+        return;
+      }
+      const saved = JSON.parse(raw);
+      if (
+        !saved ||
+        saved.state !== state ||
+        typeof saved.target !== "string" ||
+        typeof saved.asset !== "string" ||
+        Date.now() - Number(saved.ts || 0) >= 600000
+      ) {
+        faucetOutEl.textContent = "GitHub login state mismatch or expired. Please sign in again.";
+        return;
+      }
+      assetField.value = saved.asset;
+      targetField.value = saved.target;
+      updateAssetUi();
+      pendingOAuthCallback = {
+        asset: saved.asset,
+        target: saved.target,
+        code,
+        redirectUri: saved.redirectUri || canonicalRedirectUri(),
+      };
+    } catch {
+      faucetOutEl.textContent = "Could not restore faucet request after GitHub sign-in. Please retry.";
+    }
+  })();
+
   async function verifyTestnetFaucetStatus() {
-    if (!faucetStatusEl || !faucetBtnEl) return;
     faucetStatusEl.textContent = "CHECKING RPC…";
     faucetStatusEl.className = "badge-pending";
-    if (faucetBtnEl) faucetBtnEl.disabled = true;
+    faucetBtnEl.disabled = true;
+    faucetInfo = undefined;
     try {
       const [statusResp, infoResp] = await Promise.all([
         fetch(`${TESTNET_RPC}/status`, { cache: "no-store", credentials: "omit", redirect: "error" }),
@@ -345,141 +505,85 @@
       const shieldedOk =
         Number(status.protocol_version) >= MIN_SHIELDED_PROTOCOL_VERSION &&
         status.shielded_only === true;
-      if (!chainOk || !shieldedOk || !info.enabled || info.verification !== "github-gist-v1") {
+      const oauthOk =
+        info.verification === "github-oauth-v1" &&
+        typeof info.github_oauth_client_id === "string" &&
+        info.github_oauth_client_id.length > 0;
+      if (!chainOk || !shieldedOk || !info.enabled || !oauthOk) {
         throw new Error(
-          `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled}`
+          `Network mismatch: got chain=${status.chain_id}/${info.chain_id} v=${status.protocol_version} shielded_only=${status.shielded_only} enabled=${info.enabled} verification=${info.verification}`
         );
       }
-      if (info.github_account_cooldown_seconds !== 86400 ||
-          info.fort_drip_amount !== "500000000000000000" ||
-          info.frc20_drip_amount !== "10000000000000000000") {
+      if (
+        info.github_account_cooldown_seconds !== 86400 ||
+        info.fort_drip_amount !== "500000000000000000" ||
+        info.frc20_drip_amount !== "10000000000000000000"
+      ) {
         throw new Error("The writer has not confirmed the daily limits. Try again later.");
       }
+      faucetInfo = info;
       const certLabel = Number.isInteger(status.certificates_count)
         ? ` · ${status.certificates_count} certs`
         : "";
       faucetStatusEl.textContent = `LIVE · Chain ${status.chain_id} · V${status.protocol_version} Shielded · #${status.finalized_height}${certLabel}`;
       faucetStatusEl.className = "badge-ok";
-      if (faucetBtnEl) faucetBtnEl.disabled = false;
+      faucetBtnEl.disabled = false;
+      if (pendingOAuthCallback) {
+        const cb = pendingOAuthCallback;
+        pendingOAuthCallback = null;
+        await submitOAuthClaim(cb.asset, cb.target, cb.code, cb.redirectUri);
+      }
     } catch (err) {
       console.error("[fortitude:faucet] status check failed", {
         reason: err && err.message ? err.message : "unavailable",
       });
       faucetStatusEl.textContent = "UNAVAILABLE";
       faucetStatusEl.className = "badge-reject";
-      if (faucetBtnEl) faucetBtnEl.disabled = true;
-      if (faucetOutEl) {
-        faucetOutEl.textContent = `Testnet RPC / faucet unavailable: ${err && err.message ? err.message : String(err)}`;
-      }
+      faucetBtnEl.disabled = true;
+      faucetOutEl.textContent = `Testnet RPC / faucet unavailable: ${err && err.message ? err.message : String(err)}`;
     }
   }
-  const assetField = document.getElementById("faucet-asset");
-  const targetField = document.getElementById("faucet-target");
-  const gistField = document.getElementById("faucet-gist");
-  const step = document.getElementById("faucet-verify");
-  const code = document.getElementById("faucet-code");
-  const resetBtn = document.getElementById("faucet-reset");
-  const copyBtn = document.getElementById("faucet-copy");
-  if (!faucetStatusEl || !faucetOutEl || !faucetBtnEl || !assetField || !targetField || !gistField || !step || !code || !resetBtn || !copyBtn) {
-    return;
-  }
-  let pending;
-  function clearCode() {
-    pending = undefined;
-    step.hidden = true;
-    gistField.value = "";
-    code.textContent = "";
-    faucetBtnEl.textContent = "Get verification code";
-    targetField.placeholder = assetField.value === "FORT_SHIELDED" ? "forts3:… shielded payment address (ML-KEM-1024)" : "64-character tag32";
-  }
-  for (const el of [assetField, targetField]) el.addEventListener("input", clearCode);
-  resetBtn.addEventListener("click", clearCode);
-  copyBtn.addEventListener("click", async () => {
-    if (!pending) return;
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      faucetOutEl.textContent = "Code copied. Paste it into the file content. Leave the filename blank or use fortitude.txt.";
-    } catch { faucetOutEl.textContent = "Select and copy the verification code manually."; }
-  });
-  clearCode();
+
+  assetField.addEventListener("input", updateAssetUi);
+  assetField.addEventListener("change", updateAssetUi);
+  updateAssetUi();
   verifyTestnetFaucetStatus();
 
   faucetBtnEl.addEventListener("click", async () => {
-    if (faucetBtnEl.disabled) return;
+    if (faucetBtnEl.disabled || !faucetInfo) return;
     const asset = assetField.value;
     const target = (targetField.value || "").trim();
     const native = asset === "FORT_SHIELDED";
     const validShielded = /^forts3:[A-Za-z0-9_-]{2140}$/.test(target);
-    if (native ? !validShielded :
-        asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)) {
-      faucetOutEl.textContent = native ? "Enter the full 2,147-char FIP-118 ML-KEM-1024 forts3: shielded payment address from your wallet (legacy forts2:/forts1: addresses are rejected on Protocol V16+)." :
-        "Enter your 64-character hexadecimal tFRC20 holder tag.";
+    if (
+      native
+        ? !validShielded
+        : asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)
+    ) {
+      faucetOutEl.textContent = native
+        ? "Enter the full 2,147-char FIP-118 ML-KEM-1024 forts3: shielded payment address from your wallet (legacy forts2:/forts1: addresses are rejected on Protocol V16+)."
+        : "Enter your 64-character hexadecimal tFRC20 holder tag.";
       return;
     }
-    if (pending && (pending.asset !== asset || pending.target !== target || Date.now() >= pending.expires)) {
-      clearCode();
-      faucetOutEl.textContent = "Code expired or recipient changed. Request a new code.";
-      return;
-    }
-    const verifying = Boolean(pending);
-    const proof = verifying ? {claim_token: pending.token, gist_url: (gistField.value || "").trim().replace(/\/+$/, "")} : {issue_code:true};
-    if (verifying && !/^https:\/\/gist\.github\.com\/[A-Za-z0-9-]{1,39}\/[0-9a-fA-F]{5,40}$/.test(proof.gist_url)) {
-      faucetOutEl.textContent = "Enter the full gist URL, including your GitHub username.";
-      return;
-    }
-    const body = { asset, ...(native ? { address: target } : {owner_tag_hex: target}), ...proof };
-    faucetBtnEl.disabled = true;
-    const reset = document.getElementById("faucet-reset");
-    assetField.disabled = targetField.disabled = gistField.disabled = reset.disabled = true;
-    faucetOutEl.textContent = verifying ? "Verifying your gist and requesting the transfer…" : "Preparing your code…";
-    let limited = false;
+    const state = randomStateHex();
+    const redirectUri = canonicalRedirectUri();
     try {
-      const resp = await fetch(`${TESTNET_RPC}/faucet`, {
-        method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
-        headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-      });
-      if (resp.status === 429) {
-        limited = true;
-        cooldown(resp);
-        return;
-      }
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        console.error("[fortitude:faucet] request rejected", {
-          action: verifying ? "claim" : "issue_code",
-          asset,
-          status: resp.status,
-        });
-        faucetOutEl.textContent = [400,403].includes(resp.status) && typeof data.error === "string" ?
-          data.error.slice(0, 300) : `Faucet unavailable (HTTP ${resp.status}). Check the result before trying again.`;
-        return;
-      }
-      if (verifying) {
-        clearCode();
-        if (!data.ok || data.asset !== asset ||
-            data.amount !== (native ? "500000000000000000" : "10000000000000000000") ||
-            !/^(?:0x)?[a-f0-9]{64}$/i.test(data.tx_hash)) throw new Error("Unexpected faucet claim response");
-        faucetOutEl.textContent = "Submitted to the testnet. Check finality in your wallet. You may delete the gist.\n" + data.tx_hash;
-      } else {
-        if (!/^fortitude-4314-[0-9a-f]{32}$/.test(data.code) || !/^[0-9a-f]{112}$/.test(data.claim_token) ||
-            data.expires_in !== 600) throw new Error("Unexpected faucet challenge response");
-        pending = {asset, target, expires: Date.now() + 600000, token: data.claim_token};
-        code.textContent = data.code;
-        step.hidden = false;
-        faucetBtnEl.textContent = "Verify and claim " + (native ? "0.5 FORT" : "10 tFRC20");
-        faucetOutEl.textContent = "Code ready. Complete the claim within ten minutes in this tab.";
-      }
-    } catch (err) {
-      console.error("[fortitude:faucet] action failed", {
-        action: verifying ? "claim" : "issue_code",
-        asset,
-        reason: err && err.message ? err.message : "request_failed",
-      });
-      faucetOutEl.textContent = verifying ? "Claim status unknown. Check your wallet before trying again." :
-        "Could not issue a verification code. No transfer requested.";
-    } finally {
-      assetField.disabled = targetField.disabled = gistField.disabled = reset.disabled = false;
-      if (!limited) faucetBtnEl.disabled = false;
+      sessionStorage.setItem(
+        OAUTH_STATE_KEY,
+        JSON.stringify({ asset, target, state, redirectUri, ts: Date.now() })
+      );
+    } catch {
+      faucetOutEl.textContent = "Session storage is required for GitHub login.";
+      return;
     }
+    const authUrl = new URL(
+      faucetInfo.github_oauth_authorize_url || "https://github.com/login/oauth/authorize"
+    );
+    authUrl.searchParams.set("client_id", faucetInfo.github_oauth_client_id);
+    authUrl.searchParams.set("redirect_uri", redirectUri);
+    authUrl.searchParams.set("state", state);
+    faucetBtnEl.disabled = true;
+    faucetOutEl.textContent = "Redirecting to GitHub to sign in…";
+    location.assign(authUrl.toString());
   });
 })();

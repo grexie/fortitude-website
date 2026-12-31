@@ -209,7 +209,69 @@
   let posthogReady = false;
   let pendingReplayOptIn = false;
   const pendingEvents = [];
+  const pendingSuperProps = [];
   let lastSupportOpenAt = 0;
+
+  const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  const UTM_STORAGE_KEY = "fort_utm_params_v1";
+
+  function readStoredUtms() {
+    const out = {};
+    try {
+      const raw = typeof sessionStorage !== "undefined" ? sessionStorage.getItem(UTM_STORAGE_KEY) : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          for (const k of UTM_KEYS) {
+            if (typeof parsed[k] === "string" && parsed[k].trim()) {
+              out[k] = scrubText(parsed[k].trim()).slice(0, 128);
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    try {
+      const search = typeof window !== "undefined" && window.location ? window.location.search : "";
+      if (search) {
+        const params = new URLSearchParams(search);
+        let changed = false;
+        for (const k of UTM_KEYS) {
+          const val = params.get(k);
+          if (val && val.trim()) {
+            out[k] = scrubText(val.trim()).slice(0, 128);
+            changed = true;
+          }
+        }
+        if (changed && typeof sessionStorage !== "undefined") {
+          sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(out));
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function registerSuperProperties(props) {
+    if (!props || typeof props !== "object") return;
+    const clean = {};
+    let hasAny = false;
+    for (const [k, v] of Object.entries(props)) {
+      if (typeof v === "string" && v.trim()) {
+        clean[k] = scrubText(v.trim()).slice(0, 128);
+        hasAny = true;
+      }
+    }
+    if (!hasAny) return;
+    const ph = typeof window !== "undefined" ? window.posthog : undefined;
+    if (posthogReady && ph && typeof ph.register === "function") {
+      try {
+        ph.register(clean);
+      } catch (_) {}
+      return;
+    }
+    if (pendingSuperProps.length < 10) {
+      pendingSuperProps.push(clean);
+    }
+  }
 
   function captureCustomEvent(eventName, properties, options) {
     if (!analyticsConfigured) return;
@@ -224,16 +286,26 @@
       } catch (_) {}
       return;
     }
-    if (pendingEvents.length < 20) {
+    if (pendingEvents.length < 40) {
       pendingEvents.push([eventName, properties || {}, options]);
     }
   }
 
-  function captureSupportChatOpen() {
+  function captureSupportChatOpen(extraProps) {
     const now = Date.now();
     if (now - lastSupportOpenAt < 500) return;
     lastSupportOpenAt = now;
-    captureCustomEvent("support_chat_open", {});
+    const props = extraProps && typeof extraProps === "object" ? { ...extraProps } : {};
+    try {
+      const path =
+        typeof window !== "undefined" && window.location && window.location.pathname
+          ? window.location.pathname
+          : "";
+      if (!props.page && /^\/quickstart(?:\/|$)/i.test(path)) {
+        props.page = "quickstart";
+      }
+    } catch (_) {}
+    captureCustomEvent("support_chat_open", props);
   }
 
   function classifyOutboundTarget(rawHref) {
@@ -351,8 +423,24 @@
     },
   });
 
+  const fortAnalyticsBridge = Object.freeze({
+    capture(eventName, properties, options) {
+      if (typeof eventName !== "string" || !eventName.trim()) return;
+      captureCustomEvent(eventName.trim(), properties || {}, options);
+    },
+    getUtms() {
+      return readStoredUtms();
+    },
+    registerUtms(extra) {
+      const merged = { ...readStoredUtms(), ...(extra && typeof extra === "object" ? extra : {}) };
+      registerSuperProperties(merged);
+      return merged;
+    },
+  });
+
   if (typeof window !== "undefined") {
     window.__grexieSupportReplay = supportReplayBridge;
+    window.__fortAnalytics = fortAnalyticsBridge;
     if (
       typeof document !== "undefined" &&
       typeof document.addEventListener === "function" &&
@@ -366,7 +454,9 @@
             : null;
         if (trigger) {
           event.preventDefault();
-          captureSupportChatOpen();
+          const supportPage =
+            typeof trigger.getAttribute === "function" ? trigger.getAttribute("data-support-page") : null;
+          captureSupportChatOpen(supportPage ? { page: supportPage } : {});
           const api = window.GrexieSupport;
           if (api && typeof api.openNewChat === "function") {
             api.openNewChat();
@@ -392,7 +482,7 @@
     if (typeof window.addEventListener === "function" && !window.__fortSupportOpenWired) {
       window.__fortSupportOpenWired = true;
       window.addEventListener("grexie-support:open", () => {
-        captureSupportChatOpen();
+        captureSupportChatOpen({});
       });
     }
   }
@@ -447,6 +537,15 @@
       }
       window.posthog.init(token, cfg);
       posthogReady = true;
+      const landingUtms = readStoredUtms();
+      if (Object.keys(landingUtms).length > 0 && typeof window.posthog.register === "function") {
+        try {
+          window.posthog.register(landingUtms);
+        } catch (_) {}
+      }
+      while (pendingSuperProps.length > 0) {
+        registerSuperProperties(pendingSuperProps.shift());
+      }
       while (pendingEvents.length > 0) {
         const [evName, evProps, evOpts] = pendingEvents.shift();
         captureCustomEvent(evName, evProps, evOpts);

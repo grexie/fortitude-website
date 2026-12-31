@@ -7,6 +7,12 @@ use std::path::Path;
 
 const GZ_ASSETS: &[&str] = &[
     "index.html",
+    "quickstart/index.html",
+    "quickstart/PrivateCounter.for",
+    "quickstart/create-counter.mjs",
+    "quickstart/update-counter.mjs",
+    "quickstart.css",
+    "quickstart.js",
     "engineering/index.html",
     "engineering/privacy/index.html",
     "engineering/faucet/index.html",
@@ -50,6 +56,7 @@ fn main() {
     let out_dir = env::var("OUT_DIR").unwrap();
     let gz_root = Path::new(&out_dir).join("gz");
     let raw_root = Path::new(&out_dir).join("raw");
+    fs::create_dir_all(gz_root.join("quickstart")).unwrap();
     fs::create_dir_all(gz_root.join("engineering/privacy")).unwrap();
     fs::create_dir_all(gz_root.join("engineering/faucet")).unwrap();
     fs::create_dir_all(gz_root.join("engineering/standards")).unwrap();
@@ -143,6 +150,7 @@ fn main() {
     // Generate complete static sitemap URL list (blog posts appended dynamically from S3 at runtime)
     let mut sitemap_urls: Vec<String> = vec![
         "/".into(),
+        "/quickstart".into(),
         "/blog/".into(),
         "/engineering/".into(),
         "/engineering/privacy/".into(),

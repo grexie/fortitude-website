@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Fortitude (FORT) v0.9.0 | Testnet Faucet &amp; Live Contracts</title>
-  <meta name="description" content="Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub Gist verification on Fortitude Maranaia Testnet (Chain 4314, Protocol V17 Multi-Operator BFT) and inspect Chain 4314 reference contract standards and prover provenance." />
+  <meta name="description" content="Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub login on Fortitude Maranaia Testnet (Chain 4314, Protocol V17 Multi-Operator BFT) and inspect Chain 4314 reference contract standards and prover provenance." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/faucet/" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -90,22 +90,11 @@
             <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
             <label class="f-label" for="faucet-target">Recipient from <a href="https://honeypot.grexie.com/" rel="noopener noreferrer" target="_blank">Honeypot Wallet</a></label>
             <input id="faucet-target" class="f-input ph-no-capture" data-pii="true" type="text" placeholder="forts3:… (ML-KEM-1024) shielded payment address" maxlength="2147" autocomplete="off" spellcheck="false" />
-            <p><strong>Every 24 hours, each verified GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. <strong>Privacy notice:</strong> publishing a public GitHub Gist links your GitHub username to the submitted testnet address for both the faucet operator and public GitHub observers—use a dedicated testnet wallet and delete the gist after claiming.</p>
-            <div id="faucet-verify" class="ph-no-capture" data-pii="true" hidden>
-              <strong>Verify your GitHub account</strong>
-              <p>Create a <a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer">public Gist</a> with one file. Leave the filename blank or enter <code>fortitude.txt</code>. Paste only the code into the file, save it, then copy the Gist URL here.</p>
-              <code id="faucet-code" class="ph-no-capture" data-pii="true"></code>
-              <div class="faucet-actions">
-                <button class="btn btn-secondary" type="button" id="faucet-copy">Copy code</button>
-                <button class="btn btn-secondary" type="button" id="faucet-reset">Start over</button>
-              </div>
-              <label class="f-label" for="faucet-gist">Public gist URL</label>
-              <input class="f-input ph-no-capture" data-pii="true" id="faucet-gist" type="url" placeholder="https://gist.github.com/username/…" maxlength="110" autocomplete="off" spellcheck="false" />
-            </div>
+            <p><strong>Every 24 hours, each GitHub account can claim 0.5 FORT and 10 tFRC20.</strong> Each asset has its own timer across all wallets. <strong>Privacy notice:</strong> signing in with GitHub requests no write scopes and posts nothing publicly. The faucet verifies only your public numeric GitHub user ID (stored solely as a keyed hash) and immediately revokes the single-use login token after verification.</p>
             <div class="faucet-actions">
-              <button class="btn btn-primary" id="btn-faucet-drip" disabled type="button">Get verification code</button>
+              <button class="btn btn-primary" id="btn-faucet-drip" disabled type="button">Sign in with GitHub &amp; claim 0.5 FORT</button>
             </div>
-            <pre class="faucet-output ph-no-capture" data-pii="true" aria-live="polite" id="faucet-output">Enter your testnet recipient to begin.</pre>
+            <pre class="faucet-output ph-no-capture" data-pii="true" aria-live="polite" id="faucet-output">Enter your testnet recipient, then sign in with GitHub.</pre>
           </div>
         </div>
 
@@ -200,6 +189,6 @@
     </div>
   </footer>
 
-  <script src="/app.e02230933783.js"></script>
+  <script src="/app.d2b169821747.js"></script>
 </body>
 </html>

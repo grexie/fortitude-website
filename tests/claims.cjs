@@ -354,6 +354,7 @@ assert.equal(consoleGuardJs, fs.readFileSync(path.join(webRoot, "vesting/public/
 for (const [label, html] of [
   ...Object.entries(engPages),
   ["home", homeHtml],
+  ["quickstart", fs.readFileSync(path.join(pubDir, "quickstart", "index.html"), "utf8")],
   ["tx", txHtml],
   ["reader.html", fs.readFileSync(path.join(webRoot, "render/reader.html"), "utf8")],
   ["vesting/index.html", fs.readFileSync(path.join(webRoot, "vesting/public/index.html"), "utf8")],
@@ -362,9 +363,14 @@ for (const [label, html] of [
   assert(html.includes('<script defer src="/posthog.js"></script>'), `${label} must include /posthog.js`);
   assert(html.includes('<script defer src="https://hello.grexie.com/support.js"></script>'), `${label} must include hello.grexie.com/support.js`);
 }
-for (const needId of ['id="faucet-target"', 'id="faucet-verify"', 'id="faucet-code"', 'id="faucet-gist"', 'id="faucet-output"']) {
+for (const needId of ['id="faucet-target"', 'id="faucet-output"']) {
   const tag = engPages.faucet.split("\n").find((l) => l.includes(needId)) || "";
   assert(tag.includes("ph-no-capture") && tag.includes('data-pii="true"'), `faucet ${needId} must carry ph-no-capture and data-pii="true"`);
+}
+const quickstartHtml = fs.readFileSync(path.join(pubDir, "quickstart", "index.html"), "utf8");
+for (const needId of ['id="qs-faucet-address"', 'id="qs-faucet-output"', 'id="qs-contract-address"']) {
+  const tag = quickstartHtml.split("\n").find((l) => l.includes(needId)) || "";
+  assert(tag.includes("ph-no-capture") && tag.includes('data-pii="true"'), `quickstart ${needId} must carry ph-no-capture and data-pii="true"`);
 }
 for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id="tx-events-card"']) {
   const tag = txHtml.split("\n").find((l) => l.includes(needId)) || "";

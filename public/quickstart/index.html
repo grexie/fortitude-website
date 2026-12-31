@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Deploy your first shielded contract in 5 minutes | Fortitude</title>
+  <meta name="description" content="Install Fortitude v0.9.1, create a shielded wallet, get test FORT with GitHub login, compile and deploy a PrivateCounter contract in Forlica on Maranaia testnet (chain 4314), and inspect it on Fortscan." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="canonical" href="https://fortitude.grexie.com/quickstart" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:site_name" content="Fortitude" />
+  <meta property="og:title" content="Deploy your first shielded contract in 5 minutes | Fortitude" />
+  <meta property="og:description" content="Step-by-step quickstart to install Fortitude v0.9.1, deploy PrivateCounter in Forlica on Maranaia testnet (chain 4314), and send zero-knowledge shielded calls." />
+  <meta property="og:url" content="https://fortitude.grexie.com/quickstart" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Fortitude 5-minute shielded contract quickstart on Maranaia testnet" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Deploy your first shielded contract in 5 minutes | Fortitude" />
+  <meta name="twitter:description" content="Install Fortitude v0.9.1, deploy PrivateCounter in Forlica on Maranaia testnet (chain 4314), and send shielded calls in about 5 minutes." />
+  <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
+  <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
+  <link rel="stylesheet" href="/quickstart.css" />
+  <script src="/console-guard.js"></script>
+  <script defer src="/posthog.js"></script>
+  <script defer src="/quickstart.js"></script>
+  <script defer src="https://hello.grexie.com/support.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/" aria-label="Fortitude home">
+        <img src="/logo.png" alt="Fortitude logo" class="brand-logo" width="28" height="28" />
+        <span>Fortitude</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="active" href="/quickstart">Quickstart</a>
+        <a href="/engineering/">Engineering</a>
+        <a href="/blog/">Blog</a>
+        <a href="/specs/">Docs</a>
+        <a href="https://fortscan.grexie.com" data-qs-outbound="fortscan">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a class="nav-cta" href="https://honeypot.grexie.com">Honeypot Wallet</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="qs-hero">
+    <div class="container">
+      <div class="qs-hero-inner">
+        <div class="qs-kicker">5-Minute Developer Quickstart</div>
+        <h1>Deploy your first shielded contract in 5 minutes</h1>
+        <p class="qs-intro">Fortitude is an open-source, post-quantum private blockchain. Its smart contracts are written in Forlica, which has zero-knowledge proofs built into the language. In this guide you install the tools, create a wallet, deploy a small private counter on the Maranaia testnet, and update it without revealing who you are or what the counter holds. Every command is ready to copy.</p>
+        <ul class="qs-badges" aria-label="Quickstart environment">
+          <li>Maranaia testnet, chain 4314</li>
+          <li>Node v0.9.1</li>
+          <li>About 5 minutes</li>
+          <li>Test FORT has no cash value</li>
+        </ul>
+        <p class="qs-prereq">Before you start: Linux (x86_64 or arm64) or macOS on Apple silicon, Node.js 20 or newer, and a GitHub account for the testnet faucet.</p>
+        <div class="qs-hero-actions">
+          <a class="btn btn-primary" href="#step-1">Start step 1</a>
+          <a class="btn btn-secondary" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener noreferrer" data-qs-outbound="github">View on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="qs-mobile-bar" aria-label="Quickstart progress">
+    <span class="qs-mobile-count" id="qs-mobile-count">0 / 8 done</span>
+    <div class="qs-mobile-track" aria-hidden="true">
+      <div class="qs-mobile-fill" id="qs-mobile-fill"></div>
+    </div>
+    <a class="qs-mobile-jump" href="#step-8">Finish</a>
+  </div>
+
+  <main class="qs-shell">
+    <aside class="qs-sidebar" aria-label="Quickstart steps">
+      <div class="qs-sidebar-head">
+        <span class="qs-sidebar-title">Progress</span>
+        <span class="qs-sidebar-progress" id="qs-sidebar-progress">0 / 8</span>
+      </div>
+      <ol class="qs-progress-list">
+        <li class="qs-progress-item" data-nav-step="1">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="1" aria-label="Mark step 1 done" />
+          <a href="#step-1">1. Install the tools</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="2">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="2" aria-label="Mark step 2 done" />
+          <a href="#step-2">2. Create a wallet</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="3">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="3" aria-label="Mark step 3 done" />
+          <a href="#step-3">3. Get test FORT</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="4">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="4" aria-label="Mark step 4 done" />
+          <a href="#step-4">4. Write the contract</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="5">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="5" aria-label="Mark step 5 done" />
+          <a href="#step-5">5. Deploy it</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="6">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="6" aria-label="Mark step 6 done" />
+          <a href="#step-6">6. Create your counter</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="7">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="7" aria-label="Mark step 7 done" />
+          <a href="#step-7">7. Update your counter</a>
+        </li>
+        <li class="qs-progress-item" data-nav-step="8">
+          <input class="qs-step-check" type="checkbox" data-step-checkbox="8" aria-label="Mark step 8 done" />
+          <a href="#step-8">8. See the result</a>
+        </li>
+      </ol>
+    </aside>
+
+    <div class="qs-content">
+      <!-- Step 1 -->
+      <section class="qs-step" id="step-1" aria-labelledby="step-1-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">1</span>
+            <h2 id="step-1-heading">Install the tools</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="1" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Download the signed <code>v0.9.1</code> release binaries (<code>fort</code> and <code>forc</code>) and verify the checksum for your platform.</p>
+
+        <div class="qs-tabs" role="tablist" aria-label="Platform">
+          <button class="qs-tab is-active" type="button" role="tab" aria-selected="true" data-platform-tab="linux-amd64">Linux x86_64</button>
+          <button class="qs-tab" type="button" role="tab" aria-selected="false" data-platform-tab="linux-arm64">Linux arm64</button>
+          <button class="qs-tab" type="button" role="tab" aria-selected="false" data-platform-tab="darwin-arm64">macOS Apple silicon</button>
+        </div>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label" id="qs-install-label">bash (Linux x86_64)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-install-code" data-copy-step="1" data-copy-block="install_binaries">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-install-code">mkdir -p fortitude-quickstart &amp;&amp; cd fortitude-quickstart
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.1/fortitude-v0.9.1-linux-amd64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.1/SHA256SUMS.txt
+grep linux-amd64 SHA256SUMS.txt | sha256sum -c
+tar xzf fortitude-v0.9.1-linux-amd64.tar.gz
+export PATH="$PWD/fortitude-v0.9.1-linux-amd64:$PATH"
+fort --version &amp;&amp; forc --version</code></pre>
+        </div>
+
+        <p>Then install the JavaScript SDK, which builds the zero-knowledge proofs for shielded contract calls:</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (install libfortitude@0.9.1)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-sdk-code" data-copy-step="1" data-copy-block="install_sdk" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-sdk-code">npm init -y &amp;&amp; npm pkg set type=module
+npm install libfortitude@0.9.1</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output</div>
+          <pre><code id="qs-install-expected">fortitude-v0.9.1-linux-amd64.tar.gz: OK
+fort 0.9.1
+forc 0.9.1</code></pre>
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section class="qs-step" id="step-2" aria-labelledby="step-2-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">2</span>
+            <h2 id="step-2-heading">Create a wallet</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="2" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Create the project folders and initialize a local shielded wallet. Saving the terminal output to <code>wallet/init.out</code> lets you grab your public receiving address in step 3 without opening your private wallet file.</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (wallet-init)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-wallet-code" data-copy-step="2" data-copy-block="wallet_init" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-wallet-code">mkdir -p wallet contracts client
+fort wallet-init --out wallet/quickstart.json | tee wallet/init.out</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output (shortened)</div>
+          <pre><code>Saved private ShieldedWallet (mode 0600) to wallet/quickstart.json
+Saved shareable PaymentAddress to wallet/quickstart.pub.json
+Shielded Address (forts3): forts3:...</code></pre>
+        </div>
+
+        <p>Keep <code>wallet/quickstart.json</code> private on your machine. Never paste private keys or seed phrases into any website or terminal prompt. Only share your public receiving address starting with <code>forts3:</code>.</p>
+      </section>
+
+      <!-- Step 3 -->
+      <section class="qs-step" id="step-3" aria-labelledby="step-3-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">3</span>
+            <h2 id="step-3-heading">Get test FORT</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="3" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Deploying and calling your own contract is paid from your wallet's shielded test FORT. Print your public <code>forts3:</code> receiving address, paste it below, and sign in with GitHub to claim 0.5 test FORT (no public Gist required).</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (print your forts3: receiving address)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-addr-code" data-copy-step="3" data-copy-block="print_address">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-addr-code">grep -o 'forts3:[A-Za-z0-9_-]*' wallet/init.out | head -1</code></pre>
+        </div>
+
+        <div class="qs-faucet-box">
+          <div class="qs-faucet-head">
+            <strong>Claim 0.5 test FORT with GitHub login</strong>
+            <span class="qs-status-pill" id="qs-faucet-status">CHECKING RPC...</span>
+          </div>
+          <p>Each GitHub account can claim 0.5 test FORT every 24 hours. We check only your public numeric GitHub user ID (stored only as a keyed hash) and immediately revoke the login token after verification. Nothing is posted to your GitHub account.</p>
+          <label class="qs-field-label" for="qs-faucet-address">Your public forts3: shielded receiving address</label>
+          <input id="qs-faucet-address" class="qs-input ph-no-capture" data-pii="true" type="text" placeholder="forts3:... (2,147-character ML-KEM-1024 receiving address)" maxlength="2147" autocomplete="off" spellcheck="false" />
+          <div class="qs-action-row">
+            <button class="btn btn-primary" id="qs-faucet-btn" type="button" disabled>Sign in with GitHub and claim 0.5 FORT</button>
+            <a class="btn btn-secondary" href="/engineering/faucet/" data-qs-outbound="faucet">Open full faucet page</a>
+          </div>
+          <pre class="qs-faucet-output ph-no-capture" data-pii="true" aria-live="polite" id="qs-faucet-output">Paste your forts3: address above, then sign in with GitHub.</pre>
+        </div>
+
+        <p>Check your balance once the transaction confirms (usually a few seconds):</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (check shielded balance)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-scan1-code" data-copy-step="3" data-copy-block="scan_balance" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-scan1-code">fort scan --wallet wallet/quickstart.json \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314</code></pre>
+        </div>
+
+        <details class="qs-details">
+          <summary>Prefer claiming from the terminal (GitHub Device Flow)?</summary>
+          <p>Start a device login code for your address, open the printed GitHub URL to approve it, then submit the device code to claim 0.5 test FORT:</p>
+          <div class="qs-code-wrap">
+            <div class="qs-code-bar">
+              <span class="qs-code-label">bash (GitHub device login)</span>
+              <div class="qs-code-actions">
+                <button class="qs-copy-btn" type="button" data-copy-target="qs-device-code" data-copy-step="3" data-copy-block="faucet_device_flow">Copy</button>
+              </div>
+            </div>
+            <pre><code id="qs-device-code">ADDR=$(grep -o 'forts3:[A-Za-z0-9_-]*' wallet/init.out | head -1)
+curl -s -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet \
+  -H 'content-type: application/json' \
+  -d "{\"asset\":\"FORT_SHIELDED\",\"address\":\"$ADDR\",\"github_device_start\":true}"
+# Open verification_uri in a browser, enter user_code, then claim with device_code:
+curl -s -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/faucet \
+  -H 'content-type: application/json' \
+  -d "{\"asset\":\"FORT_SHIELDED\",\"address\":\"$ADDR\",\"github_device_code\":\"DEVICE_CODE\"}"</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <!-- Step 4 -->
+      <section class="qs-step" id="step-4" aria-labelledby="step-4-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">4</span>
+            <h2 id="step-4-heading">Write the contract</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="4" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Save this as <code>contracts/PrivateCounter.for</code> (or download it directly). Each wallet gets its own hidden counter. The contract stores only commitments in a noteset, so nobody can see who owns a counter or what it holds.</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">contracts/PrivateCounter.for</span>
+            <div class="qs-code-actions">
+              <a class="qs-download-link" href="/quickstart/PrivateCounter.for" download="PrivateCounter.for" data-download-file="PrivateCounter.for">Download</a>
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-contract-code" data-copy-step="4" data-copy-block="contract_source">Copy</button>
+            </div>
+          </div>
+          <pre class="qs-code-scroll"><code id="qs-contract-code">// SPDX-License-Identifier: MIT
+pragma forlica ^0.1.0;
+
+/// @title PrivateCounter - every wallet keeps its own hidden counter.
+///        The chain only stores commitments, so nobody can see who owns a counter or what it holds.
+contract PrivateCounter {
+    /// Shielded commitment tree: each leaf is poseidon2(owner, count, blinding).
+    noteset private counters;
+    mapping(bytes32 =&gt; bool) private seenCommitments;
+    uint64 public totalUpdates;
+
+    event CounterCreated(bytes32 indexed initNf, bytes32 newCm);
+    event CounterUpdated(bytes32 indexed prevNf, bytes32 newCm);
+
+    function merkleRoot() external view returns (bytes32) {
+        return counters.root();
+    }
+
+    function nextLeafIndex() external view returns (uint64) {
+        return counters.nextIndex();
+    }
+
+    function isNullified(bytes32 nullifier) external view returns (bool) {
+        return counters.isNullified(nullifier);
+    }
+
+    /// @notice Create your private counter once. initNf stops the same wallet creating it twice.
+    function createCounter(
+        private bytes32 spendSk,
+        private bytes32 newTweak,
+        private uint128 newCount,
+        private bytes32 newBlind,
+        bytes32 initNf,
+        bytes32 newCm,
+        bytes memory zkProof
+    ) external shielded returns (bool) {
+        circuit {
+            bytes32 ownerPk = poseidon2(DOM_SPEND_PK, spendSk);
+            bytes32 newStealth = poseidon2(DOM_FRC34_OWNER, ownerPk, newTweak);
+            require(poseidon2(DOM_FRC34_KV_INIT, spendSk) == initNf);
+            require(poseidon2(DOM_FRC34_KV, newStealth, newCount, newBlind) == newCm);
+        }
+
+        require(!counters.isNullified(initNf), "PrivateCounter: counter already created");
+        require(!seenCommitments[newCm], "PrivateCounter: commitment already exists");
+        seenCommitments[newCm] = true;
+        counters.nullify(initNf);
+        counters.insert(newCm);
+        totalUpdates += 1;
+        emit CounterCreated(initNf, newCm);
+        return true;
+    }
+
+    /// @notice Replace your current counter commitment with a new one holding the next value.
+    function updateCounter(
+        private bytes32 spendSk,
+        private bytes32 prevTweak,
+        private uint128 prevCount,
+        private bytes32 prevBlind,
+        private merkle20 prevPath,
+        private bytes32 newTweak,
+        private uint128 newCount,
+        private bytes32 newBlind,
+        bytes32 anchorRoot,
+        bytes32 prevNf,
+        bytes32 newCm,
+        bytes memory zkProof
+    ) external shielded returns (bool) {
+        circuit {
+            bytes32 ownerPk = poseidon2(DOM_SPEND_PK, spendSk);
+            bytes32 prevStealth = poseidon2(DOM_FRC34_OWNER, ownerPk, prevTweak);
+            bytes32 prevCm = poseidon2(DOM_FRC34_KV, prevStealth, prevCount, prevBlind);
+            require(poseidon2(DOM_FRC34_NF, spendSk, prevCm) == prevNf);
+            require(merkleRoot(prevCm, prevPath) == anchorRoot);
+
+            bytes32 newStealth = poseidon2(DOM_FRC34_OWNER, ownerPk, newTweak);
+            require(poseidon2(DOM_FRC34_KV, newStealth, newCount, newBlind) == newCm);
+        }
+
+        require(counters.isValidRoot(anchorRoot), "PrivateCounter: unknown anchor root");
+        require(!seenCommitments[newCm], "PrivateCounter: commitment already exists");
+        seenCommitments[newCm] = true;
+        counters.nullify(prevNf);
+        counters.insert(newCm);
+        totalUpdates += 1;
+        emit CounterUpdated(prevNf, newCm);
+        return true;
+    }
+}
+</code></pre>
+        </div>
+
+        <p>Download directly if you prefer not to paste, then compile it with <code>forc</code>:</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (download and compile PrivateCounter.for)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-compile-code" data-copy-step="4" data-copy-block="compile_contract" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-compile-code">curl -Lo contracts/PrivateCounter.for https://fortitude.grexie.com/quickstart/PrivateCounter.for
+cd contracts
+forc build PrivateCounter.for --storage slots \
+  --out PrivateCounter.wasm --solid PrivateCounter.solid \
+  --abi PrivateCounter.abi.json --circuits PrivateCounter.circuits.json
+cd ..</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output</div>
+          <pre><code>Compiled PrivateCounter -&gt; PrivateCounter.wasm (11342 bytes WASI P2 component, integer-only)
+Packaged .solid envelope -&gt; PrivateCounter.solid (11537 bytes)
+Wrote FIP-4 ABI JSON -&gt; PrivateCounter.abi.json
+Wrote 2 FIP-114 Level 2 circuit(s) -&gt; PrivateCounter.circuits.json</code></pre>
+        </div>
+      </section>
+
+      <!-- Step 5 -->
+      <section class="qs-step" id="step-5" aria-labelledby="step-5-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">5</span>
+            <h2 id="step-5-heading">Deploy it</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="5" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Find your latest note leaf, then deploy. Pass <code>--fee 1000000000000</code> so the fee meets the network minimum on <code>v0.9.1</code>.</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (find your latest leaf= number)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-scan2-code" data-copy-step="5" data-copy-block="scan_for_deploy">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-scan2-code">fort scan --wallet wallet/quickstart.json \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314</code></pre>
+        </div>
+
+        <p>Use the leaf number on the last <code>leaf=</code> line as <code>LEAF</code>:</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (deploy PrivateCounter.solid)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-deploy-code" data-copy-step="5" data-copy-block="deploy_command" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-deploy-code">fort deploy --wallet wallet/quickstart.json \
+  --contract contracts/PrivateCounter.solid --leaf-index LEAF \
+  --fee 1000000000000 \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output</div>
+          <pre><code>Validated integer-only contract (code_hash=792839bddf1465e918cfc626ad13b2348bd7e9c062ca20b2b7714da32d827149)
+{
+  "relayed": true,
+  "status": "pending",
+  "tx_hash": "1c88b899..."
+}
+Contract address: fort1lp9s3uraep3at6crufywzynar5j0sp9vpmq8tcqun9ewk4hhhmcshvxmpk
+Fortscan URL:     https://fortscan.grexie.com/contract/fort1lp9s3...</code></pre>
+        </div>
+      </section>
+
+      <!-- Step 6 -->
+      <section class="qs-step" id="step-6" aria-labelledby="step-6-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">6</span>
+            <h2 id="step-6-heading">Create your private counter</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="6" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Download the two helper scripts into <code>client/</code> and prove your initial counter commitment (value <code>0</code>) locally using <code>libfortitude</code>.</p>
+
+        <div class="qs-downloads">
+          <a class="qs-file-pill" href="/quickstart/create-counter.mjs" download="create-counter.mjs" data-download-file="create-counter.mjs">Download create-counter.mjs</a>
+          <a class="qs-file-pill" href="/quickstart/update-counter.mjs" download="update-counter.mjs" data-download-file="update-counter.mjs">Download update-counter.mjs</a>
+        </div>
+
+        <details class="qs-details">
+          <summary>View or copy create-counter.mjs and update-counter.mjs inline</summary>
+          <div class="qs-code-wrap">
+            <div class="qs-code-bar">
+              <span class="qs-code-label">client/create-counter.mjs</span>
+              <div class="qs-code-actions">
+                <a class="qs-download-link" href="/quickstart/create-counter.mjs" download="create-counter.mjs" data-download-file="create-counter.mjs">Download</a>
+                <button class="qs-copy-btn" type="button" data-copy-target="qs-create-src-code" data-copy-step="6" data-copy-block="create_script_source">Copy</button>
+              </div>
+            </div>
+            <pre class="qs-code-scroll"><code id="qs-create-src-code">#!/usr/bin/env node
+import { randomBytes } from &quot;node:crypto&quot;;
+import fs from &quot;node:fs&quot;;
+import path from &quot;node:path&quot;;
+import {
+  DOM_FRC34_KV,
+  DOM_FRC34_KV_INIT,
+  DOM_FRC34_OWNER,
+  DOM_SPEND_PK,
+  bytesToHex,
+  deriveFrcKoalaSpendSk,
+  encodeCall,
+  initFortZk,
+  proveForlicaCircuit,
+  zkPoseidon2HashBytes,
+  zkPoseidon2Sponge,
+  zkU128ToLimbs5Pad8,
+} from &quot;libfortitude&quot;;
+
+const contractAddress = process.argv[2];
+const countArg = process.argv[3] ?? &quot;0&quot;;
+if (!contractAddress || !contractAddress.startsWith(&quot;fort1&quot;)) {
+  console.error(&quot;Usage: node create-counter.mjs &lt;CONTRACT_ADDRESS&gt; [INITIAL_COUNT]&quot;);
+  process.exit(1);
+}
+
+const initialCount = BigInt(countArg);
+if (initialCount &lt; 0n || initialCount &gt;= 1n &lt;&lt; 128n) {
+  console.error(&quot;INITIAL_COUNT must be a uint128 integer&quot;);
+  process.exit(1);
+}
+
+const rpcUrl = (
+  process.env.FORT_RPC || &quot;https://rpc.testnet-maranaia.fortitude.grexie.com&quot;
+).replace(/\/+$/, &quot;&quot;);
+const chainId = Number(process.env.FORT_CHAIN_ID || &quot;4314&quot;);
+const walletPath = process.env.FORT_WALLET || path.resolve(&quot;../wallet/quickstart.json&quot;);
+const abiPath = process.env.FORT_ABI || path.resolve(&quot;../contracts/PrivateCounter.abi.json&quot;);
+const circuitsPath =
+  process.env.FORT_CIRCUITS || path.resolve(&quot;../contracts/PrivateCounter.circuits.json&quot;);
+
+await initFortZk();
+
+const wallet = JSON.parse(fs.readFileSync(walletPath, &quot;utf8&quot;));
+const rawSpendKey = Array.isArray(wallet.spend_key)
+  ? Uint8Array.from(wallet.spend_key)
+  : wallet.spend_key;
+const spendSk = deriveFrcKoalaSpendSk(rawSpendKey);
+
+const newTweak = zkPoseidon2HashBytes(randomBytes(32));
+const newBlind = zkPoseidon2HashBytes(randomBytes(32));
+const ownerPk = zkPoseidon2Sponge(DOM_SPEND_PK, [spendSk]);
+const newStealth = zkPoseidon2Sponge(DOM_FRC34_OWNER, [ownerPk, newTweak]);
+const initNf = zkPoseidon2Sponge(DOM_FRC34_KV_INIT, [spendSk]);
+const newCm = zkPoseidon2Sponge(DOM_FRC34_KV, [
+  newStealth,
+  zkU128ToLimbs5Pad8(initialCount),
+  newBlind,
+]);
+
+const abi = JSON.parse(fs.readFileSync(abiPath, &quot;utf8&quot;));
+const circuits = JSON.parse(fs.readFileSync(circuitsPath, &quot;utf8&quot;));
+const createCircuit = circuits.find((c) =&gt; c.function_name === &quot;createCounter&quot;);
+if (!createCircuit) {
+  throw new Error(&quot;createCounter circuit not found in PrivateCounter.circuits.json&quot;);
+}
+
+let deployHeight = 0;
+try {
+  const statusRes = await fetch(`${rpcUrl}/status`);
+  if (statusRes.ok) {
+    const st = await statusRes.json();
+    const h = Number(st.finalized_height ?? st.height ?? 0);
+    if (Number.isSafeInteger(h) &amp;&amp; h &gt; 0) {
+      deployHeight = Math.max(0, h - 50);
+    }
+  }
+} catch {
+  // Optional hint for log paging; update-counter.mjs falls back safely if 0.
+}
+
+const t0 = Date.now();
+const proof = proveForlicaCircuit(createCircuit, contractAddress, {
+  privateDigests: {
+    spendSk,
+    newTweak,
+    newBlind,
+  },
+  privateU128s: {
+    newCount: initialCount,
+  },
+  publicBytes32: {
+    initNf,
+    newCm,
+  },
+  chainId,
+});
+const proveMs = Date.now() - t0;
+
+const calldata = encodeCall(abi, &quot;createCounter&quot;, [initNf, newCm, proof.proof]);
+fs.writeFileSync(&quot;create-counter.calldata.bin&quot;, calldata);
+fs.writeFileSync(
+  &quot;counter-state.json&quot;,
+  JSON.stringify(
+    {
+      contractAddress,
+      chainId,
+      count: initialCount.toString(),
+      tweakHex: bytesToHex(newTweak),
+      blindHex: bytesToHex(newBlind),
+      commitmentHex: bytesToHex(newCm),
+      initNfHex: bytesToHex(initNf),
+      deployHeight,
+    },
+    null,
+    2
+  ) + &quot;\n&quot;,
+  { mode: 0o600 }
+);
+
+console.log(`l2 proof bytes ${proof.proof.length} prove ms ${proveMs}`);
+console.log(
+  `calldata bytes ${calldata.length} initNf ${bytesToHex(initNf)} newCm ${bytesToHex(newCm)}`
+);
+</code></pre>
+          </div>
+          <div class="qs-code-wrap">
+            <div class="qs-code-bar">
+              <span class="qs-code-label">client/update-counter.mjs</span>
+              <div class="qs-code-actions">
+                <a class="qs-download-link" href="/quickstart/update-counter.mjs" download="update-counter.mjs" data-download-file="update-counter.mjs">Download</a>
+                <button class="qs-copy-btn" type="button" data-copy-target="qs-update-src-code" data-copy-step="6" data-copy-block="update_script_source">Copy</button>
+              </div>
+            </div>
+            <pre class="qs-code-scroll"><code id="qs-update-src-code">#!/usr/bin/env node
+import { randomBytes } from &quot;node:crypto&quot;;
+import fs from &quot;node:fs&quot;;
+import path from &quot;node:path&quot;;
+import {
+  DOM_FRC34_KV,
+  DOM_FRC34_NF,
+  DOM_FRC34_OWNER,
+  DOM_SPEND_PK,
+  ShieldedMapTree,
+  bytesToHex,
+  deriveFrcKoalaSpendSk,
+  encodeCall,
+  fip4Selector,
+  hexToBytes,
+  initFortZk,
+  proveForlicaCircuit,
+  zkPoseidon2HashBytes,
+  zkPoseidon2Sponge,
+  zkU128ToLimbs5Pad8,
+} from &quot;libfortitude&quot;;
+
+const contractAddress = process.argv[2];
+const nextCountArg = process.argv[3];
+const deployHeightArg = process.argv[4];
+if (!contractAddress || !contractAddress.startsWith(&quot;fort1&quot;) || nextCountArg === undefined) {
+  console.error(&quot;Usage: node update-counter.mjs &lt;CONTRACT_ADDRESS&gt; &lt;NEW_COUNT&gt; [DEPLOY_HEIGHT]&quot;);
+  process.exit(1);
+}
+
+const newCount = BigInt(nextCountArg);
+if (newCount &lt; 0n || newCount &gt;= 1n &lt;&lt; 128n) {
+  console.error(&quot;NEW_COUNT must be a uint128 integer&quot;);
+  process.exit(1);
+}
+
+const rpcUrl = (
+  process.env.FORT_RPC || &quot;https://rpc.testnet-maranaia.fortitude.grexie.com&quot;
+).replace(/\/+$/, &quot;&quot;);
+const chainId = Number(process.env.FORT_CHAIN_ID || &quot;4314&quot;);
+const walletPath = process.env.FORT_WALLET || path.resolve(&quot;../wallet/quickstart.json&quot;);
+const abiPath = process.env.FORT_ABI || path.resolve(&quot;../contracts/PrivateCounter.abi.json&quot;);
+const circuitsPath =
+  process.env.FORT_CIRCUITS || path.resolve(&quot;../contracts/PrivateCounter.circuits.json&quot;);
+const statePath = process.env.FORT_COUNTER_STATE || path.resolve(&quot;counter-state.json&quot;);
+
+async function viewCall(dataHex) {
+  const res = await fetch(`${rpcUrl}/call`, {
+    method: &quot;POST&quot;,
+    headers: { &quot;content-type&quot;: &quot;application/json&quot; },
+    body: JSON.stringify({ to: contractAddress, data_hex: dataHex }),
+  });
+  if (!res.ok) {
+    throw new Error(`/call failed with HTTP ${res.status}`);
+  }
+  const json = await res.json();
+  if (!json.ok &amp;&amp; json.error) {
+    throw new Error(`/call reverted: ${json.error}`);
+  }
+  return String(json.output_hex || &quot;&quot;).replace(/^0x/, &quot;&quot;);
+}
+
+function decodeU64Le(hex) {
+  const bytes = hexToBytes(hex);
+  if (bytes.length &lt; 8) throw new Error(`expected 8 bytes for u64, got ${bytes.length}`);
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, 8);
+  return Number(dv.getBigUint64(0, true));
+}
+
+async function fetchNotesetLeaves(startHint, expectedCount) {
+  const statusRes = await fetch(`${rpcUrl}/status`);
+  if (!statusRes.ok) throw new Error(`/status failed with HTTP ${statusRes.status}`);
+  const status = await statusRes.json();
+  const tip = Number(status.finalized_height ?? status.height ?? 0);
+
+  const allLogs = [];
+  const step = 1000;
+  const fromStart = Math.max(0, startHint);
+  for (let from = fromStart; from &lt;= tip; from += step) {
+    const to = Math.min(tip, from + step - 1);
+    const url = `${rpcUrl}/logs?address=${encodeURIComponent(contractAddress)}&amp;from_block=${from}&amp;to_block=${to}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`/logs (${from}..${to}) failed with HTTP ${res.status}`);
+    const page = await res.json();
+    for (const log of page.logs || []) {
+      if (log.removed) continue;
+      if (log.event_name === &quot;CounterCreated&quot; || log.event_name === &quot;CounterUpdated&quot;) {
+        allLogs.push(log);
+      }
+    }
+  }
+
+  // If the saved deployHeight hint was newer than earlier events, walk backward to block 0.
+  if (allLogs.length &lt; expectedCount &amp;&amp; fromStart &gt; 0) {
+    for (let to = fromStart - 1; to &gt;= 0 &amp;&amp; allLogs.length &lt; expectedCount; to -= step) {
+      const from = Math.max(0, to - step + 1);
+      const url = `${rpcUrl}/logs?address=${encodeURIComponent(contractAddress)}&amp;from_block=${from}&amp;to_block=${to}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`/logs (${from}..${to}) failed with HTTP ${res.status}`);
+      const page = await res.json();
+      for (const log of page.logs || []) {
+        if (log.removed) continue;
+        if (log.event_name === &quot;CounterCreated&quot; || log.event_name === &quot;CounterUpdated&quot;) {
+          allLogs.push(log);
+        }
+      }
+    }
+  }
+
+  allLogs.sort((a, b) =&gt; {
+    if (a.block_height !== b.block_height) return a.block_height - b.block_height;
+    if (a.tx_index !== b.tx_index) return a.tx_index - b.tx_index;
+    return a.log_index - b.log_index;
+  });
+
+  return allLogs.map((log) =&gt; {
+    const argsHex = String(log.args_hex || &quot;&quot;).replace(/^0x/, &quot;&quot;);
+    if (argsHex.length &lt; 128) {
+      throw new Error(`unexpected ${log.event_name} args_hex length ${argsHex.length}`);
+    }
+    return argsHex.slice(64, 128).toLowerCase();
+  });
+}
+
+await initFortZk();
+
+const wallet = JSON.parse(fs.readFileSync(walletPath, &quot;utf8&quot;));
+const rawSpendKey = Array.isArray(wallet.spend_key)
+  ? Uint8Array.from(wallet.spend_key)
+  : wallet.spend_key;
+const spendSk = deriveFrcKoalaSpendSk(rawSpendKey);
+
+const state = JSON.parse(fs.readFileSync(statePath, &quot;utf8&quot;));
+if (state.contractAddress &amp;&amp; state.contractAddress !== contractAddress) {
+  throw new Error(
+    `counter-state.json belongs to ${state.contractAddress}, not ${contractAddress}`
+  );
+}
+
+const prevTweak = hexToBytes(state.tweakHex);
+const prevBlind = hexToBytes(state.blindHex);
+const prevCount = BigInt(state.count);
+const prevCmHex = state.commitmentHex.toLowerCase();
+
+const ownerPk = zkPoseidon2Sponge(DOM_SPEND_PK, [spendSk]);
+const prevStealth = zkPoseidon2Sponge(DOM_FRC34_OWNER, [ownerPk, prevTweak]);
+const prevCm = zkPoseidon2Sponge(DOM_FRC34_KV, [
+  prevStealth,
+  zkU128ToLimbs5Pad8(prevCount),
+  prevBlind,
+]);
+if (bytesToHex(prevCm) !== prevCmHex) {
+  throw new Error(&quot;Local counter-state.json commitment does not match wallet spend key&quot;);
+}
+
+const merkleRootSel = bytesToHex(fip4Selector(&quot;merkleRoot()&quot;));
+const nextLeafSel = bytesToHex(fip4Selector(&quot;nextLeafIndex()&quot;));
+const chainRootHex = (await viewCall(merkleRootSel)).toLowerCase();
+const expectedLeaves = decodeU64Le(await viewCall(nextLeafSel));
+
+const startHint =
+  deployHeightArg !== undefined
+    ? Number(deployHeightArg)
+    : Number(state.deployHeight || 0);
+const leaves = await fetchNotesetLeaves(startHint, expectedLeaves);
+const tree = new ShieldedMapTree(leaves);
+const localRootHex = bytesToHex(tree.root()).toLowerCase();
+if (localRootHex !== chainRootHex) {
+  throw new Error(
+    `Reconstructed noteset root ${localRootHex} does not match on-chain merkleRoot() ${chainRootHex} (leaves=${leaves.length}, expected=${expectedLeaves})`
+  );
+}
+console.log(`noteset leaves ${leaves.length} root matches chain`);
+
+const leafIdx = leaves.indexOf(prevCmHex);
+if (leafIdx &lt; 0) {
+  throw new Error(
+    `Previous commitment ${prevCmHex} not found in on-chain noteset yet. Wait for createCounter finality and retry.`
+  );
+}
+const prevPath = tree.merklePath(leafIdx);
+const anchorRoot = tree.root();
+const prevNf = zkPoseidon2Sponge(DOM_FRC34_NF, [spendSk, prevCm]);
+
+const newTweak = zkPoseidon2HashBytes(randomBytes(32));
+const newBlind = zkPoseidon2HashBytes(randomBytes(32));
+const newStealth = zkPoseidon2Sponge(DOM_FRC34_OWNER, [ownerPk, newTweak]);
+const newCm = zkPoseidon2Sponge(DOM_FRC34_KV, [
+  newStealth,
+  zkU128ToLimbs5Pad8(newCount),
+  newBlind,
+]);
+
+const abi = JSON.parse(fs.readFileSync(abiPath, &quot;utf8&quot;));
+const circuits = JSON.parse(fs.readFileSync(circuitsPath, &quot;utf8&quot;));
+const updateCircuit = circuits.find((c) =&gt; c.function_name === &quot;updateCounter&quot;);
+if (!updateCircuit) {
+  throw new Error(&quot;updateCounter circuit not found in PrivateCounter.circuits.json&quot;);
+}
+
+const t0 = Date.now();
+const proof = proveForlicaCircuit(updateCircuit, contractAddress, {
+  privateDigests: {
+    spendSk,
+    prevTweak,
+    prevBlind,
+    newTweak,
+    newBlind,
+  },
+  privateU128s: {
+    prevCount,
+    newCount,
+  },
+  privateMerklePaths: {
+    prevPath,
+  },
+  publicBytes32: {
+    anchorRoot,
+    prevNf,
+    newCm,
+  },
+  chainId,
+});
+const proveMs = Date.now() - t0;
+
+const calldata = encodeCall(abi, &quot;updateCounter&quot;, [
+  anchorRoot,
+  prevNf,
+  newCm,
+  proof.proof,
+]);
+fs.writeFileSync(&quot;update-counter.calldata.bin&quot;, calldata);
+fs.writeFileSync(
+  &quot;counter-state.next.json&quot;,
+  JSON.stringify(
+    {
+      contractAddress,
+      chainId,
+      count: newCount.toString(),
+      tweakHex: bytesToHex(newTweak),
+      blindHex: bytesToHex(newBlind),
+      commitmentHex: bytesToHex(newCm),
+      prevNfHex: bytesToHex(prevNf),
+      deployHeight: startHint,
+    },
+    null,
+    2
+  ) + &quot;\n&quot;,
+  { mode: 0o600 }
+);
+
+console.log(`l2 proof bytes ${proof.proof.length} prove ms ${proveMs}`);
+</code></pre>
+          </div>
+        </details>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (download scripts and generate createCounter proof)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-create-script-code" data-copy-step="6" data-copy-block="create_script">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-create-script-code">curl -Lo client/create-counter.mjs https://fortitude.grexie.com/quickstart/create-counter.mjs
+curl -Lo client/update-counter.mjs https://fortitude.grexie.com/quickstart/update-counter.mjs
+
+cd client
+node create-counter.mjs YOUR_CONTRACT_ADDRESS 0
+cd ..</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output</div>
+          <pre><code>l2 proof bytes 158338 prove ms 786
+calldata bytes 158410 initNf f98c6632... newCm a748715e...</code></pre>
+        </div>
+
+        <p>Scan again, take the last <code>leaf=</code> line (your change note from the deploy), and send the call:</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (send createCounter shielded call)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-create-call-code" data-copy-step="6" data-copy-block="create_call" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-create-call-code">fort scan --wallet wallet/quickstart.json \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314
+
+fort call --wallet wallet/quickstart.json \
+  --contract YOUR_CONTRACT_ADDRESS --leaf-index LEAF \
+  --payload-file client/create-counter.calldata.bin \
+  --fee 6000000000000 --gas-limit 5000000 \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314</code></pre>
+        </div>
+      </section>
+
+      <!-- Step 7 -->
+      <section class="qs-step" id="step-7" aria-labelledby="step-7-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">7</span>
+            <h2 id="step-7-heading">Update your private counter</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="7" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Rebuild the on-chain noteset Merkle tree locally, generate a zero-knowledge proof updating your counter from <code>0</code> to <code>1</code>, and submit the call using your newest <code>leaf=</code> index:</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (prove and send updateCounter)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-update-code" data-copy-step="7" data-copy-block="update_call" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-update-code">cd client
+node update-counter.mjs YOUR_CONTRACT_ADDRESS 1
+cd ..
+
+fort scan --wallet wallet/quickstart.json \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314
+
+fort call --wallet wallet/quickstart.json \
+  --contract YOUR_CONTRACT_ADDRESS --leaf-index LEAF \
+  --payload-file client/update-counter.calldata.bin \
+  --fee 6000000000000 --gas-limit 5000000 \
+  --rpc https://rpc.testnet-maranaia.fortitude.grexie.com --chain-id 4314</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output from the script</div>
+          <pre><code>noteset leaves 1 root matches chain
+l2 proof bytes 160898 prove ms 1489</code></pre>
+        </div>
+
+        <p>If you update again later, first run <code>mv client/counter-state.next.json client/counter-state.json</code>.</p>
+      </section>
+
+      <!-- Step 8 -->
+      <section class="qs-step" id="step-8" aria-labelledby="step-8-heading">
+        <div class="qs-step-head">
+          <div class="qs-step-title-wrap">
+            <span class="qs-step-num">8</span>
+            <h2 id="step-8-heading">See the result</h2>
+          </div>
+          <button class="qs-done-toggle" type="button" data-step-toggle="8" aria-pressed="false">Mark done</button>
+        </div>
+        <p>Query <code>totalUpdates()</code> over RPC. It counts how many valid shielded state updates happened without revealing who sent them or what each counter holds:</p>
+
+        <div class="qs-code-wrap">
+          <div class="qs-code-bar">
+            <span class="qs-code-label">bash (read totalUpdates() over RPC)</span>
+            <div class="qs-code-actions">
+              <button class="qs-copy-btn" type="button" data-copy-target="qs-result-code" data-copy-step="8" data-copy-block="read_result" data-step-last="true">Copy</button>
+            </div>
+          </div>
+          <pre><code id="qs-result-code">curl -s -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
+  -H 'content-type: application/json' \
+  -d '{"to":"YOUR_CONTRACT_ADDRESS","data_hex":"e75b9e28"}'</code></pre>
+        </div>
+
+        <div class="qs-expected">
+          <div class="qs-expected-head">Expected output</div>
+          <pre><code>"output_hex":"0200000000000000"</code></pre>
+        </div>
+
+        <p><code>0200000000000000</code> (little-endian <code>uint64</code>) is <code>2</code>: your counter was created once and updated once. On Fortscan you will see the deploy and both calls, with method selectors <code>0x94f41d7f</code> and <code>0x4821bb83</code>. The caller column shows only a pseudonymous caller tag, never your wallet.</p>
+
+        <div class="qs-complete-box">
+          <label class="qs-field-label" for="qs-contract-address">Optional: enter your deployed contract address (kept local in your browser to build the Fortscan link)</label>
+          <input id="qs-contract-address" class="qs-input ph-no-capture" data-pii="true" type="text" placeholder="fort1..." maxlength="90" autocomplete="off" spellcheck="false" />
+          <div class="qs-action-row">
+            <button class="btn btn-primary" id="qs-btn-complete" type="button">I deployed it</button>
+            <a class="btn btn-secondary" id="qs-view-fortscan" href="https://fortscan.grexie.com/testnet-maranaia" target="_blank" rel="noopener noreferrer">View on Fortscan</a>
+          </div>
+          <p class="qs-complete-note" id="qs-complete-note" hidden>Nice work. Your PrivateCounter is live on Maranaia testnet (chain 4314).</p>
+        </div>
+
+        <details class="qs-details">
+          <summary>Something went wrong?</summary>
+          <ul>
+            <li><code>insufficient shielded fee: ... &lt; base fee floor ...</code>: pass <code>--fee 1000000000000</code> for deploy and <code>--fee 6000000000000</code> for shielded calls on <code>v0.9.1</code>.</li>
+            <li><code>Reverted("unknown FIP-4 function selector")</code>: the payload file holds hex text instead of raw bytes. Use the <code>.bin</code> file written by the scripts.</li>
+            <li><code>shielded note double-spend (nullifier already spent)</code> or <code>wallet does not own note leaf N</code>: run <code>fort scan</code> again and use the last <code>leaf=</code> line.</li>
+            <li>Faucet login error or cooldown: each GitHub account can claim once per 24 hours. Sign in again with GitHub above or on <a href="/engineering/faucet/" data-qs-outbound="faucet">/engineering/faucet/</a>.</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- What just happened -->
+      <section class="qs-panel" id="what-just-happened" aria-labelledby="what-happened-heading">
+        <h2 id="what-happened-heading">What just happened</h2>
+        <ul>
+          <li>Your deploy and calls were paid from shielded notes. The transaction proves you own a note without showing which note or which wallet.</li>
+          <li><code>createCounter</code> stored a commitment to your counter: a hash of a stealth owner value derived from your secret key, the count, and a random blinding value. The count itself never goes on chain.</li>
+          <li>The <code>circuit { }</code> block is compiled by <code>forc</code> into a zero-knowledge circuit. Your proof shows that the commitment is well formed and that you know the secret key behind it, without revealing the key or the count.</li>
+          <li><code>updateCounter</code> proved that your old commitment is in the noteset, cancelled it with a nullifier, and added a new commitment with the new count. The nullifier cannot be linked back to your wallet by an observer.</li>
+          <li>The public numbers, <code>totalUpdates</code> and <code>nextLeafIndex</code>, only count how many updates happened in total.</li>
+        </ul>
+      </section>
+
+      <!-- Next steps -->
+      <section class="qs-panel" id="next-steps" aria-labelledby="next-steps-heading">
+        <h2 id="next-steps-heading">Next steps</h2>
+        <div class="qs-next-grid">
+          <a class="qs-next-card" href="/forlica/getting-started.md" data-qs-outbound="docs">
+            <strong>Read the docs: Forlica guide</strong>
+            <span>Learn Forlica types, notesets, and zero-knowledge circuit blocks.</span>
+          </a>
+          <a class="qs-next-card" href="/specs/FIP-114.md" data-qs-outbound="docs">
+            <strong>How shielded contracts work (FIP-114)</strong>
+            <span>Read the Level 2 shielded contract and verifier specification.</span>
+          </a>
+          <a class="qs-next-card" href="/specs/README.md" data-qs-outbound="docs">
+            <strong>Browse all standards (including FRC-34)</strong>
+            <span>Explore private tokens, NFTs, vaults, permits, and custody standards.</span>
+          </a>
+          <a class="qs-next-card" href="https://github.com/grexie/fortitude" target="_blank" rel="noopener noreferrer" data-qs-outbound="github">
+            <strong>Star on GitHub</strong>
+            <span>Inspect the Rust node, Forlica compiler, and open-source test suites.</span>
+          </a>
+        </div>
+        <div class="qs-support-row">
+          <p>Stuck on a step or building your own shielded contract on Maranaia?</p>
+          <button class="btn btn-secondary" type="button" data-grexie-support-action="new-chat" data-support-page="quickstart">Open support chat</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/logo.png" alt="Fortitude" width="24" height="24" />
+        <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314, tested on v0.9.1)</span>
+      </div>
+      <div class="footer-links">
+        <a href="/quickstart">Quickstart</a>
+        <a href="/engineering/faucet/" data-qs-outbound="faucet">Faucet</a>
+        <a href="/blog/">Blog</a>
+        <a href="/specs/" data-qs-outbound="docs">Docs</a>
+        <a href="https://fortscan.grexie.com" data-qs-outbound="fortscan">Explorer</a>
+        <a href="https://grants.fortitude.grexie.com">Grants</a>
+        <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a href="https://honeypot.grexie.com">Honeypot Wallet</a>
+        <a href="https://github.com/grexie/fortitude" data-qs-outbound="github">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

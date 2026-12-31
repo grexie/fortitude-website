@@ -1322,6 +1322,7 @@ fn render_blog_shell(
     </div>
   </main>
   <footer class="measure">
+    <a href="/quickstart">Quickstart</a>
     <a href="/blog/">Blog</a>
     <a href="/blog/rss.xml">RSS</a>
     <a href="/specs/">Standards</a>

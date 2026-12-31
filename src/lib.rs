@@ -281,6 +281,39 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
         }
 
         let asset: Option<(&str, &[u8])> = match path {
+            "/quickstart" | "/quickstart/" | "/quickstart/index.html" => Some((
+                "text/html; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/quickstart/index.html.gz")),
+            )),
+            "/quickstart/PrivateCounter.for" => Some((
+                "text/plain; charset=utf-8",
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/quickstart/PrivateCounter.for.gz"
+                )),
+            )),
+            "/quickstart/create-counter.mjs" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/quickstart/create-counter.mjs.gz"
+                )),
+            )),
+            "/quickstart/update-counter.mjs" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(
+                    env!("OUT_DIR"),
+                    "/gz/quickstart/update-counter.mjs.gz"
+                )),
+            )),
+            "/quickstart.css" => Some((
+                "text/css; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/quickstart.css.gz")),
+            )),
+            "/quickstart.js" => Some((
+                "application/javascript; charset=utf-8",
+                include_bytes!(concat!(env!("OUT_DIR"), "/gz/quickstart.js.gz")),
+            )),
             "/engineering" | "/engineering/" | "/engineering/index.html" => Some((
                 "text/html; charset=utf-8",
                 include_bytes!(concat!(env!("OUT_DIR"), "/gz/engineering/index.html.gz")),
@@ -475,7 +508,15 @@ impl wasi::exports::http::incoming_handler::Guest for FortitudeWebsiteServer {
                                 | "/skill"
                                 | "/skill/"
                         ) => "private, no-store, no-transform",
-                    "/engineering"
+                    "/quickstart"
+                    | "/quickstart/"
+                    | "/quickstart/index.html"
+                    | "/quickstart/PrivateCounter.for"
+                    | "/quickstart/create-counter.mjs"
+                    | "/quickstart/update-counter.mjs"
+                    | "/quickstart.css"
+                    | "/quickstart.js"
+                    | "/engineering"
                     | "/engineering/"
                     | "/engineering/index.html"
                     | "/engineering/privacy"
