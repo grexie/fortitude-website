@@ -52,7 +52,8 @@ const updateMatch = qsHtml.match(/<code id="qs-update-src-code">([\s\S]*?)<\/cod
 assert(updateMatch && unescapeHtml(updateMatch[1]) === updateSrc, "inline update-counter.mjs must match downloadable file");
 
 // AC #1, #8, #10: Network version, links, PostHog, support button, no key pasting
-assert(qsHtml.includes("v0.9.1") && qsHtml.includes("4314"), "must state tested version v0.9.1 and chain 4314");
+assert(qsHtml.includes("v0.9.2") && qsHtml.includes("4314"), "must state tested version v0.9.2 and chain 4314");
+assert(qsJs.includes("fortitude-v0.9.2-darwin-arm64.tar.gz"), "quickstart.js must point to v0.9.2 release tarballs");
 assert(qsHtml.includes('src="/posthog.js"'), "must load /posthog.js");
 assert(qsHtml.includes('href="/engineering/faucet/"'), "must link to faucet page");
 assert(qsHtml.includes('href="/forlica/getting-started.md"'), "must link to Forlica docs");
