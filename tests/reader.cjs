@@ -140,7 +140,7 @@ function assertSocialMeta(html, label) {
   assert.match(witIdx.headers.get("content-type"), /^text\/html/);
   const witHtml = await witIdx.text();
   assert.ok(witHtml.includes("/wit/contract.wit") && witHtml.includes("chain-state.wit"), "/wit/ must list WIT contracts");
-  assert.ok(witHtml.includes('/reader.css?v=10'), "/wit/ must use standardized /reader.css?v=10");
+  assert.ok(witHtml.includes('/reader.css?v=11'), "/wit/ must use standardized /reader.css?v=11");
 
   const qsRes = await fetch(origin + "/quickstart", { headers: { accept: browser } });
   assert.equal(qsRes.status, 200);
