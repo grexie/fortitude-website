@@ -221,13 +221,15 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
   const proposerMlKemEk = hex(kemKeypair.publicKey);
   const proposalId = id();
   const contractTagTargets = pin?.daoContract ? [pin.daoContract] : [];
-  let sessionBytes = null;
+  let encBytes = null;
+  let topicBytes = null;
+  let authBytes = null;
   let sharedBytes = null;
   let kemShared = null;
   let ikm = null;
   try {
     await publish(pairing,{type:'wc_session_propose',id:proposalId,proposerPublicKey,
-      proposerMlKemAlg:'ml-kem-1024',proposerMlKemEk,
+      proposerMlKemAlg:'ml-kem-1024',proposerMlKemEk,e2eKeySep:'hkdf-v4',
       proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 treasury releases',url:location.origin,icon:location.origin+'/logo.png'},
       requiredChains:[chain],methods:[method],
       ...(contractTagTargets.length ? {contractTagTargets} : {})}, externalSignal);
@@ -259,10 +261,11 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
       }
     }
 
-    // Fail closed against classical downgrade: require responder X25519 + ML-KEM-1024 ciphertext
+    // Fail closed against classical downgrade and unseparated key reuse (`PQ-008`, `WALLET-005`)
     const responderPkBytes = unhex(reply.responderPublicKey, 32);
     const responderPublicKey = hex(responderPkBytes);
     requireValid(typeof reply.mlKemCiphertext === 'string');
+    requireValid(reply.e2eKeySep === 'hkdf-v4');
     const ctBytes = unhex(reply.mlKemCiphertext, ML_KEM_1024_CT_BYTES);
     const mlKemCiphertextHex = hex(ctBytes);
 
@@ -277,10 +280,11 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
     ikm.set(sharedBytes, 0);
     ikm.set(kemShared, sharedBytes.length);
 
-    // Domain-separated HKDF transcript binding matching Honeypot `wcCrypto.ts` (`PQ-008` / `honeypot:wc:e2e:pq-v3`)
+    // Strictly domain-separated HKDF-SHA-256 session keys (`WALLET-005` / `honeypot:wc:e2e:pq-v4`):
+    // independent AES-256-GCM key, public relay topic, and relay auth secret.
     const transcriptSalt = await sha256Bytes(
       utf8.encode([
-        'honeypot:wc:e2e:pq-v3-salt:v1',
+        'honeypot:wc:e2e:pq-v4-salt:v1',
         pairing.topic.trim().toLowerCase(),
         proposalId.trim(),
         proposerPublicKey.trim().toLowerCase(),
@@ -290,10 +294,27 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
       ].join('\n'))
     );
     const base = await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);
-    sessionBytes = new Uint8Array(await crypto.subtle.deriveBits({
-      name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v3')
-    },base,256));
-    const session = await channel(sessionBytes);
+    const [encBits, topicBits, authBits] = await Promise.all([
+      crypto.subtle.deriveBits({
+        name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v4:enc')
+      },base,256),
+      crypto.subtle.deriveBits({
+        name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v4:topic')
+      },base,256),
+      crypto.subtle.deriveBits({
+        name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v4:auth')
+      },base,256),
+    ]);
+    encBytes = new Uint8Array(encBits);
+    topicBytes = new Uint8Array(topicBits);
+    authBytes = new Uint8Array(authBits);
+    const session = {
+      key: await aes(encBytes),
+      topic: hex(topicBytes),
+      auth: hex(authBytes),
+      afterSk: undefined,
+      seenMessageIds: new Set(),
+    };
     const check = (await digest(utf8.encode('safety:'+session.topic))).slice(0,8).toUpperCase();
     const expires = Date.now()+900000;
     const sessionAbort = new AbortController();
@@ -337,6 +358,8 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
     if (sharedBytes) sharedBytes.fill(0);
     if (kemShared) kemShared.fill(0);
     if (ikm) ikm.fill(0);
-    if (sessionBytes) sessionBytes.fill(0);
+    if (encBytes) encBytes.fill(0);
+    if (topicBytes) topicBytes.fill(0);
+    if (authBytes) authBytes.fill(0);
   }
 }

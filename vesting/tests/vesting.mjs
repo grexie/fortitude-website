@@ -313,9 +313,9 @@ test('receipt requires the submitted hash and a finalized outcome', async () => 
 
 const hash = b => createHash('sha256').update(b).digest('hex');
 const relayAuth = key => Buffer.from(hkdfSync('sha256', key, Buffer.alloc(32), 'honeypot:wc:relay-auth:v1', 32)).toString('hex');
-const sessionAesKey = raw => raw;
 async function settleHybrid(proposal, pairingTopic) {
   assert.equal(proposal.proposerMlKemAlg, 'ml-kem-1024');
+  assert.equal(proposal.e2eKeySep, 'hkdf-v4');
   const peer = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
   const responderPublicKey = Buffer.from(await crypto.subtle.exportKey('raw', peer.publicKey)).toString('hex');
   const pub = await crypto.subtle.importKey('raw', Buffer.from(proposal.proposerPublicKey, 'hex'), 'X25519', false, []);
@@ -327,7 +327,7 @@ async function settleHybrid(proposal, pairingTopic) {
   const ikm = Buffer.concat([xShared, Buffer.from(enc.sharedSecret)]);
   const salt = createHash('sha256')
     .update([
-      'honeypot:wc:e2e:pq-v3-salt:v1',
+      'honeypot:wc:e2e:pq-v4-salt:v1',
       pairingTopic.trim().toLowerCase(),
       proposal.id.trim(),
       proposal.proposerPublicKey.trim().toLowerCase(),
@@ -336,8 +336,15 @@ async function settleHybrid(proposal, pairingTopic) {
       mlKemCiphertext.trim().toLowerCase(),
     ].join('\n'))
     .digest();
-  const session = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v3', 32));
-  return { session, sessionAes: sessionAesKey(session), responderPublicKey, mlKemCiphertext };
+  const sessionAes = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v4:enc', 32));
+  const sessionTopic = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v4:topic', 32)).toString('hex');
+  const sessionAuth = Buffer.from(hkdfSync('sha256', ikm, salt, 'honeypot:wc:e2e:pq-v4:auth', 32)).toString('hex');
+  assert.notEqual(sessionAes.toString('hex'), sessionTopic);
+  assert.notEqual(sessionAes.toString('hex'), sessionAuth);
+  assert.notEqual(sessionTopic, sessionAuth);
+  assert.notEqual(sessionTopic, hash(sessionAes), 'topic must not be raw SHA-256(encKey)');
+  assert.notEqual(sessionAuth, relayAuth(sessionAes), 'auth must not derive directly from encKey');
+  return { sessionTopic, sessionAuth, sessionAes, responderPublicKey, mlKemCiphertext };
 }
 function unpack(key, row) {
   const b = Buffer.from(row.ciphertext, 'base64url');
@@ -363,7 +370,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, sessionAes, proposal, uri, reply, attempt = 0, requests = 0;
+  let sent, key, sessionTopic, sessionAuth, sessionAes, proposal, uri, reply, attempt = 0, requests = 0;
   const wallet = 'https://honeypot.grexie.com';
   const launch = link => {
     const url = new URL(link);
@@ -385,8 +392,8 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
     if (url.endsWith('/publish')) {
       sent = row;
       assert.match(row.auth, /^[0-9a-f]{64}$/);
-      if (session && row.topic === hash(session)) {
-        assert.equal(row.auth, relayAuth(session));
+      if (sessionTopic && row.topic === sessionTopic) {
+        assert.equal(row.auth, sessionAuth);
         const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           assert.equal(body.method, 'fort_signTransaction');
@@ -403,18 +410,20 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
       if (row.topic === hash(key)) {
         assert.equal(row.auth, relayAuth(key));
         const settled = await settleHybrid(proposal, row.topic);
-        session = settled.session;
+        sessionTopic = settled.sessionTopic;
+        sessionAuth = settled.sessionAuth;
         sessionAes = settled.sessionAes;
         const chain = attempt++ ? 'fortitude:4134' : 'fortitude:4080';
         reply = pack(key, row.topic, {
           type: 'wc_session_settle', proposalId: proposal.id,
           responderPublicKey: settled.responderPublicKey,
           mlKemCiphertext: settled.mlKemCiphertext,
+          e2eKeySep: 'hkdf-v4',
           accounts: [chain + ':' + funds[0].to], chains: [chain], walletMeta: { url: wallet }
         });
       } else {
-        assert.equal(row.topic, hash(session));
-        assert.equal(row.auth, relayAuth(session));
+        assert.equal(row.topic, sessionTopic);
+        assert.equal(row.auth, sessionAuth);
       }
       return Response.json({ messages: [sent, { sender: 'attacker', sk: '999999999999999#bad', ciphertext: 'invalid' }, reply] });
     } else {
@@ -428,7 +437,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
   await assert.rejects(pair(launch, pin));
   const wc = await pair(launch, pin);
   assert.equal(wc.account, funds[0].to);
-  assert.equal(wc.code.replace('-', ''), hash('safety:' + hash(session)).slice(0, 8).toUpperCase());
+  assert.equal(wc.code.replace('-', ''), hash('safety:' + sessionTopic).slice(0, 8).toUpperCase());
   await assert.rejects(wc.release(5));
   for (let i = 0; i < 5; i++) assert.equal(await wc.release(i), 'cd'.repeat(32));
   await wc.disconnect();
@@ -440,7 +449,7 @@ test('wallet session persists afterSk cursor and ignores replayed unacknowledged
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, sessionAes, proposal, seq = 0;
+  let sent, key, sessionTopic, sessionAes, proposal, seq = 0;
   const pollCursors = [];
   const seenReplies = [];
   const wallet = 'https://honeypot.grexie.com';
@@ -453,7 +462,7 @@ test('wallet session persists afterSk cursor and ignores replayed unacknowledged
     const row = JSON.parse(opts.body);
     if (url.endsWith('/publish')) {
       sent = row;
-      if (session && row.topic === hash(session)) {
+      if (sessionTopic && row.topic === sessionTopic) {
         const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           seq++;
@@ -465,13 +474,14 @@ test('wallet session persists afterSk cursor and ignores replayed unacknowledged
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
         const settled = await settleHybrid(proposal, row.topic);
-        session = settled.session;
+        sessionTopic = settled.sessionTopic;
         sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
             responderPublicKey: settled.responderPublicKey,
             mlKemCiphertext: settled.mlKemCiphertext,
+            e2eKeySep: 'hkdf-v4',
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
           }, '10', 'settle-1')]
         });
@@ -492,7 +502,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, sessionAes, proposal, stage = 0, stage1Resp, stage2Resp, validResp;
+  let sent, key, sessionTopic, sessionAes, proposal, stage = 0, stage1Resp, stage2Resp, validResp;
   const pollCursors = [];
   const ackedSks = [];
   const wallet = 'https://honeypot.grexie.com';
@@ -505,7 +515,7 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
     const row = JSON.parse(opts.body);
     if (url.endsWith('/publish')) {
       sent = row;
-      if (session && row.topic === hash(session)) {
+      if (sessionTopic && row.topic === sessionTopic) {
         const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           stage++;
@@ -522,13 +532,14 @@ test('mutated outer row.id replays are dropped and out-of-order row.sk cannot re
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
         const settled = await settleHybrid(proposal, row.topic);
-        session = settled.session;
+        sessionTopic = settled.sessionTopic;
         sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
             responderPublicKey: settled.responderPublicKey,
             mlKemCiphertext: settled.mlKemCiphertext,
+            e2eKeySep: 'hkdf-v4',
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
           }, '10', 'settle-1')]
         });
@@ -559,7 +570,7 @@ test('peer wc_session_delete immediately deactivates session and triggers onDisc
   const old = global.fetch;
   global.location = { origin: 'https://vesting.fortitude.grexie.com' };
   t.after(() => { global.fetch = old; delete global.location; });
-  let sent, key, session, sessionAes, proposal, deleteMsg, fetchCountAfterDelete = 0, deleted = false, onDisconnectCalls = 0;
+  let sent, key, sessionTopic, sessionAes, proposal, deleteMsg, fetchCountAfterDelete = 0, deleted = false, onDisconnectCalls = 0;
   const wallet = 'https://honeypot.grexie.com';
   const launch = link => {
     const uri = new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
@@ -571,7 +582,7 @@ test('peer wc_session_delete immediately deactivates session and triggers onDisc
     const row = JSON.parse(opts.body);
     if (url.endsWith('/publish')) {
       sent = row;
-      if (session && row.topic === hash(session)) {
+      if (sessionTopic && row.topic === sessionTopic) {
         const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           deleteMsg = pack(sessionAes, row.topic, { type: 'wc_session_delete', reason: 'peer' }, '300', 'del-1');
@@ -580,13 +591,14 @@ test('peer wc_session_delete immediately deactivates session and triggers onDisc
     } else if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
         const settled = await settleHybrid(proposal, row.topic);
-        session = settled.session;
+        sessionTopic = settled.sessionTopic;
         sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
             responderPublicKey: settled.responderPublicKey,
             mlKemCiphertext: settled.mlKemCiphertext,
+            e2eKeySep: 'hkdf-v4',
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'], walletMeta: { url: wallet }
           }, '10', 'settle-1')]
         });
@@ -785,7 +797,7 @@ test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disc
   }
 
   // 2. Replayed ciphertext with sk="~~~~" must NOT poison chan.afterSk, and disconnect() must abort in-flight polling immediately
-  let sent, key, session, sessionAes, proposal, resp1, resp2, reqCount = 0;
+  let sent, key, sessionTopic, sessionAes, proposal, resp1, resp2, reqCount = 0;
   const pollCursors = [];
   let release2Aborted = false;
   const launch = link => {
@@ -797,7 +809,7 @@ test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disc
     const row = JSON.parse(opts.body);
     if (url.endsWith('/publish')) {
       sent = row;
-      if (session && row.topic === hash(session)) {
+      if (sessionTopic && row.topic === sessionTopic) {
         const body = unpack(sessionAes, row);
         if (body.type === 'wc_session_request') {
           reqCount++;
@@ -813,13 +825,14 @@ test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disc
     if (url.endsWith('/poll')) {
       if (row.topic === hash(key)) {
         const settled = await settleHybrid(proposal, row.topic);
-        session = settled.session;
+        sessionTopic = settled.sessionTopic;
         sessionAes = settled.sessionAes;
         return Response.json({
           messages: [pack(key, row.topic, {
             type: 'wc_session_settle', proposalId: proposal.id,
             responderPublicKey: settled.responderPublicKey,
             mlKemCiphertext: settled.mlKemCiphertext,
+            e2eKeySep: 'hkdf-v4',
             accounts: ['fortitude:4134:' + funds[0].to], chains: ['fortitude:4134'],
             walletMeta: { url: 'https://honeypot.grexie.com' },
           }, '10', 'settle-pq')],
@@ -863,10 +876,16 @@ test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disc
   assert.equal(release2Aborted, true);
 });
 
-test('WALLET-005: ML-KEM-1024 decapsulate enforces FIPS 203 §7.3 H(ekPke)==h & modulus < 3329 and wallet.js removes dead v2-hkdf', () => {
+test('WALLET-005: ML-KEM-1024 decapsulate enforces FIPS 203 §7.3 H(ekPke)==h & modulus < 3329 and wallet.js enforces HKDF-v4 key separation', () => {
   const walletSrc = readFileSync(new URL('../public/wallet.js', import.meta.url), 'utf8');
   assert.ok(!walletSrc.includes('v2-hkdf'), 'dead unused v2-hkdf branch must be removed from wallet.js');
-  assert.ok(walletSrc.includes('honeypot:wc:e2e:pq-v3') && walletSrc.includes('honeypot:wc:relay-auth:v1'));
+  assert.ok(
+    walletSrc.includes('honeypot:wc:e2e:pq-v4:enc') &&
+      walletSrc.includes('honeypot:wc:e2e:pq-v4:topic') &&
+      walletSrc.includes('honeypot:wc:e2e:pq-v4:auth'),
+    'wallet.js must derive strictly separated HKDF-SHA-256 enc, topic, and auth session keys'
+  );
+  assert.ok(!walletSrc.includes('channel(sessionBytes)'), 'wallet.js must never reuse raw sessionBytes across AES/topic/auth');
 
   const kp = mlKem1024Keygen();
   const { cipherText, sharedSecret } = mlKem1024Encapsulate(kp.publicKey);
