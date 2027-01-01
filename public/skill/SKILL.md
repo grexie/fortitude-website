@@ -56,7 +56,7 @@ This skill is the single entry point for AI agents helping users **build, audit,
 
 - **Maranaia Genesis Hash (`Chain 4314`):** `d3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad`
 - **Testnet `tFRC20` Faucet Contract (`FRC-20`):** `fort16pjddt6qg889d0cfch0mt4vhzn0ztzs0yt0g44wq44960fucq58sjp2lkz` (live Maranaia `v0.9.1` deployment, `26,139 B`, `code_hash: 0fb40885...`, on-chain `faucetDrip(tag32)` configured at Block `1148`)
-- **Live Testnet `FortitudeGrantsDAO` Contract:** `fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h`
+- **Live Testnet `FortitudeGrantsDAO` Contract (`v0.9.3`):** `fort1jtayf3yme06e4d58znjxgk0yk8znkullhpym23xfypd4jnyj78sq6u4ww7`
 - **Pinned Fixtures & Prover Hashes:** `https://fortitude.grexie.com/specs/FIXTURES.json`
 
 ---

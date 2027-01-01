@@ -299,18 +299,18 @@ assert(
 );
 assert(
   engPages.faucet.includes("2486bdae") &&
-  engPages.faucet.includes("2,013,730 B") &&
-  engPages.faucet.includes("c3e8e5c0ae340cf99ea366555541f94696f9d63b49a30450edbe1288ef3e394b") &&
+  engPages.faucet.includes("1,999,242 B") &&
+  engPages.faucet.includes("4c2f15c523508dffb59af3c3183c78d28ec56125d8eb0b1569d94ee49fc6c0ec") &&
   !engPages.faucet.includes("7924d1dd") &&
   !engPages.faucet.includes("524,544"),
-  "engineering/faucet/index.html must use finalized V17 2486bdae leaf VK, c3e8e5c0 fort_zk.wasm (2,013,730 B), and 262,144 L2 proof cap"
+  "engineering/faucet/index.html must use finalized V17 2486bdae leaf VK, 4c2f15c5 fort_zk.wasm (1,999,242 B), and 262,144 L2 proof cap"
 );
 assert(
-  brief.includes("c3e8e5c0ae340cf99ea366555541f94696f9d63b49a30450edbe1288ef3e394b") &&
-  brief.includes("2,013,730") &&
+  brief.includes("4c2f15c523508dffb59af3c3183c78d28ec56125d8eb0b1569d94ee49fc6c0ec") &&
+  brief.includes("1,999,242") &&
   brief.includes("110.92") &&
   brief.includes("100.39"),
-  "FORTITUDE.md must include finalized fort_zk_wasm_sha256 (c3e8e5c0, 2,013,730 bytes) and V17 FRI/LogUp constants"
+  "FORTITUDE.md must include finalized fort_zk_wasm_sha256 (4c2f15c5, 1,999,242 bytes) and V17 FRI/LogUp constants"
 );
 assert(
   !/W2-M5|W4-M2|W4-M7a|8062dff4|2,016,399|30f29a77|2,010,320/.test(allEngHtml + "\n" + homeHtml),
