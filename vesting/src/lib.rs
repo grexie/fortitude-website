@@ -113,7 +113,7 @@ struct Vesting;
 wasi::http::proxy::export!(Vesting);
 
 const MAX_REQUEST_PATH_BYTES: usize = 4096;
-const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' https://hello.grexie.com; script-src 'self' https://hello.grexie.com; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com https://p.grexie.com https://hello.grexie.com wss://hello.grexie.com; worker-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com; worker-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 impl wasi::exports::http::incoming_handler::Guest for Vesting {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
@@ -420,18 +420,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vesting_csp_allows_support_and_blocks_posthog_scripts_and_blob_workers() {
-        assert!(VESTING_CSP.contains("style-src 'self' https://hello.grexie.com;"));
-        assert!(VESTING_CSP.contains("script-src 'self' https://hello.grexie.com;"));
-        assert!(!VESTING_CSP.contains("script-src 'self' https://p.grexie.com"));
-        assert!(VESTING_CSP.contains("https://p.grexie.com"));
-        assert!(VESTING_CSP.contains("https://hello.grexie.com"));
-        assert!(VESTING_CSP.contains("wss://hello.grexie.com"));
+    fn vesting_csp_enforces_strict_self_scripts_with_zero_third_origin_script_tags() {
+        assert!(VESTING_CSP.contains("style-src 'self';"));
+        assert!(VESTING_CSP.contains("script-src 'self';"));
         assert!(VESTING_CSP.contains("worker-src 'self';"));
+        assert!(!VESTING_CSP.contains("hello.grexie.com"));
+        assert!(!VESTING_CSP.contains("p.grexie.com"));
         assert!(!VESTING_CSP.contains("blob:"));
         assert!(!VESTING_CSP.contains("us.i.posthog.com"));
         assert!(!VESTING_CSP.contains("us-assets.i.posthog.com"));
         assert!(!VESTING_CSP.contains("unsafe-inline"));
+
+        let html = include_str!("../public/index.html");
+        assert!(html.contains(r#"<meta name="posthog-disable-replay" content="true">"#));
+        assert!(html.contains(
+            r#"<a href="https://hello.grexie.com" target="_blank" rel="noopener noreferrer">Support</a>"#
+        ));
+        assert!(!html.contains("hello.grexie.com/support.js"));
+        // Assert zero third-origin <script> tags (every <script> tag must have a same-origin root-relative src="/...")
+        let mut rest = html;
+        let mut script_count = 0usize;
+        while let Some(idx) = rest.find("<script") {
+            let after = &rest[idx..];
+            let end = after.find('>').expect("unclosed <script tag");
+            let tag = &after[..=end];
+            script_count += 1;
+            let src_start = tag.find("src=\"").expect("<script> must have src attribute") + 5;
+            let src_tail = &tag[src_start..];
+            let src_end = src_tail.find('"').expect("unclosed src attribute");
+            let src = &src_tail[..src_end];
+            assert!(
+                src.starts_with('/') && !src.starts_with("//"),
+                "vesting index.html must not load third-origin script: {src}"
+            );
+            rest = &after[end + 1..];
+        }
+        assert!(script_count > 0, "expected local same-origin <script> tags");
     }
 
     #[test]

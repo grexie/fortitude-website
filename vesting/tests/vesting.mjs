@@ -913,7 +913,7 @@ test('WALLET-008 & DOCS-004: networkEpoch and monotonic selectionGen guards in v
   assert.match(viewSrc, /networkEpoch\s*!==\s*expectedEpoch/);
 });
 
-test('WALLET-003 & PRIVACY-001: vesting disables PostHog replay & external PostHog scripts while keeping support.js and strict CSP', () => {
+test('WALLET-003 & PRIVACY-001: vesting enforces strict script-src self, zero third-origin <script> tags, plain Support link, and disabled replay', () => {
   const phSrc = readFileSync(new URL('../public/posthog.js', import.meta.url), 'utf8');
   const cgSrc = readFileSync(new URL('../public/console-guard.js', import.meta.url), 'utf8');
   const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -924,17 +924,29 @@ test('WALLET-003 & PRIVACY-001: vesting disables PostHog replay & external PostH
   assert.ok(htmlSrc.includes('<meta name="posthog-disable-replay" content="true">'));
   assert.ok(htmlSrc.includes('<script src="/console-guard.js"></script>'));
   assert.ok(htmlSrc.includes('<script defer src="/posthog.js"></script>'));
-  assert.ok(htmlSrc.includes('<script defer src="https://hello.grexie.com/support.js"></script>'));
+  assert.ok(!htmlSrc.includes('hello.grexie.com/support.js'), 'vesting must not load external support.js');
+  assert.ok(
+    htmlSrc.includes('<a href="https://hello.grexie.com" target="_blank" rel="noopener noreferrer">Support</a>'),
+    'vesting must provide plain external Support link'
+  );
+  // Zero third-origin <script> tags anywhere in vesting/public/index.html
+  const scriptTags = [...htmlSrc.matchAll(/<script\b[^>]*>/gi)];
+  assert.ok(scriptTags.length > 0);
+  for (const [tag] of scriptTags) {
+    const srcMatch = tag.match(/\bsrc="([^"]+)"/i);
+    assert.ok(srcMatch, `vesting script tag must not be inline: ${tag}`);
+    const src = srcMatch[1];
+    assert.ok(src.startsWith('/') && !src.startsWith('//'), `vesting must not include third-origin script: ${src}`);
+  }
   for (const idAttr of ['id="notice"', 'id="confirm"', 'id="dialogTitle"', 'id="detail"', 'id="destination"']) {
     const line = htmlSrc.split('\n').find(l => l.includes(idAttr)) || '';
     assert.ok(line.includes('ph-no-capture') && line.includes('data-pii="true"'), `vesting ${idAttr} must be marked ph-no-capture + data-pii`);
   }
   assert.ok(viewSrc.includes('ph-no-capture') && viewSrc.includes('data-pii'));
-  assert.ok(csp.includes("style-src 'self' https://hello.grexie.com;"));
-  assert.ok(csp.includes("script-src 'self' https://hello.grexie.com;"));
-  assert.ok(!csp.includes("script-src 'self' https://p.grexie.com"));
-  assert.ok(csp.includes('https://p.grexie.com'));
-  assert.ok(csp.includes('https://hello.grexie.com') && csp.includes('wss://hello.grexie.com'));
+  assert.ok(csp.includes("style-src 'self';"));
+  assert.ok(csp.includes("script-src 'self';"));
+  assert.ok(!csp.includes('hello.grexie.com'));
+  assert.ok(!csp.includes('p.grexie.com'));
   assert.ok(csp.includes("worker-src 'self';") && !csp.includes('blob:'));
   assert.ok(!csp.includes('us.i.posthog.com') && !csp.includes('us-assets.i.posthog.com'));
   assert.ok(!csp.includes('unsafe-inline'));

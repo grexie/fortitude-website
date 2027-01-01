@@ -368,16 +368,23 @@ assert(defaultCsp.includes("worker-src 'self' blob:;"), "DEFAULT_CSP must allow 
 assert(!defaultCsp.includes("us.i.posthog.com") && !defaultCsp.includes("us-assets.i.posthog.com"), "DEFAULT_CSP must not reference direct PostHog hosts");
 assert(!defaultCsp.includes("unsafe-inline") && !defaultCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), "DEFAULT_CSP must not allow unsafe-inline or blob: in script-src");
 
-// WALLET-003: vesting keeps hello.grexie.com support.js (user override), removes p.grexie.com from script-src and blob: from worker-src
-assert(vestingCsp.includes("style-src 'self' https://hello.grexie.com;"), "VESTING_CSP must allow https://hello.grexie.com in style-src");
-assert(vestingCsp.includes("script-src 'self' https://hello.grexie.com;"), "VESTING_CSP must allow only 'self' and https://hello.grexie.com in script-src");
-assert(!vestingCsp.includes("script-src 'self' https://p.grexie.com"), "VESTING_CSP must NOT allow https://p.grexie.com in script-src");
-assert(vestingCsp.includes("https://p.grexie.com"), "VESTING_CSP may keep https://p.grexie.com in connect-src");
-assert(vestingCsp.includes("https://hello.grexie.com") && vestingCsp.includes("wss://hello.grexie.com"), "VESTING_CSP must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src");
+// WALLET-003 FULL REMEDIATION: vesting enforces strict script-src 'self' & style-src 'self' with zero third-origin scripts
+assert(vestingCsp.includes("style-src 'self';"), "VESTING_CSP must enforce strict style-src 'self'");
+assert(vestingCsp.includes("script-src 'self';"), "VESTING_CSP must enforce strict script-src 'self'");
+assert(!vestingCsp.includes("hello.grexie.com"), "VESTING_CSP must not include hello.grexie.com");
+assert(!vestingCsp.includes("p.grexie.com"), "VESTING_CSP must not include p.grexie.com");
 assert(vestingCsp.includes("worker-src 'self';") && !vestingCsp.includes("blob:"), "VESTING_CSP must disallow blob: workers");
 assert(!vestingCsp.includes("us.i.posthog.com") && !vestingCsp.includes("us-assets.i.posthog.com") && !vestingCsp.includes("unsafe-inline"), "VESTING_CSP must stay strict");
 const vestingIndexHtml = fs.readFileSync(path.join(webRoot, "vesting/public/index.html"), "utf8");
 assert(vestingIndexHtml.includes('<meta name="posthog-disable-replay" content="true">'), "vesting/public/index.html must include posthog-disable-replay meta");
+assert(vestingIndexHtml.includes('<script src="/console-guard.js"></script>'), "vesting/public/index.html must load /console-guard.js early");
+assert(vestingIndexHtml.includes('<script defer src="/posthog.js"></script>'), "vesting/public/index.html must include /posthog.js");
+assert(!vestingIndexHtml.includes("hello.grexie.com/support.js"), "vesting/public/index.html must not load external support.js");
+assert(vestingIndexHtml.includes('<a href="https://hello.grexie.com" target="_blank" rel="noopener noreferrer">Support</a>'), "vesting/public/index.html must use plain Support link");
+for (const [tag] of vestingIndexHtml.matchAll(/<script\b[^>]*>/gi)) {
+  const srcMatch = tag.match(/\bsrc="([^"]+)"/i);
+  assert(srcMatch && srcMatch[1].startsWith("/") && !srcMatch[1].startsWith("//"), `vesting/public/index.html must have zero third-origin script tags: ${tag}`);
+}
 const consoleGuardJs = fs.readFileSync(path.join(pubDir, "console-guard.js"), "utf8");
 assert.equal(consoleGuardJs, fs.readFileSync(path.join(webRoot, "vesting/public/console-guard.js"), "utf8"), "console-guard.js must match between main site and vesting");
 for (const [label, html] of [
@@ -386,7 +393,6 @@ for (const [label, html] of [
   ["quickstart", fs.readFileSync(path.join(pubDir, "quickstart", "index.html"), "utf8")],
   ["tx", txHtml],
   ["reader.html", fs.readFileSync(path.join(webRoot, "render/reader.html"), "utf8")],
-  ["vesting/index.html", fs.readFileSync(path.join(webRoot, "vesting/public/index.html"), "utf8")],
 ]) {
   assert(html.includes('<script src="/console-guard.js"></script>'), `${label} must load /console-guard.js early`);
   assert(html.includes('<script defer src="/posthog.js"></script>'), `${label} must include /posthog.js`);
