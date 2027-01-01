@@ -475,7 +475,7 @@ pub fn render(source: &str, path: &str, files: &[String], version: &str) -> Stri
     };
     format!(
         include_str!("reader.html"),
-        title = escape(&title.replace('`', "")),
+        title = escape(&title.replace('`', "").replace('—', "-")),
         title_html = title_html,
         description = escape(&description),
         path = path,

@@ -81,9 +81,9 @@ for (const [label, val] of checks) {
 const briefRel = brief.match(/^\*\*Release:\*\* (.+)$/m)?.[1] || "";
 assert(briefRel.includes(`\`${ver}\``), `FORTITUDE.md Release line must use ${ver}: ${briefRel}`);
 const catHead = catalog.match(/^## Core Protocol Standards .+$/m)?.[0] || "";
-assert(catHead.includes(`\`${ver}\``) && catHead.includes(`Protocol ${proto}`), `specs/README.md active heading must use ${ver}/${proto}: ${catHead}`);
+assert(catHead.includes(`\`${ver}\``) && new RegExp(`Protocol \`?${proto}\`?`).test(catHead), `specs/README.md active heading must use ${ver}/${proto}: ${catHead}`);
 const catPosture = catalog.match(/^> \*\*Implementation Posture[^:]*:\*\* (.+)$/m)?.[1] || "";
-assert(catPosture.includes(`\`${ver}\``) && catPosture.includes(`Protocol ${proto}`), `specs/README.md posture must use ${ver}/${proto}: ${catPosture}`);
+assert(catPosture.includes(`\`${ver}\``) && new RegExp(`Protocol \`?${proto}\`?`).test(catPosture), `specs/README.md posture must use ${ver}/${proto}: ${catPosture}`);
 
 // 3. Audit remediation & honest benchmark / security claims (BENCH-001/002/006, DOCS-001..015)
 assert(!allEngHtml.includes("eliminates transaction graph correlation"), "unqualified correlation claim found");
@@ -138,10 +138,10 @@ assert(
   "public/index.html must document live GitHub OAuth faucet login, not retired GitHub Gist flow"
 );
 assert(engPages.privacy.includes("110.92") && engPages.privacy.includes("100.39"));
-assert(engPages.standards.includes("15M/6M/7M/2M") && engPages.standards.includes("FORT101V") && !engPages.standards.includes("15M/5M/5M/5M"));
+assert(engPages.standards.includes("15M/6M/4.9M Audits/2M") && engPages.standards.includes("FORT101V") && !engPages.standards.includes("15M/5M/5M/5M"));
 assert(fip101.includes("FORT101V"), "FIP-101.md must document FORT101V transparent DAO vesting auto-claim");
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-116.md"), "utf8").includes("FORT101V"), "FIP-116.md must document FORT101V transparent DAO vesting auto-claim");
-assert(brief.includes("FORT101V") && !brief.includes("5M (`5%`) Community"), "FORTITUDE.md must document FORT101V and 6M/7M/2M monetary policy");
+assert(brief.includes("FORT101V") && !brief.includes("5M (`5%`) Community"), "FORTITUDE.md must document FORT101V and 6M/4.9M/2.1M/2M monetary policy");
 assert(engPages.privacy.includes("Classical Edge Boundary"));
 assert(engPages.privacy.includes("PRIVACY-004") && engPages.privacy.includes("AAAccount"));
 assert(!fs.readFileSync(path.join(webRoot, "blog", "README.txt"), "utf8").includes("is also supported inline or as a block"));
@@ -160,29 +160,69 @@ assert(
   engPages.faucet.includes("0x0983a48d") &&
   engPages.faucet.includes("tag40") &&
   engPages.faucet.includes("DaoUpgradeProxy") &&
+  engPages.faucet.includes("FortitudeLiquidityPool") &&
+  engPages.faucet.includes("FortitudeBugBountyProxy") &&
+  engPages.faucet.includes("GrexieAuthorityRegistryProxy") &&
   engPages.faucet.includes("GrexieAdvisoryPool") &&
   engPages.faucet.includes("GrexieInvestorPool") &&
+  engPages.faucet.includes("128 KiB") &&
+  engPages.faucet.includes("bounty.fortitude.grexie.com") &&
   !engPages.faucet.includes("0xb03c3088") &&
   !engPages.faucet.includes("0x3b1f033a"),
-  "engineering/faucet/index.html must use v0.9.4 tag40 selectors (0x4b0d7034 / 0x0983a48d), DaoUpgradeProxy, and Grexie pools"
+  "engineering/faucet/index.html must use v0.9.5 tag40 selectors, 128 KiB cap, DaoUpgradeProxy, FortitudeLiquidityPool, FortitudeBugBountyProxy, GrexieAuthorityRegistryProxy, and Grexie pools"
 );
 assert(
   engPages.standards.includes("0x4b0d7034") &&
   engPages.standards.includes("tag40") &&
   engPages.standards.includes("DaoUpgradeProxy") &&
+  engPages.standards.includes("FortitudeLiquidityPool") &&
+  engPages.standards.includes("FortitudeBugBountyProxy") &&
+  engPages.standards.includes("GrexieAuthorityRegistryProxy") &&
+  engPages.standards.includes("FIP-119") &&
+  engPages.standards.includes("FIP-120") &&
+  engPages.standards.includes("bounty.fortitude.grexie.com") &&
+  engPages.standards.includes("27.9M") &&
+  engPages.standards.includes("2.1M") &&
+  engPages.standards.includes("0x6f8e3f01") &&
+  engPages.standards.includes("128 KiB") &&
+  engPages.standards.includes("3.85M") &&
   engPages.standards.includes("GrexieAdvisoryPool") &&
   engPages.standards.includes("GrexieInvestorPool") &&
-  !engPages.standards.includes("0xb03c3088"),
-  "engineering/standards/index.html must use v0.9.4 tag40 interface IDs, DaoUpgradeProxy, and Grexie pools"
+  !engPages.standards.includes("0xb03c3088") &&
+  !engPages.standards.includes("8.5M") &&
+  !engPages.standards.includes("850K"),
+  "engineering/standards/index.html must use v0.9.5 V18 128 KiB, FIP-119 Liquidity Pool, FIP-120 Bug Bounty & Authority Registry, 27.9M/2.1M/8M/350K/500K/500K/1M, tag40 IDs, and DaoUpgradeProxy"
+);
+assert(
+  skillMd.includes("FIP-119") &&
+  skillMd.includes("FIP-120") &&
+  skillMd.includes("bounty.fortitude.grexie.com") &&
+  skillMd.includes("FortitudeBugBountyProxy") &&
+  skillMd.includes("GrexieAuthorityRegistryProxy") &&
+  skillMd.includes("27.9M") &&
+  skillMd.includes("2.1M") &&
+  skillMd.includes("128 KiB") &&
+  skillMd.includes("350K") &&
+  skillMd.includes("3.85M") &&
+  skillMd.includes("G1") &&
+  !skillMd.includes("10M/10y"),
+  "SKILL.md must document v0.9.5 V18 (128 KiB, FIP-119, FIP-120, 27.9M/2.1M, 8M/350K/500K/500K/1M, G1-G4) without stale 10M/10y"
+);
+assert(
+  homeHtml.includes("https://bounty.fortitude.grexie.com") &&
+  homeHtml.includes("27.9M FORT") &&
+  homeHtml.includes("2.1M FORT") &&
+  fs.readFileSync(path.join(pubDir, "SECURITY.md"), "utf8").includes("https://bounty.fortitude.grexie.com"),
+  "homepage and SECURITY.md must link https://bounty.fortitude.grexie.com and reflect FIP-120 Pool 3 70/30 split"
 );
 assert(
   !engPages.overview.includes("3b1f033a") && engPages.overview.includes("0983a48d"),
-  "engineering/index.html CLI call example must use v0.9.4 transfer(tag40,uint256) selector 0983a48d"
+  "engineering/index.html CLI call example must use v0.9.5 transfer(tag40,uint256) selector 0983a48d"
 );
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-111.md"), "utf8").includes("fort:fip111:appeal:v3:"));
 assert(fip1559.includes("FIP-103") && fip1559.includes("strict single-payer invariant"), "FIP-1559 must document reconciled FIP-103 single-payer invariant");
 
-// 4. Canonical 7-pool 40M FORT DAO v2 + Grexie Advisory/Investor FIP-101 manifest verification (MONETARY-012, DOCS-009)
+// 4. Canonical 8-account / 3-custody-pool 40M FORT DAO v2 + FIP-119 Liquidity + Grexie Advisory/Investor manifest verification
 const treasuries = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIP-101-treasuries.json"), "utf8"));
 assert.equal(treasuries.schedule_version, "fip101-dao-v2");
 assert.equal(treasuries.total_allocation_fort, 40_000_000);
@@ -191,6 +231,7 @@ assert.deepEqual(Object.keys(treasuries.pools).sort(), [
   "ecosystem_grants",
   "grexie_advisory_pool",
   "grexie_investor_pool",
+  "grexie_liquidity_pool",
   "grexie_treasury",
   "security_research",
   "sponsored_transactions",
@@ -198,9 +239,21 @@ assert.deepEqual(Object.keys(treasuries.pools).sort(), [
 const poolSum = Object.values(treasuries.pools).reduce((a, p) => a + p.allocation_fort, 0);
 assert.equal(poolSum, 40_000_000);
 const grexiePin = treasuries.pools.grexie_treasury;
-assert.equal(grexiePin.allocation_fort, 8_500_000);
+assert.equal(grexiePin.allocation_fort, 8_000_000);
+assert.equal(grexiePin.initial_release_fort, 350_000);
+assert.equal(treasuries.pools.grexie_liquidity_pool.allocation_fort, 500_000);
 assert.equal(treasuries.pools.grexie_advisory_pool.allocation_fort, 500_000);
 assert.equal(treasuries.pools.grexie_investor_pool.allocation_fort, 1_000_000);
+const p3Split = treasuries.pools.security_research.fip120_host_split;
+assert(p3Split, "FIP-101-treasuries.json security_research must define fip120_host_split");
+assert.equal(p3Split.dao_audits_split_bps, 7000);
+assert.equal(p3Split.bug_bounty_split_bps, 3000);
+assert.equal(p3Split.dao_audits_allocation_fort, 4_900_000);
+assert.equal(p3Split.bug_bounty_allocation_fort, 2_100_000);
+assert.equal(p3Split.genesis_dao_audits_fort, 490_000);
+assert.equal(p3Split.genesis_bug_bounty_fort, 210_000);
+assert.equal(p3Split.genesis_bug_bounty_pre_mainnet_fort, 105_000);
+assert.equal(p3Split.genesis_bug_bounty_post_mainnet_fort, 105_000);
 assert.equal(grexiePin.vesting_years, 10);
 assert.equal(
   crypto.createHash("sha3-256").update(grexiePin.address).digest("hex"),
@@ -209,8 +262,15 @@ assert.equal(
 for (const value of [grexiePin.address, grexiePin.display_id, grexiePin.spend_pk, grexiePin.address_sha3_256]) {
   assert(fip101.includes(value), "FIP-101.md missing grexie_treasury pin: " + value);
 }
+assert(fs.existsSync(path.join(pubDir, "specs", "FIP-119.md")), "FIP-119.md must be published");
+assert(fs.existsSync(path.join(pubDir, "specs", "FIP-120.md")), "FIP-120.md must be published");
 assert(engPages.standards.includes('href="/specs/FIP-101-treasuries.json"'));
-assert(engPages.standards.includes('href="/specs/FIP-115.md"') && engPages.standards.includes('href="/specs/FIP-116.md"'));
+assert(
+  engPages.standards.includes('href="/specs/FIP-115.md"') &&
+  engPages.standards.includes('href="/specs/FIP-116.md"') &&
+  engPages.standards.includes('href="/specs/FIP-119.md"') &&
+  engPages.standards.includes('href="/specs/FIP-120.md"')
+);
 assert(engPages.standards.includes('href="/specs/FRC-134.md"'));
 
 // 5. Frozen V5 dust total & FIP-106 / FIP-107 consistency
@@ -237,11 +297,50 @@ assert.equal(fixtures.frc165_interface_ids.IFRC20, "0x4b0d7034");
 assert.equal(fixtures.fip4_selectors["transfer(tag40,uint256)"], "0x0983a48d");
 assert.equal(fixtures.frc165_interface_ids.IFRC134Settlement_v2, "0xb198c790");
 assert.equal(fixtures.frc165_interface_ids.IFRC4634_v2, "0xd01e70db");
-assert.equal(fixtures.active_network.genesis_hash, "9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec");
+assert.equal(fixtures.frc165_interface_ids.IFortitudeLiquidityPool, "0x6f8e3f01");
+assert.equal(fixtures.active_network.max_deploy_code_bytes_v18, 131072);
+assert.equal(fixtures.active_network.genesis_hash, "c75bd28546165c461e1d2d49f44cfd314a4e84cbd72f27852d20c3012bd5f5c7");
+assert.equal(fixtures.active_network.allocations_root, "4f415fce0b83400ea5f98136779969e00de39e0bc4a63133177c9ebaf0995dc8");
+assert.equal(fixtures.active_network.genesis_file_sha256, "7cdb41e21d4485f9b079a2ff9f309f71a708cc85409fced966609eb116d8d854");
+assert.equal(fixtures.active_network.v095_genesis_contracts?.FortitudeGrantsDAO?.code_hash, "9d8d394e5be7689b06d2b5e1c95f0be132b4db63555f38043a998269e1f65006");
+assert.equal(fixtures.active_network.v095_genesis_contracts?.FortitudeBugBountyPayout?.code_hash, "c8e0660bc4ede90f850ff7746280727c967d8a4b1a6ec4a3f4fe3df50a3ed20f");
+assert.equal(fixtures.active_network.v095_genesis_contracts?.GrexieAuthorityRegistry?.code_hash, "8f87dcfb5bb3458775bf46404f094bfe8a15ba3e6f71f3e4d4961e588edaffe7");
+assert.equal(fixtures.active_network.v095_genesis_contracts?.FortitudeLiquidityPool?.code_hash, "eb988468b3f761c4b1d80679e823c2cf080fc22c641125b26f435aa354981f5e");
+assert.equal(fixtures.active_network.v095_genesis_contracts?.GrexieVestingPool?.code_hash, "0b9b7b1b6361832ff0497d22af0299a35163c0c177f8b6fbf8151f67b95999ba");
 assert.equal(fixtures.active_network.live_grants_dao?.proxy_standard, "FIP-1967");
 assert.equal(fixtures.active_network.live_advisory_pool?.admin_tag40, "ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse");
 assert.equal(fixtures.active_network.live_investor_pool?.admin_tag40, "ft1al93qwhnh1bds8r2crxpxftq9h9lr4twirbslp6rp8t1z05wi4y338yk7ij8hc");
+assert.equal(fixtures.active_network.live_liquidity_pool?.address, "fort1dna0l5eg33frxtcvzlmwfxhju9qlwz55rj25a78pd4fseq9mwlmqtxfjgh");
+assert.equal(fixtures.active_network.live_liquidity_pool?.issuer_tag40, "ft14byuwcpn8011ul4hgp8ri52iy5pujfy2z1ls9mkge3t14n8hp5sw28619uaoqf");
+assert.equal(fixtures.active_network.mainnet_liquidity_pool?.address, "fort1tmu5mxja8grslgllewr44qfrep3jqdjmyzx64q7y4cpvrua24jtq4yvspe");
+assert.equal(fixtures.active_network.mainnet_liquidity_pool?.issuer_tag40, "ft14y2nm15gv4mzs959juyrus1k0bx5zqghc2mvjdn6odrx50a91pcd0qmc7s2ern");
+const fip120Fix = fixtures.active_network.fip120_constants;
+assert(fip120Fix, "FIXTURES.json must define fip120_constants");
+assert.equal(fip120Fix.dao_total_governed_fort, 27_900_000);
+assert.equal(fip120Fix.bounty_lifetime_cap_fort, 2_100_000);
+assert.equal(fip120Fix.total_genesis_float_fort, 3_850_000);
+assert.equal(fip120Fix.portal_origin, "https://bounty.fortitude.grexie.com");
+assert.deepEqual(fip120Fix.reward_bands_fort.pre_mainnet.critical, [2500, 5000]);
+assert.equal(fip120Fix.mainnet_4134.bug_bounty_proxy, "fort1ja9y5gvgepeukplu5p9s2lwfag47m57u9erugzt69tzsswwcjtjq5a5g96");
+assert.equal(fip120Fix.mainnet_4134.grexie_authority_registry_proxy, "fort12wvfpwlpfy7xt8cq4444jwk3y0xj4k5s208mrdm4hyl5a6rj7qqsdjjz5c");
+assert.equal(fip120Fix.maranaia_4314.bug_bounty_proxy, "fort14u9kp22prsuqd2q6vrau5dpfpvd4du896ypn5rccmsuq9dezds5seykwre");
+assert.equal(fip120Fix.maranaia_4314.grexie_authority_registry_proxy, "fort19x42eyx3wuur2sk8p5a32h8dzxva76k5nstjylprpz8jlnam8fwsqm2jm8");
 assert(fs.existsSync(path.join(pubDir, "FIR1.md")), "FIR1.md must be published");
+
+// FIP-119 policy: zero hardcoded exchange venue names anywhere across published website or vesting assets
+const forbiddenVenueRe = /\b(?:okx|binance|kraken|bybit|hyperliquid)\b/i;
+const scanFilesForVenues = (dir) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) scanFilesForVenues(full);
+    else if (/\.(?:html|js|mjs|cjs|md|json|css)$/i.test(entry.name)) {
+      const content = fs.readFileSync(full, "utf8");
+      assert(!forbiddenVenueRe.test(content), `FIP-119 violation: hardcoded exchange venue found in ${path.relative(webRoot, full)}`);
+    }
+  }
+};
+scanFilesForVenues(pubDir);
+scanFilesForVenues(path.join(webRoot, "vesting", "public"));
 
 // Flat /wit/*.wit must stay byte-identical to /wit/deps/<pkg>/*.wit (DOCS-009)
 for (const [flat, nested] of [
@@ -311,8 +410,8 @@ assert(fip107.includes("zero qualifying field hours"));
 assert(fs.readFileSync(path.join(pubDir, "specs/FIP-108.md"), "utf8").includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
 assert(fs.readFileSync(path.join(pubDir, "specs/FIP-111.md"), "utf8").includes("Pruning remains disabled"));
 
-// W4-M6 & v0.9.4 checks: canonical Maranaia Chain 4314 genesis hash & tag40 parity
-const newGenesisHash = "9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec";
+// W4-M6 & v0.9.5 checks: final Maranaia Chain 4314 v0.9.5 genesis hash & tag40 parity
+const newGenesisHash = "c75bd28546165c461e1d2d49f44cfd314a4e84cbd72f27852d20c3012bd5f5c7";
 const rpcGettingStarted = fs.readFileSync(path.join(pubDir, "rpc/getting-started.md"), "utf8");
 const deferredDoc = fs.readFileSync(path.join(forlicaDir, "deferred-execution.md"), "utf8");
 const secDoc = fs.readFileSync(path.join(forlicaDir, "security-and-auditing.md"), "utf8");
@@ -324,8 +423,38 @@ for (const [label, text] of [
   ["rpc/getting-started.md", rpcGettingStarted],
   ["vesting/public/chain.js", vestingChainJs],
 ]) {
-  assert(text.includes(newGenesisHash), `${label} must use v0.9.4 Maranaia genesis hash ${newGenesisHash}`);
-  assert(!text.includes("79c5bed5") && !text.includes("fa972c8c"), `${label} must not contain stale genesis hash`);
+  assert(text.includes(newGenesisHash), `${label} must use v0.9.5 Maranaia genesis hash ${newGenesisHash}`);
+  assert(
+    !text.includes("79c5bed5") &&
+    !text.includes("fa972c8c") &&
+    !text.includes("9052935d") &&
+    !text.includes("c04d81db") &&
+    !text.includes("1e9e7072"),
+    `${label} must not contain stale genesis hash or allocations root`
+  );
+}
+// Every static HTML page & template footer must include "Security Bounties" -> https://bounty.fortitude.grexie.com,
+// and every <title> tag must exclude raw hostnames and em-dashes (—).
+const allHtmlPagesAndTemplates = [
+  ...Object.entries(engPages),
+  ["home", homeHtml],
+  ["tx", txHtml],
+  ["quickstart", fs.readFileSync(path.join(pubDir, "quickstart", "index.html"), "utf8")],
+  ["reader.html", fs.readFileSync(path.join(webRoot, "render", "reader.html"), "utf8")],
+  ["src/blog.rs", fs.readFileSync(path.join(webRoot, "src", "blog.rs"), "utf8")],
+  ["src/lib.rs", fs.readFileSync(path.join(webRoot, "src", "lib.rs"), "utf8")],
+  ["vesting/public/index.html", fs.readFileSync(path.join(webRoot, "vesting", "public", "index.html"), "utf8")],
+];
+for (const [label, src] of allHtmlPagesAndTemplates) {
+  assert(
+    src.includes('<a href="https://bounty.fortitude.grexie.com">Security Bounties</a>'),
+    `${label} footer must include Security Bounties link to https://bounty.fortitude.grexie.com`
+  );
+  for (const mTitle of src.matchAll(/<title>([^<]+)<\/title>/g)) {
+    const titleVal = mTitle[1];
+    assert(!/fortitude\.grexie\.com/i.test(titleVal), `${label} <title> must not contain raw hostname: ${titleVal}`);
+    assert(!titleVal.includes("\u2014"), `${label} <title> must not contain em-dash: ${titleVal}`);
+  }
 }
 for (const [label, text] of [
   ["SKILL.md", skillMd],
@@ -404,12 +533,13 @@ for (const envPath of [".env.example", "vesting/.env.example"]) {
 }
 const vestingCsp = fs.readFileSync(path.join(webRoot, "vesting/src/lib.rs"), "utf8").match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || "";
 assert(defaultCsp.includes("style-src 'self' https://hello.grexie.com;"), "DEFAULT_CSP must allow https://hello.grexie.com in style-src");
-assert(defaultCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"), "DEFAULT_CSP must allow https://p.grexie.com and https://hello.grexie.com in script-src");
-assert(defaultCsp.includes("https://p.grexie.com"), "DEFAULT_CSP must allow https://p.grexie.com in connect-src");
+assert(defaultCsp.includes("script-src 'self' https://hello.grexie.com;"), "DEFAULT_CSP must allow only 'self' and https://hello.grexie.com in script-src (L-3)");
+assert(!defaultCsp.includes("script-src 'self' https://p.grexie.com"), "DEFAULT_CSP must exclude https://p.grexie.com from script-src (L-3)");
+assert(defaultCsp.includes("connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com https://p.grexie.com"), "DEFAULT_CSP must allow https://p.grexie.com in connect-src");
 assert(defaultCsp.includes("https://hello.grexie.com") && defaultCsp.includes("wss://hello.grexie.com"), "DEFAULT_CSP must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src");
 assert(defaultCsp.includes("worker-src 'self' blob:;"), "DEFAULT_CSP must allow worker-src 'self' blob: for opt-in replay worker");
 assert(!defaultCsp.includes("us.i.posthog.com") && !defaultCsp.includes("us-assets.i.posthog.com"), "DEFAULT_CSP must not reference direct PostHog hosts");
-assert(!defaultCsp.includes("unsafe-inline") && !defaultCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), "DEFAULT_CSP must not allow unsafe-inline or blob: in script-src");
+assert(!defaultCsp.includes("unsafe-inline") && !defaultCsp.includes("script-src 'self' https://hello.grexie.com blob:"), "DEFAULT_CSP must not allow unsafe-inline or blob: in script-src");
 
 // WALLET-003 FULL REMEDIATION: vesting enforces strict script-src 'self' & style-src 'self' with zero third-origin scripts
 assert(vestingCsp.includes("style-src 'self';"), "VESTING_CSP must enforce strict style-src 'self'");

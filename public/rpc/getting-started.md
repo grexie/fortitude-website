@@ -76,7 +76,7 @@ import {
 const CHAIN_ID = 4314;
 // Pin the genesis hash & validator roster out-of-band (never trust RPC-supplied validator lists).
 const PINNED_GENESIS_HASH = hexToBytes(
-  "0x9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec"
+  "0xc75bd28546165c461e1d2d49f44cfd314a4e84cbd72f27852d20c3012bd5f5c7"
 );
 
 const client = new FortitudeRpcClient("https://rpc.testnet-maranaia.fortitude.grexie.com");

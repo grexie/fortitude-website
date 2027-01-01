@@ -54,6 +54,11 @@ function assertSocialMeta(html, label) {
     assert.equal(await check(url, "*/*", "text/markdown"), source, doc);
     const html = await check(url, browser, "text/html");
     assertSocialMeta(html, doc);
+    const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+    assert.ok(titleMatch, `${doc} missing <title>`);
+    assert.ok(!/fortitude\.grexie\.com/i.test(titleMatch[1]), `${doc} <title> must not contain raw hostname: ${titleMatch[1]}`);
+    assert.ok(!titleMatch[1].includes("\u2014"), `${doc} <title> must not contain em-dash: ${titleMatch[1]}`);
+    assert.ok(html.includes('<a href="https://bounty.fortitude.grexie.com">Security Bounties</a>'), `${doc} footer missing Security Bounties link`);
     assert.equal((html.match(/<h1>/g) || []).length, 1, doc);
     assert.ok(html.includes('href="' + url + '?raw=1"'), doc);
     assert.ok(html.includes('<article id="article">'), doc);
@@ -155,12 +160,13 @@ function assertSocialMeta(html, label) {
   assert.ok(!homeCsp.includes("rpc.testnet.fortitude.grexie.com"), "Grok NETWORK-001: stale rpc.testnet.fortitude.grexie.com must not appear in CSP");
   assert.ok(homeCsp.includes("rpc.testnet-maranaia.fortitude.grexie.com"));
   assert.ok(homeCsp.includes("style-src 'self' https://hello.grexie.com;"), "CSP must allow https://hello.grexie.com in style-src");
-  assert.ok(homeCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"), "CSP must allow https://p.grexie.com and https://hello.grexie.com in script-src");
-  assert.ok(homeCsp.includes("https://p.grexie.com"), "CSP must allow https://p.grexie.com in connect-src");
+  assert.ok(homeCsp.includes("script-src 'self' https://hello.grexie.com;"), "CSP must allow only 'self' and https://hello.grexie.com in script-src (L-3)");
+  assert.ok(!homeCsp.includes("script-src 'self' https://p.grexie.com"), "CSP must exclude https://p.grexie.com from script-src (L-3)");
+  assert.ok(homeCsp.includes("connect-src 'self' https://rpc.testnet-maranaia.fortitude.grexie.com https://rpc.mainnet.fortitude.grexie.com https://p.grexie.com"), "CSP must allow https://p.grexie.com in connect-src");
   assert.ok(homeCsp.includes("https://hello.grexie.com") && homeCsp.includes("wss://hello.grexie.com"), "CSP must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src");
   assert.ok(homeCsp.includes("worker-src 'self' blob:;"), "CSP must allow worker-src 'self' blob: for opt-in replay worker");
   assert.ok(!homeCsp.includes("us.i.posthog.com") && !homeCsp.includes("us-assets.i.posthog.com"), "CSP must not allow direct PostHog domains");
-  assert.ok(!homeCsp.includes("unsafe-inline") && !homeCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), "CSP must disallow unsafe-inline and blob: in script-src");
+  assert.ok(!homeCsp.includes("unsafe-inline") && !homeCsp.includes("script-src 'self' https://hello.grexie.com blob:"), "CSP must disallow unsafe-inline and blob: in script-src");
 
   const cgRes = await fetch(origin + "/console-guard.js");
   assert.equal(cgRes.status, 200);

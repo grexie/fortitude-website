@@ -40,6 +40,26 @@ import {
   fetchGrexiePoolSnapshot,
   fetchBoundTag,
 } from './pools.js';
+import {
+  LIQUIDITY_KINDS,
+  DEST_ADDRESS,
+  DEST_TAG,
+  DEST_DIRECT_ISSUER,
+  validateGithubBlobUrl,
+  validateLiquidityDisclosure,
+  computeRationaleHashHex,
+  verifyRationaleDocumentHash,
+  parseLiquidityRecipient,
+  encodeIssueAndWithdraw,
+  encodeIssueToRecipient,
+  encodeCancelUnclaimedIssuance,
+  encodeClaimIssuance,
+  encodeBindAndClaimIssuance,
+  encodeReturnFort,
+  buildLiquidityBindMessage,
+  fetchLiquidityPoolSnapshot,
+  fetchLiquidityBoundTag,
+} from './liquidity.js';
 import {pair} from './wallet.js';
 
 const byId = id => document.getElementById(id);
@@ -64,6 +84,7 @@ let head = null;
 let session = null;
 let daoAccess = null;
 let poolSnapshots = {};
+let liquiditySnapshot = null;
 let previewMs = null;
 let reviewed = null;
 let pending = null;
@@ -73,6 +94,33 @@ let unsubscribeWs = null;
 let refreshQueued = false;
 let queuedForeground = null;
 let rows = [];
+
+// FIP-119 Genesis Liquidity Pool UI state
+let lpIssuerMountedFor = null;
+let lpReturnMountedFor = null;
+let lpComposerMode = 'direct'; // 'direct' (issueAndWithdraw) | 'recipient' (issueToRecipient)
+let lpLedgerSearch = '';
+let lpLedgerKindFilter = 'all';
+let lpLedgerPageSize = 10;
+let lpLedgerPage = 1;
+let lpKindEl = null;
+let lpVenueEl = null;
+let lpDestEl = null;
+let lpDestGroupEl = null;
+let lpDestHintEl = null;
+let lpRecipientNameEl = null;
+let lpReasonEl = null;
+let lpRationaleUrlEl = null;
+let lpRationaleHashEl = null;
+let lpRationaleDocEl = null;
+let lpHashStatusEl = null;
+let lpAmountEl = null;
+let lpComposerHintEl = null;
+let lpComposerSubmitBtn = null;
+let lpReturnSelectEl = null;
+let lpReturnAmtEl = null;
+let lpReturnHintEl = null;
+let lpReturnSubmitBtn = null;
 
 // Advisory & Investor Pool Manager UI state (preserved across live WebSocket ticks)
 let activeAdminPoolKey = 'advisory';
@@ -163,14 +211,24 @@ function buildRows() {
       expLink.target = '_blank';
       expLink.rel = 'noopener noreferrer';
     }
-    element('p', more, fund.kind === 'dao' ? 'Fixed Grants DAO destination' : 'Fixed shielded treasury wallet');
-    const recipientEl = element('code', more, fund.kind === 'dao' ? fund.recipient + ' (' + fund.daoContract + ')' : fund.recipient, 'ph-no-capture');
+    element('p', more, fund.role === 3
+      ? 'Atomic 70/30 host split destination (FIP-120)'
+      : (fund.kind === 'dao' ? 'Fixed Grants DAO destination' : 'Live shielded destination (via GrexieAuthorityRegistryProxy, genesis fallback)'));
+    const recipientEl = element('code', more, fund.role === 3
+      ? fund.recipient + ' (DAO: ' + fund.daoContract + ' · Bounty: ' + fund.bugBountyProxy + ')'
+      : (fund.kind === 'dao'
+        ? fund.recipient + ' (' + fund.daoContract + ')'
+        : fund.recipient + (fund.authorityRegistryProxy ? ' · Registry: ' + fund.authorityRegistryProxy : '')), 'ph-no-capture');
     recipientEl.setAttribute('data-pii', 'true');
     const specLink = element('a', element('p', more),
-      fund.kind === 'dao' ? 'Fortitude Grants Portal (FIP-116) ↗' : 'Full recipient manifest (FIP-101) ↗');
-    specLink.href = fund.kind === 'dao'
-      ? 'https://grants.fortitude.grexie.com/'
-      : 'https://fortitude.grexie.com/specs/FIP-101-treasuries.json';
+      fund.role === 3
+        ? 'Fortitude Bug Bounty Portal (FIP-120) ↗'
+        : (fund.kind === 'dao' ? 'Fortitude Grants Portal (FIP-116) ↗' : 'Full recipient manifest (FIP-101) ↗'));
+    specLink.href = fund.role === 3
+      ? 'https://bounty.fortitude.grexie.com/'
+      : (fund.kind === 'dao'
+        ? 'https://grants.fortitude.grexie.com/'
+        : 'https://fortitude.grexie.com/specs/FIP-101-treasuries.json');
 
     const values = ['Allocation', 'Vested', 'Released'].map(label => {
       const cell = element('div', row);
@@ -302,7 +360,11 @@ function renderWalletIdentityBar() {
     btn.onclick = () => void copyText(fullValue, btn);
   };
   if (session.account) addChip('Wallet', session.account, shortId(session.account));
-  for (const spec of net.grexiePools || []) {
+  const tagTargets = [
+    ...(net.liquidityPool ? [net.liquidityPool] : []),
+    ...(net.grexiePools || []),
+  ];
+  for (const spec of tagTargets) {
     const resolved = resolveSessionTag40(session, spec.address, net.chainId);
     if (resolved) {
       addChip(spec.shortName + ' tag40', resolved.tag40, shortId(resolved.tag40));
@@ -934,15 +996,756 @@ function renderAdminPoolManager(forceRebuild = false) {
   renderAdminRosterTable();
 }
 
+function isLiquidityIssuer() {
+  if (!session) return false;
+  if (isGrexieTreasurySession(session)) return true;
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  if (!spec) return false;
+  const resolved = resolveSessionTag40(session, spec.address, net.chainId);
+  if (!resolved) return false;
+  const info = liquiditySnapshot?.info;
+  if (info?.issuerTag40 && resolved.tag40 === info.issuerTag40) return true;
+  if (info?.issuerRaw && resolved.rawHex === info.issuerRaw) return true;
+  return Boolean(spec.issuerTag40 && resolved.tag40 === spec.issuerTag40);
+}
+
+function collectMyLiquidityClaims() {
+  if (!session || !liquiditySnapshot) return [];
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  if (!spec) return [];
+  const accountHex = session.account ? decodeFort1Hex(session.account) : null;
+  const resolved = resolveSessionTag40(session, spec.address, net.chainId);
+  const myTagRaw = resolved?.rawHex || null;
+  return liquiditySnapshot.issuances.filter(item => {
+    if (item.cancelled || item.unclaimed <= 0n) return false;
+    if (item.destKind === DEST_TAG && myTagRaw && item.destId === myTagRaw) return true;
+    if (item.destKind === DEST_ADDRESS && accountHex && item.destId === accountHex) return true;
+    return false;
+  });
+}
+
+function renderLiquiditySummaryCard() {
+  const host = byId('liquiditySummaryCard');
+  if (!host) return;
+  host.replaceChildren();
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  if (!spec) return;
+  const info = liquiditySnapshot?.info;
+  const liveMode = !!net.pin;
+
+  const card = element('div', host, undefined, 'pool-card');
+  const headRow = element('div', card, undefined, 'pool-card-head');
+  element('h3', headRow, spec.name + ' (FIP-119)');
+  element('span', headRow, spec.badge, 'horizon-badge dao');
+  element('p', card, spec.policyNote);
+
+  const metrics = element('div', card, undefined, 'lp-metrics');
+  const items = [
+    ['Pool Cap', amount(spec.cap) + ' FORT'],
+    ['Available', info ? amount(info.availableFort) + ' FORT' : (liveMode ? '—' : amount(spec.cap) + ' FORT')],
+    ['Disbursed', info ? amount(info.totalDisbursed) + ' FORT' : '—'],
+    ['Reserved', info ? amount(info.totalReserved) + ' FORT' : '—'],
+    ['Returned', info ? amount(info.totalReturnedFort) + ' FORT' : '—'],
+    ['Issuances', info ? String(info.issuanceCount) : '—'],
+  ];
+  for (const [lbl, val] of items) {
+    const cell = element('div', metrics);
+    element('span', cell, lbl);
+    element('strong', cell, val);
+  }
+
+  const foot = element('div', card, undefined, 'pool-meta-foot');
+  const addrWrap = element('span', foot);
+  element('span', addrWrap, 'Contract: ');
+  const addrCode = element('code', addrWrap, spec.address, 'ph-no-capture');
+  addrCode.setAttribute('data-pii', 'true');
+  const linksWrap = element('div', foot, undefined, 'roster-controls-right');
+  const specLink = element('a', linksWrap, 'FIP-119 Spec ↗');
+  specLink.href = 'https://fortitude.grexie.com/specs/FIP-119.md';
+  specLink.target = '_blank';
+  specLink.rel = 'noopener noreferrer';
+  if (liveMode) {
+    const link = element('a', linksWrap, 'Fortscan ↗');
+    link.href = net.explorerOrigin + (net.explorerPathPrefix || '') + '/address/' + spec.address;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+}
+
+function renderMyLiquidityClaims() {
+  const panel = byId('myLiquidityClaims');
+  if (!panel) return;
+  const mine = collectMyLiquidityClaims();
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  const info = liquiditySnapshot?.info;
+  if (!session || !spec || !info || mine.length === 0) {
+    panel.hidden = true;
+    panel.replaceChildren();
+    return;
+  }
+  panel.hidden = false;
+  panel.replaceChildren();
+  const hdr = element('div', panel, undefined, 'panel-header');
+  const totalUnclaimed = mine.reduce((s, item) => s + item.unclaimed, 0n);
+  element('h3', hdr, 'Your Claimable Liquidity Allocations (' + mine.length + ')');
+  element('span', hdr, 'Total unclaimed: ' + amount(totalUnclaimed) + ' FORT · Confidential ML-KEM-1024 withdrawal', 'pool-subhead');
+
+  for (const item of mine) {
+    const card = element('div', panel, undefined, 'my-grant-card');
+    const col1 = element('div', card);
+    const titleRow = element('div', col1, undefined, 'row-title');
+    element('strong', titleRow, 'Issuance #' + item.id + ' · ' + item.recipientName);
+    element('span', titleRow, item.kindLabel + (item.venue ? ' · ' + item.venue : ''), 'status-pill active');
+    element('span', col1, 'Issued ' + fmtUtcDate(item.issuedAtMs) + ' · ' + (item.reason || 'Disclosed allocation'));
+
+    const col2 = element('div', card);
+    element('span', col2, 'Allocated / Claimed');
+    element('strong', col2, amount(item.amount) + ' / ' + amount(item.claimed));
+
+    const col3 = element('div', card);
+    element('span', col3, 'Unclaimed');
+    element('strong', col3, amount(item.unclaimed) + ' FORT');
+
+    const col4 = element('div', card);
+    element('span', col4, 'Claim Amount (FORT)');
+    const amtInput = element('input', col4);
+    const fullFrac = (item.unclaimed % UNIT).toString().padStart(18, '0').replace(/0+$/, '');
+    amtInput.value = (item.unclaimed / UNIT).toString() + (fullFrac ? '.' + fullFrac : '');
+    amtInput.placeholder = 'FORT to claim';
+
+    const btn = element('button', card, 'Claim to Wallet');
+    btn.type = 'button';
+    btn.disabled = busy || !!pending || !net.pin;
+    btn.onclick = () => {
+      const pin = currentNet().pin;
+      if (!pin || !session || busy || pending) return;
+      const claimWei = parseFortAmount(amtInput.value);
+      if (!claimWei || claimWei <= 0n || claimWei > item.unclaimed) {
+        announce('Enter a valid FORT claim amount up to ' + amount(item.unclaimed, true) + ' FORT.');
+        return;
+      }
+      reviewed = {
+        kind: 'liquidity_claim',
+        poolSpec: spec,
+        poolInfo: info,
+        issuance: item,
+        amountWei: claimWei,
+        session,
+        netKey: activeNetKey,
+      };
+      text('dialogTitle', 'Claim Liquidity Issuance #' + item.id);
+      text('detail', 'Claiming ' + amount(claimWei, true) + ' FORT from Issuance #' + item.id +
+        ' (' + item.recipientName + '). Compare code ' + session.code + ' in Honeypot before approving.');
+      text('destination', 'Chain ' + pin.chainId + ', ' + (item.destKind === DEST_ADDRESS ? 'bind/claimIssuance()' : 'claimIssuance()') +
+        ', confidential ML-KEM-1024 payout slot -> your connected Honeypot shielded wallet.');
+      text('dialogNote', item.destKind === DEST_ADDRESS
+        ? 'If this is your first claim from the Liquidity Pool using your fort1 address, Honeypot will request one ML-DSA-65 signature (fort:flp:bind:v1:) before sealing the payout.'
+        : 'Honeypot will seal a fresh one-time ML-KEM-1024 shielded output note directly to your wallet.');
+      dialog.showModal();
+    };
+  }
+}
+
+function updateLiquidityReturnState() {
+  if (!lpReturnSelectEl || !lpReturnAmtEl || !lpReturnHintEl || !lpReturnSubmitBtn) return;
+  const net = currentNet();
+  const id = Number(lpReturnSelectEl.value);
+  const amtWei = parseFortAmount(lpReturnAmtEl.value);
+  let err = '';
+  if (!id || id < 1) err = 'Select a disbursed issuance to attribute this FORT return to.';
+  else if (lpReturnAmtEl.value.trim() && (!amtWei || amtWei <= 0n)) err = 'Enter a strictly positive FORT amount to return.';
+  lpReturnHintEl.textContent = err || 'Permissionless: any wallet may return FORT into immutable FIP-115 Liquidity Pool custody. Returned FORT can only leave again via a fresh 4-field disclosed issuance.';
+  lpReturnHintEl.className = err ? 'batch-errors' : 'field-hint';
+  lpReturnSubmitBtn.disabled = busy || !!pending || !net.pin || !session || !id || !amtWei || amtWei <= 0n;
+}
+
+function renderLiquidityReturnPanel(forceRebuild = false) {
+  const panel = byId('liquidityReturnPanel');
+  if (!panel) return;
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  const disbursed = (liquiditySnapshot?.issuances || []).filter(item => item.claimed > 0n);
+  if (!session || !net.pin || !spec || disbursed.length === 0) {
+    panel.hidden = true;
+    if (lpReturnMountedFor !== null) {
+      panel.replaceChildren();
+      lpReturnMountedFor = null;
+    }
+    return;
+  }
+  panel.hidden = false;
+  const mountKey = activeNetKey + ':' + disbursed.map(d => d.id).join(',');
+  if (forceRebuild || lpReturnMountedFor !== mountKey) {
+    const prevSel = lpReturnSelectEl ? lpReturnSelectEl.value : '';
+    const prevAmt = lpReturnAmtEl ? lpReturnAmtEl.value : '';
+    lpReturnMountedFor = mountKey;
+    panel.replaceChildren();
+
+    const hdr = element('div', panel, undefined, 'panel-header');
+    element('h3', hdr, 'Return FORT to Genesis Liquidity Pool (Permissionless)');
+    element('span', hdr, 'returnFort(uint64 issuanceId) · Attaches native FORT into immutable FIP-115 custody', 'pool-subhead');
+
+    const row = element('div', panel, undefined, 'lp-return-row');
+    const gSel = element('div', row, undefined, 'field-group');
+    element('label', gSel, 'Disbursed Issuance');
+    lpReturnSelectEl = element('select', gSel);
+    for (const item of disbursed) {
+      const opt = element('option', lpReturnSelectEl, '#' + item.id + ' · ' + item.recipientName + ' (claimed ' + amount(item.claimed) + ', returned ' + amount(item.returnedFort) + ' FORT)');
+      opt.value = String(item.id);
+      if (String(item.id) === prevSel) opt.selected = true;
+    }
+
+    const gAmt = element('div', row, undefined, 'field-group');
+    element('label', gAmt, 'Amount to Return (FORT)');
+    lpReturnAmtEl = element('input', gAmt);
+    lpReturnAmtEl.placeholder = '10000';
+    lpReturnAmtEl.value = prevAmt;
+
+    lpReturnSubmitBtn = element('button', row, 'Return FORT');
+    lpReturnSubmitBtn.type = 'button';
+
+    lpReturnHintEl = element('div', panel, '', 'field-hint');
+    lpReturnSelectEl.onchange = updateLiquidityReturnState;
+    lpReturnAmtEl.oninput = updateLiquidityReturnState;
+    lpReturnSubmitBtn.onclick = () => {
+      const pin = currentNet().pin;
+      if (!pin || !session || busy || pending) return;
+      const issuanceId = Number(lpReturnSelectEl.value);
+      const amtWei = parseFortAmount(lpReturnAmtEl.value);
+      if (!issuanceId || !amtWei || amtWei <= 0n) {
+        updateLiquidityReturnState();
+        return;
+      }
+      reviewed = {
+        kind: 'liquidity_return',
+        poolSpec: spec,
+        issuanceId,
+        amountWei: amtWei,
+        session,
+        netKey: activeNetKey,
+      };
+      text('dialogTitle', 'Return FORT to Liquidity Pool');
+      text('detail', 'Returning ' + amount(amtWei, true) + ' FORT attributed to Issuance #' + issuanceId +
+        '. Compare code ' + session.code + ' in Honeypot before approving.');
+      text('destination', 'Chain ' + pin.chainId + ', returnFort(' + issuanceId + ') attaching ' + amount(amtWei, true) + ' FORT on ' + spec.address);
+      text('dialogNote', 'Returned FORT stays permanently inside FortitudeLiquidityPool custody and can only leave again through a brand-new 4-field publicly disclosed issuance.');
+      dialog.showModal();
+    };
+  }
+  updateLiquidityReturnState();
+}
+
+function updateLiquidityComposerState() {
+  if (!lpComposerSubmitBtn || !lpComposerHintEl) return;
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  const info = liquiditySnapshot?.info;
+  if (!spec) return;
+
+  if (lpDestGroupEl) lpDestGroupEl.hidden = lpComposerMode !== 'recipient';
+
+  let destRes = null;
+  if (lpComposerMode === 'recipient' && lpDestEl && lpDestHintEl) {
+    destRes = parseLiquidityRecipient(lpDestEl.value, net.chainId, spec.address);
+    const hasVal = lpDestEl.value.trim().length > 0;
+    lpDestHintEl.textContent = hasVal && destRes.error
+      ? destRes.error
+      : (destRes.destKind === DEST_TAG
+          ? 'Verified Liquidity Pool tag40 on Chain ' + net.chainId + ' (direct confidential claim)'
+          : (destRes.destKind === DEST_ADDRESS
+              ? 'Verified fort1 address (recipient binds with ML-DSA-65 on first claim)'
+              : 'Paste recipient 65-char ft1… Liquidity Pool tag40 or fort1… address'));
+    lpDestHintEl.className = hasVal && destRes.error ? 'batch-errors' : 'field-hint';
+  }
+
+  let docCheck = null;
+  if (lpRationaleDocEl && lpHashStatusEl) {
+    const docText = lpRationaleDocEl.value;
+    if (docText.length > 0) {
+      const actualHash = computeRationaleHashHex(docText);
+      if (lpRationaleHashEl && !lpRationaleHashEl.value.trim()) {
+        lpRationaleHashEl.value = '0x' + actualHash;
+      }
+      docCheck = verifyRationaleDocumentHash(docText, lpRationaleHashEl?.value || '');
+      lpHashStatusEl.textContent = docCheck.ok
+        ? 'Verified locally: SHA3-256 matches 0x' + docCheck.actual
+        : docCheck.error;
+      lpHashStatusEl.className = docCheck.ok ? 'lp-verify-ok' : 'batch-errors';
+    } else {
+      lpHashStatusEl.textContent = 'Optional offline pre-sign check: paste the exact rationale document text (or load a local file) to compute & verify its SHA3-256 digest before signing.';
+      lpHashStatusEl.className = 'field-hint';
+    }
+  }
+
+  const check = validateLiquidityDisclosure({
+    kind: Number(lpKindEl?.value || 0),
+    venue: lpVenueEl?.value || '',
+    recipientName: lpRecipientNameEl?.value || '',
+    reason: lpReasonEl?.value || '',
+    rationaleUrl: lpRationaleUrlEl?.value || '',
+    rationaleHash: lpRationaleHashEl?.value || '',
+    amountWei: lpAmountEl?.value || '',
+    availableFortWei: info ? info.availableFort : spec.cap,
+  });
+
+  const anyInput = Boolean(
+    lpRecipientNameEl?.value.trim() ||
+    lpReasonEl?.value.trim() ||
+    lpRationaleUrlEl?.value.trim() ||
+    lpRationaleHashEl?.value.trim() ||
+    lpAmountEl?.value.trim()
+  );
+
+  let err = '';
+  if (lpComposerMode === 'recipient' && destRes?.error) err = destRes.error;
+  else if (!check.ok) err = check.error;
+  else if (docCheck && !docCheck.ok) err = docCheck.error;
+
+  lpComposerHintEl.textContent = anyInput && err
+    ? err
+    : (err
+        ? 'All 4 on-chain public disclosure fields are mandatory before signing (commit-pinned GitHub blob URL + non-zero SHA3-256 hash).'
+        : 'All 4 public disclosure fields validated. Ready to review and sign in Honeypot.');
+  lpComposerHintEl.className = anyInput && err ? 'batch-errors' : (err ? 'field-hint' : 'lp-verify-ok');
+  lpComposerSubmitBtn.textContent = lpComposerMode === 'direct'
+    ? 'Issue & Withdraw to Treasury'
+    : 'Issue Recipient-Bound Allocation';
+  lpComposerSubmitBtn.disabled = busy || !!pending || !net.pin || !info || Boolean(err);
+}
+
+function renderLiquidityIssuerPanel(forceRebuild = false) {
+  const panel = byId('liquidityIssuerPanel');
+  if (!panel) return;
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  const issuerOk = isLiquidityIssuer();
+  if (!session || !net.pin || !spec || !issuerOk) {
+    panel.hidden = true;
+    if (lpIssuerMountedFor !== null) {
+      panel.replaceChildren();
+      lpIssuerMountedFor = null;
+    }
+    return;
+  }
+  panel.hidden = false;
+  const mountKey = activeNetKey + ':' + issuerOk;
+  if (forceRebuild || lpIssuerMountedFor !== mountKey) {
+    lpIssuerMountedFor = mountKey;
+    panel.replaceChildren();
+
+    const hdr = element('div', panel, undefined, 'panel-header');
+    element('h3', hdr, 'Grexie Liquidity Pool Issuance Composer (FIP-119)');
+    const tabs = element('div', hdr, undefined, 'pool-tabs');
+    const directTab = element('button', tabs, 'Direct Sealed Withdrawal', 'pool-tab' + (lpComposerMode === 'direct' ? ' active' : ''));
+    directTab.type = 'button';
+    const recipTab = element('button', tabs, 'Recipient-Bound Allocation', 'pool-tab' + (lpComposerMode === 'recipient' ? ' active' : ''));
+    recipTab.type = 'button';
+
+    const setMode = mode => {
+      lpComposerMode = mode;
+      directTab.classList.toggle('active', mode === 'direct');
+      recipTab.classList.toggle('active', mode === 'recipient');
+      updateLiquidityComposerState();
+    };
+    directTab.onclick = () => setMode('direct');
+    recipTab.onclick = () => setMode('recipient');
+
+    const grid = element('div', panel, undefined, 'lp-composer-grid');
+
+    // Column 1: Core issuance + 4 mandatory disclosure fields
+    const leftBox = element('div', grid, undefined, 'admin-form-box');
+    element('h4', leftBox, 'Mandatory 4-Field Public Disclosure');
+
+    const row1 = element('div', leftBox, undefined, 'field-row');
+    const gKind = element('div', row1, undefined, 'field-group');
+    element('label', gKind, 'Liquidity Kind');
+    lpKindEl = element('select', gKind);
+    for (const [k, lbl] of Object.entries(LIQUIDITY_KINDS)) {
+      const opt = element('option', lpKindEl, lbl);
+      opt.value = k;
+    }
+
+    const gVenue = element('div', row1, undefined, 'field-group');
+    element('label', gVenue, 'Optional Venue / Desk Label (<= 64 B)');
+    lpVenueEl = element('input', gVenue);
+    lpVenueEl.maxLength = 64;
+    lpVenueEl.placeholder = 'e.g. Spot Venue, OTC Desk, or On-Chain AMM';
+
+    lpDestGroupEl = element('div', leftBox, undefined, 'field-group');
+    element('label', lpDestGroupEl, 'Recipient Identifier (Liquidity Pool ft1… tag40 or fort1… address)');
+    lpDestEl = element('input', lpDestGroupEl);
+    lpDestEl.placeholder = 'ft1… (65-char tag40 bound to Liquidity Pool) or fort1…';
+    lpDestHintEl = element('div', lpDestGroupEl, '', 'field-hint');
+    const lpReqLink = buildTag40RequestLink({
+      contract: spec.address,
+      chainId: net.chainId,
+      label: spec.name,
+    });
+    if (lpReqLink.url) {
+      const copyReqBtn = element('button', lpDestGroupEl, 'Copy Counterparty Tag40 Request Link', 'btn-sm btn-secondary');
+      copyReqBtn.type = 'button';
+      copyReqBtn.onclick = () => void copyText(lpReqLink.url, copyReqBtn, 'Copied Link ✓');
+    }
+
+    const row2 = element('div', leftBox, undefined, 'field-row');
+    const gRecip = element('div', row2, undefined, 'field-group');
+    element('label', gRecip, '1. Recipient / Counterparty Name (1–128 B)');
+    lpRecipientNameEl = element('input', gRecip);
+    lpRecipientNameEl.maxLength = 128;
+    lpRecipientNameEl.placeholder = 'Counterparty, market maker, or liquidity desk';
+
+    const gAmt = element('div', row2, undefined, 'field-group');
+    element('label', gAmt, '4. Amount (FORT)');
+    lpAmountEl = element('input', gAmt);
+    lpAmountEl.placeholder = '50000';
+
+    const gReason = element('div', leftBox, undefined, 'field-group');
+    element('label', gReason, '2. Public Liquidity Purpose & Terms (1–512 B)');
+    lpReasonEl = element('textarea', gReason);
+    lpReasonEl.maxLength = 512;
+    lpReasonEl.placeholder = 'Deployment purpose, market/routing role, duration, and recall/return terms.';
+
+    // Column 2: Commit-pinned GitHub rationale URL + SHA3-256 pre-sign check
+    const rightBox = element('div', grid, undefined, 'admin-form-box');
+    element('h4', rightBox, '3. Commit-Pinned GitHub Rationale & SHA3-256');
+
+    const gUrl = element('div', rightBox, undefined, 'field-group');
+    element('label', gUrl, 'Commit-Pinned GitHub Blob URL (40 lowercase hex SHA)');
+    lpRationaleUrlEl = element('input', gUrl);
+    lpRationaleUrlEl.type = 'url';
+    lpRationaleUrlEl.maxLength = 512;
+    lpRationaleUrlEl.placeholder = 'https://github.com/grexie/fortitude/blob/<40-lower-hex>/disclosures/liquidity-001.md';
+
+    const gHash = element('div', rightBox, undefined, 'field-group');
+    element('label', gHash, 'SHA3-256 Rationale Document Hash (64 hex)');
+    lpRationaleHashEl = element('input', gHash);
+    lpRationaleHashEl.maxLength = 66;
+    lpRationaleHashEl.placeholder = '0x… (64-char SHA3-256 hex digest)';
+
+    const gDoc = element('div', rightBox, undefined, 'field-group');
+    element('label', gDoc, 'Offline Pre-Sign Rationale Verification (paste exact file contents or pick file)');
+    lpRationaleDocEl = element('textarea', gDoc);
+    lpRationaleDocEl.placeholder = 'Paste exact rationale markdown bytes here to compute & verify SHA3-256 locally before signing…';
+    const fileRow = element('div', gDoc, undefined, 'roster-controls-right');
+    const fileInput = element('input', fileRow);
+    fileInput.type = 'file';
+    fileInput.accept = '.md,.txt,.json,text/*';
+    fileInput.onchange = async () => {
+      const f = fileInput.files?.[0];
+      if (!f) return;
+      const buf = new Uint8Array(await f.arrayBuffer());
+      const digestHex = computeRationaleHashHex(buf);
+      lpRationaleDocEl.value = new TextDecoder().decode(buf);
+      if (lpRationaleHashEl && !lpRationaleHashEl.value.trim()) {
+        lpRationaleHashEl.value = '0x' + digestHex;
+      }
+      updateLiquidityComposerState();
+    };
+    const fillHashBtn = element('button', fileRow, 'Compute SHA3-256 from Text', 'btn-sm btn-secondary');
+    fillHashBtn.type = 'button';
+    fillHashBtn.onclick = () => {
+      if (!lpRationaleDocEl || !lpRationaleDocEl.value) return;
+      lpRationaleHashEl.value = '0x' + computeRationaleHashHex(lpRationaleDocEl.value);
+      updateLiquidityComposerState();
+    };
+    lpHashStatusEl = element('div', gDoc, '', 'field-hint');
+
+    lpComposerHintEl = element('div', rightBox, '', 'field-hint');
+    lpComposerSubmitBtn = element('button', rightBox, 'Issue & Withdraw to Treasury');
+    lpComposerSubmitBtn.type = 'button';
+
+    for (const inp of [lpKindEl, lpVenueEl, lpDestEl, lpRecipientNameEl, lpReasonEl, lpRationaleUrlEl, lpRationaleHashEl, lpRationaleDocEl, lpAmountEl]) {
+      inp.oninput = updateLiquidityComposerState;
+      inp.onchange = updateLiquidityComposerState;
+    }
+
+    lpComposerSubmitBtn.onclick = () => {
+      const pin = currentNet().pin;
+      const curInfo = liquiditySnapshot?.info;
+      if (!pin || !session || !curInfo || busy || pending) return;
+      const check = validateLiquidityDisclosure({
+        kind: Number(lpKindEl.value),
+        venue: lpVenueEl.value,
+        recipientName: lpRecipientNameEl.value,
+        reason: lpReasonEl.value,
+        rationaleUrl: lpRationaleUrlEl.value,
+        rationaleHash: lpRationaleHashEl.value,
+        amountWei: lpAmountEl.value,
+        availableFortWei: curInfo.availableFort,
+      });
+      if (!check.ok) {
+        updateLiquidityComposerState();
+        return;
+      }
+      if (lpRationaleDocEl.value.length > 0) {
+        const docCheck = verifyRationaleDocumentHash(lpRationaleDocEl.value, check.rationaleHashHex);
+        if (!docCheck.ok) {
+          updateLiquidityComposerState();
+          return;
+        }
+      }
+      if (lpComposerMode === 'recipient') {
+        const destRes = parseLiquidityRecipient(lpDestEl.value, pin.chainId, spec.address);
+        if (destRes.error) {
+          updateLiquidityComposerState();
+          return;
+        }
+        reviewed = {
+          kind: 'liquidity_issue_recipient',
+          poolSpec: spec,
+          disclosure: check,
+          destKind: destRes.destKind,
+          destIdHex: destRes.destIdHex,
+          destDisplay: destRes.display,
+          session,
+          netKey: activeNetKey,
+        };
+        text('dialogTitle', 'Issue Recipient-Bound Liquidity');
+        text('detail', 'Reserving ' + amount(check.amountWei, true) + ' FORT for ' + check.recipientName +
+          ' (' + shortId(destRes.display) + ') · SHA3-256 0x' + shortHex(check.rationaleHashHex) +
+          '. Compare code ' + session.code + ' in Honeypot.');
+        text('destination', 'Chain ' + pin.chainId + ', issueToRecipient() on ' + spec.address + ' · ' + check.rationaleUrl);
+        text('dialogNote', 'All 4 disclosure fields are emitted permanently on-chain in LiquidityIssued. Only unclaimed balance may later be cancelled.');
+        dialog.showModal();
+      } else {
+        reviewed = {
+          kind: 'liquidity_issue_withdraw',
+          poolSpec: spec,
+          disclosure: check,
+          session,
+          netKey: activeNetKey,
+        };
+        text('dialogTitle', 'Issue & Withdraw Liquidity');
+        text('detail', 'Disbursing ' + amount(check.amountWei, true) + ' FORT directly to Grexie operational wallet for ' +
+          check.recipientName + ' · SHA3-256 0x' + shortHex(check.rationaleHashHex) +
+          '. Compare code ' + session.code + ' in Honeypot.');
+        text('destination', 'Chain ' + pin.chainId + ', issueAndWithdraw() with confidential ML-KEM-1024 payout slot on ' + spec.address);
+        text('dialogNote', 'All 4 disclosure fields are verified on-chain and permanently published in LiquidityIssued before custody.emitSealedOutput executes.');
+        dialog.showModal();
+      }
+    };
+  }
+  updateLiquidityComposerState();
+}
+
+function renderLiquidityLedger() {
+  const host = byId('liquidityLedger');
+  if (!host) return;
+  host.replaceChildren();
+  const net = currentNet();
+  const spec = net.liquidityPool;
+  const hdr = element('div', host, undefined, 'panel-header');
+  element('h3', hdr, 'Public Liquidity Issuance Ledger');
+  element('span', hdr, 'Every outflow records all 4 public disclosure fields on-chain · Verified by Fortscan', 'pool-subhead');
+
+  if (!net.pin) {
+    element('p', host, 'Mainnet Chain 4134 Genesis Liquidity Pool (' + spec.address + ') awaits genesis launch. Switch to Maranaia Testnet (4314) to inspect live on-chain issuances.', 'field-hint');
+    return;
+  }
+  if (!liquiditySnapshot) {
+    element('p', host, 'Hydrating on-chain Genesis Liquidity Pool issuances…', 'field-hint');
+    return;
+  }
+  const issuances = liquiditySnapshot.issuances;
+  const controls = element('div', host, undefined, 'roster-controls');
+  const left = element('div', controls, undefined, 'roster-controls-left');
+
+  const searchInput = element('input', left);
+  searchInput.type = 'search';
+  searchInput.placeholder = 'Filter by #ID, recipient, venue, reason, or hash…';
+  searchInput.value = lpLedgerSearch;
+
+  const kindSel = element('select', left);
+  for (const [val, lbl] of [['all', 'All kinds'], ...Object.entries(LIQUIDITY_KINDS)]) {
+    const opt = element('option', kindSel, lbl);
+    opt.value = val;
+    if (val === lpLedgerKindFilter) opt.selected = true;
+  }
+
+  const pageSizeSel = element('select', left);
+  for (const [val, lbl] of [[10, '10 / page'], [25, '25 / page'], [0, 'View All (' + issuances.length + ')']]) {
+    const opt = element('option', pageSizeSel, lbl);
+    opt.value = String(val);
+    if (val === lpLedgerPageSize) opt.selected = true;
+  }
+
+  const tableHost = element('div', host);
+  const pagerHost = element('div', host);
+
+  const rerenderTable = () => renderLiquidityLedgerTableOnly(tableHost, pagerHost, spec, issuances);
+  searchInput.oninput = () => { lpLedgerSearch = searchInput.value; lpLedgerPage = 1; rerenderTable(); };
+  kindSel.onchange = () => { lpLedgerKindFilter = kindSel.value; lpLedgerPage = 1; rerenderTable(); };
+  pageSizeSel.onchange = () => { lpLedgerPageSize = Number(pageSizeSel.value); lpLedgerPage = 1; rerenderTable(); };
+
+  rerenderTable();
+}
+
+function renderLiquidityLedgerTableOnly(tableHost, pagerHost, spec, issuances) {
+  tableHost.replaceChildren();
+  pagerHost.replaceChildren();
+  const q = lpLedgerSearch.trim().toLowerCase();
+  const filtered = issuances.filter(item => {
+    if (lpLedgerKindFilter !== 'all' && String(item.kind) !== lpLedgerKindFilter) return false;
+    if (!q) return true;
+    return (
+      String(item.id) === q ||
+      item.recipientName.toLowerCase().includes(q) ||
+      item.venue.toLowerCase().includes(q) ||
+      item.reason.toLowerCase().includes(q) ||
+      item.rationaleUrl.toLowerCase().includes(q) ||
+      item.rationaleHash.toLowerCase().includes(q) ||
+      item.status.toLowerCase().includes(q)
+    );
+  });
+
+  if (filtered.length === 0) {
+    element(
+      'p',
+      tableHost,
+      issuances.length === 0
+        ? 'No liquidity issuances have been executed yet. 100% of the 500,000 FORT pool remains available on-chain.'
+        : 'No issuances match your current filter.',
+      'field-hint'
+    );
+    return;
+  }
+
+  const pageCount = lpLedgerPageSize > 0 ? Math.max(1, Math.ceil(filtered.length / lpLedgerPageSize)) : 1;
+  if (lpLedgerPage > pageCount) lpLedgerPage = pageCount;
+  const startIdx = lpLedgerPageSize > 0 ? (lpLedgerPage - 1) * lpLedgerPageSize : 0;
+  const slice = lpLedgerPageSize > 0 ? filtered.slice(startIdx, startIdx + lpLedgerPageSize) : filtered;
+  const issuerConnected = isLiquidityIssuer();
+
+  const wrap = element('div', tableHost, undefined, 'roster-table-wrap');
+  const table = element('table', wrap, undefined, 'roster-table');
+  const thead = element('thead', table);
+  const htr = element('tr', thead);
+  for (const h of ['#', 'Kind / Venue', 'Recipient', 'Reason', 'Amount / Claimed / Returned', 'Rationale & SHA3-256', 'Issued (UTC)', 'Status', 'Action']) {
+    element('th', htr, h);
+  }
+  const tbody = element('tbody', table);
+  for (const item of slice) {
+    const tr = element('tr', tbody);
+    element('td', tr, String(item.id));
+
+    const kindTd = element('td', tr);
+    element('strong', kindTd, item.kindLabel);
+    if (item.venue) {
+      element('div', kindTd, item.venue, 'field-hint');
+    }
+
+    const recipTd = element('td', tr);
+    element('strong', recipTd, item.recipientName);
+    element('div', recipTd, item.destKindLabel, 'field-hint');
+
+    element('td', tr, item.reason || '—', 'lp-reason-cell');
+
+    const amtTd = element('td', tr);
+    element('strong', amtTd, amount(item.amount) + ' FORT');
+    element('div', amtTd, 'Claimed: ' + amount(item.claimed) + ' · Returned: ' + amount(item.returnedFort), 'field-hint');
+
+    const ratTd = element('td', tr, undefined, 'lp-rationale-cell');
+    const urlCheck = validateGithubBlobUrl(item.rationaleUrl);
+    if (urlCheck.ok) {
+      const a = element('a', ratTd, urlCheck.owner + '/' + urlCheck.repo + '@' + urlCheck.commitSha.slice(0, 7) + ' ↗');
+      a.href = item.rationaleUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = item.rationaleUrl;
+    } else {
+      element('span', ratTd, item.rationaleUrl);
+    }
+    const hashRow = element('div', ratTd, undefined, 'lp-hash-row');
+    const hashCode = element('code', hashRow, '0x' + shortHex(item.rationaleHash));
+    hashCode.title = '0x' + item.rationaleHash;
+    const cpHash = element('button', hashRow, 'Copy', 'plain btn-sm');
+    cpHash.type = 'button';
+    cpHash.onclick = () => void copyText('0x' + item.rationaleHash, cpHash, '✓');
+
+    element('td', tr, fmtUtcDate(item.issuedAtMs));
+
+    const stTd = element('td', tr);
+    const pillCls = item.cancelled ? 'removed' : (item.unclaimed > 0n ? 'locked' : 'active');
+    element('span', stTd, item.status, 'status-pill ' + pillCls);
+
+    const actTd = element('td', tr);
+    const actWrap = element('div', actTd, undefined, 'roster-controls-right');
+    if (issuerConnected && item.destKind !== DEST_DIRECT_ISSUER && !item.cancelled && item.unclaimed > 0n) {
+      const cancelBtn = element('button', actWrap, 'Cancel Unclaimed', 'btn-sm btn-danger');
+      cancelBtn.type = 'button';
+      cancelBtn.disabled = busy || !!pending || !currentNet().pin;
+      cancelBtn.onclick = () => {
+        const pin = currentNet().pin;
+        if (!pin || !session || busy || pending) return;
+        reviewed = {
+          kind: 'liquidity_cancel',
+          poolSpec: spec,
+          issuance: item,
+          session,
+          netKey: activeNetKey,
+        };
+        text('dialogTitle', 'Cancel Unclaimed Issuance #' + item.id);
+        text('detail', 'Returning strictly unclaimed ' + amount(item.unclaimed, true) + ' FORT from Issuance #' + item.id +
+          ' (' + item.recipientName + ') back to availableFort(). Already-claimed ' + amount(item.claimed, true) +
+          ' FORT is never affected. Compare code ' + session.code + ' in Honeypot.');
+        text('destination', 'Chain ' + pin.chainId + ', cancelUnclaimedIssuance(' + item.id + ') on ' + spec.address);
+        text('dialogNote', 'Returned FORT re-enters available pool custody and requires a new 4-field disclosed issuance to leave.');
+        dialog.showModal();
+      };
+    }
+    if (session && item.claimed > 0n && lpReturnSelectEl) {
+      const retBtn = element('button', actWrap, 'Return FORT', 'btn-sm btn-secondary');
+      retBtn.type = 'button';
+      retBtn.onclick = () => {
+        lpReturnSelectEl.value = String(item.id);
+        updateLiquidityReturnState();
+        lpReturnAmtEl?.focus();
+        lpReturnSelectEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    }
+    if (actWrap.childNodes.length === 0) {
+      element('span', actWrap, '—', 'field-hint');
+    }
+  }
+
+  const pager = element('div', pagerHost, undefined, 'roster-pager');
+  element('span', pager, 'Showing ' + (startIdx + 1) + '–' + (startIdx + slice.length) + ' of ' + filtered.length + ' issuance(s)');
+  if (pageCount > 1) {
+    const btns = element('div', pager, undefined, 'roster-controls-right');
+    const prev = element('button', btns, 'Prev', 'btn-sm btn-secondary');
+    prev.type = 'button';
+    prev.disabled = lpLedgerPage <= 1;
+    prev.onclick = () => { lpLedgerPage--; renderLiquidityLedgerTableOnly(tableHost, pagerHost, spec, issuances); };
+    element('span', btns, 'Page ' + lpLedgerPage + ' / ' + pageCount);
+    const next = element('button', btns, 'Next', 'btn-sm btn-secondary');
+    next.type = 'button';
+    next.disabled = lpLedgerPage >= pageCount;
+    next.onclick = () => { lpLedgerPage++; renderLiquidityLedgerTableOnly(tableHost, pagerHost, spec, issuances); };
+  }
+}
+
+function drawLiquidityPool() {
+  renderLiquiditySummaryCard();
+  renderMyLiquidityClaims();
+  renderLiquidityReturnPanel(false);
+  renderLiquidityIssuerPanel(false);
+  renderLiquidityLedger();
+}
+
 function drawPools() {
   renderPoolSummaryCards();
   renderWalletIdentityBar();
   renderMyPoolGrants();
   renderAdminPoolManager(false);
+  drawLiquidityPool();
 }
 
-// Piecewise-linear 20-year combined scheduled vesting coordinate mapping (38.5M) inside 560x220 viewBox:
-// Plot bounds: x in [44, 548] for t in [0, 20y]; y in [16, 204] for vested in [38.5M, 0]
+// Piecewise-linear 20-year combined scheduled vesting coordinate mapping (38M) inside 560x220 viewBox:
+// Plot bounds: x in [44, 548] for t in [0, 20y]; y in [16, 204] for vested in [38M, 0]
 function pointForElapsed(ms, roster) {
   const clamped = ms < 0n ? 0n : (ms > TERM_20Y ? TERM_20Y : ms);
   const xFrac = Number(clamped) / Number(TERM_20Y);
@@ -983,16 +1786,16 @@ function draw() {
   text('explain', head && !isPreviewingLive
     ? 'Block ' + head.height.toLocaleString('en-US') + ' (' + new Date(head.time).toUTCString() + ')'
     : (ms === 0n
-      ? '10% available at genesis (850K Grexie Dev + 3M Grants DAO; 1.5M in Advisory & Investor pools)'
-      : when + ' · Grexie Dev ' + amount(vested(net.funds[0].cap, ms, TERM_10Y)) + ' / DAO ' +
-        amount(pt.total - vested(net.funds[0].cap, ms, TERM_10Y)) + ' FORT'));
+      ? '3.35M vesting unlocked at genesis (350K Grexie Dev + 2.79M Grants DAO + 210K FIP-120 Bug Bounty) + 500K Liquidity Pool = 3.85M total genesis float (1.5M in Advisory & Investor pools)'
+      : when + ' · Grexie Dev ' + amount(vested(net.funds[0].cap, ms, TERM_10Y, net.funds[0].initial)) + ' / DAO + Bug Bounty ' +
+        amount(pt.total - vested(net.funds[0].cap, ms, TERM_10Y, net.funds[0].initial)) + ' FORT'));
 
   let total = 0n;
   let totalReleased = 0n;
   let anyAction = false;
   rows.forEach(({ row, button, values }, i) => {
     const fund = net.funds[i];
-    const cumulative = vested(fund.cap, ms, fund.term);
+    const cumulative = vested(fund.cap, ms, fund.term, fund.initial);
     const live = head?.rows[i];
     total += cumulative;
     if (live) totalReleased += live.released;
@@ -1080,6 +1883,17 @@ async function checkReceipt(force = false) {
       if (adminSinglePctEl) adminSinglePctEl.value = '';
       if (adminSingleLabelEl) adminSingleLabelEl.value = '';
       if (adminBatchTextEl && label?.includes('Batch')) adminBatchTextEl.value = '';
+      if (label?.includes('Liquidity')) {
+        if (lpVenueEl) lpVenueEl.value = '';
+        if (lpDestEl) lpDestEl.value = '';
+        if (lpRecipientNameEl) lpRecipientNameEl.value = '';
+        if (lpReasonEl) lpReasonEl.value = '';
+        if (lpRationaleUrlEl) lpRationaleUrlEl.value = '';
+        if (lpRationaleHashEl) lpRationaleHashEl.value = '';
+        if (lpRationaleDocEl) lpRationaleDocEl.value = '';
+        if (lpAmountEl) lpAmountEl.value = '';
+        if (lpReturnAmtEl) lpReturnAmtEl.value = '';
+      }
       announce('Finalized at block ' + tx.block_height + ': ' + (label || 'Pool transaction') + ' succeeded (' + hash + ').');
     }
     return;
@@ -1156,9 +1970,10 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
   const net = currentNet();
   if (!net.pin) {
     poolSnapshots = {};
+    liquiditySnapshot = null;
     previewMs = null;
     slider.value = 0;
-    announce('Interactive preview of the FIP-100 / FIP-101 / FIP-116 Mainnet (Chain 4134) vesting schedule: 8.5M Grexie Dev (10y) + 500K Advisory Pool (4y) + 1M Investor Pool (180d) + 30M Fortitude Grants DAO across 4 ring-fenced pools (20y). Switch to Maranaia Testnet (4314) for live on-chain balances.');
+    announce('Interactive preview of the FIP-100 / FIP-101 / FIP-116 / FIP-119 / FIP-120 Mainnet (Chain 4134) genesis schedule: 8M Grexie Dev (350K genesis + 7.65M 10y, live destination via GrexieAuthorityRegistryProxy) + 500K FIP-119 Liquidity Pool + 500K Advisory (4y) + 1M Investor (180d) [80/5/5/10] + 27.9M Fortitude Grants DAO + 2.1M FIP-120 Bug Bounty Proxy (20y; 3.85M total genesis float). Switch to Maranaia Testnet (4314) for live on-chain balances.');
     return;
   }
   const expectedEpoch = networkEpoch;
@@ -1168,7 +1983,7 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
   const nextHead = await snapshot(net.pin, fetcher, net.funds);
   if (networkEpoch !== expectedEpoch || activeNetKey !== expectedKey) return;
 
-  const [nextDaoAccess, advSnap, invSnap] = await Promise.all([
+  const [nextDaoAccess, advSnap, invSnap, liqSnap] = await Promise.all([
     activeSession
       ? fetchDaoAccess(net.pin, activeSession, fetcher, nextHead).catch(() => null)
       : Promise.resolve(null),
@@ -1178,6 +1993,9 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
     net.grexiePools?.[1]
       ? fetchGrexiePoolSnapshot(net.pin, net.grexiePools[1], fetcher, nextHead).catch(() => null)
       : Promise.resolve(null),
+    net.liquidityPool
+      ? fetchLiquidityPoolSnapshot(net.pin, net.liquidityPool, fetcher, nextHead).catch(() => null)
+      : Promise.resolve(null),
   ]);
   if (networkEpoch !== expectedEpoch || activeNetKey !== expectedKey) return;
   head = nextHead;
@@ -1185,6 +2003,7 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
   if (advSnap) nextPools.advisory = advSnap;
   if (invSnap) nextPools.investor = invSnap;
   poolSnapshots = nextPools;
+  liquiditySnapshot = liqSnap;
   if (session === activeSession) daoAccess = nextDaoAccess;
 
   if (pending) {
@@ -1193,20 +2012,21 @@ async function refresh({ preserveHead = false, forceReceipt = false } = {}) {
     const isGrexie = isGrexieTreasurySession(session);
     const allowedCount = net.funds.filter(f => canTriggerFund(f, session, daoAccess)).length;
     const myGrantsCount = collectMyPoolGrants().length;
+    const myLiqClaimsCount = collectMyLiquidityClaims().length;
     const who = isGrexie
       ? 'Grexie Development Treasury'
       : ((session.shieldedDisplayId || session.account || '').slice(0, 14) + '…');
-    if (isGrexie || isAnyPoolAdmin()) {
-      announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Treasury releases and Advisory/Investor Pool management are enabled below.');
-    } else if (myGrantsCount > 0) {
-      announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Found ' + myGrantsCount + ' active Advisory/Investor allocation(s) ready below.');
+    if (isGrexie || isAnyPoolAdmin() || isLiquidityIssuer()) {
+      announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Treasury releases, FIP-119 Liquidity Pool issuances, and Advisory/Investor Pool management are enabled below.');
+    } else if (myGrantsCount + myLiqClaimsCount > 0) {
+      announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Found ' + (myGrantsCount + myLiqClaimsCount) + ' active allocation(s) ready below.');
     } else if (allowedCount > 0) {
       announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Authorized DAO actions are shown below.');
     } else {
-      announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Share your wallet address or pool ft1… tag40 below with Grexie Treasury to receive an Advisory or Investor allocation.');
+      announce('Honeypot connected as ' + who + ' on Chain ' + net.pin.chainId + ' (Code ' + session.code + '). Share your wallet address or pool ft1… tag40 below with Grexie Treasury to receive an allocation.');
     }
   } else {
-    announce('Verified all 5 immutable vesting contracts and both Grexie Advisory/Investor pools on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates.');
+    announce('Verified all 5 immutable vesting contracts, FIP-119 Genesis Liquidity Pool, and Grexie Advisory/Investor pools on Chain ' + net.pin.chainId + ' via initial REST hydration + live WebSocket updates.');
   }
 }
 
@@ -1298,7 +2118,10 @@ async function selectNetwork(key) {
   head = null;
   daoAccess = null;
   poolSnapshots = {};
+  liquiditySnapshot = null;
   adminUiMountedFor = null;
+  lpIssuerMountedFor = null;
+  lpReturnMountedFor = null;
   previewMs = null;
   pending = null;
   reviewed = null;
@@ -1359,6 +2182,8 @@ byId('connect').onclick = () => run(async () => {
     session = null;
     daoAccess = null;
     adminUiMountedFor = null;
+    lpIssuerMountedFor = null;
+    lpReturnMountedFor = null;
     announce('Disconnected.');
     await old.disconnect();
     return;
@@ -1382,6 +2207,8 @@ byId('connect').onclick = () => run(async () => {
           session = null;
           daoAccess = null;
           adminUiMountedFor = null;
+          lpIssuerMountedFor = null;
+          lpReturnMountedFor = null;
           draw();
           announce('Honeypot disconnected.');
         },
@@ -1393,6 +2220,8 @@ byId('connect').onclick = () => run(async () => {
     }
     session = nextSession;
     adminUiMountedFor = null;
+    lpIssuerMountedFor = null;
+    lpReturnMountedFor = null;
     draw();
     await refresh({ preserveHead: true });
   } finally {
@@ -1500,6 +2329,94 @@ byId('sign').onclick = () => {
         announce('Approve confidential withdrawal in Honeypot (Code ' + session.code + ')…');
         hash = await session.callContract({ to: poolSpec.address, data, gasLimit: 4_000_000, payoutSlots });
       }
+    } else if (action.kind === 'liquidity_issue_withdraw') {
+      label = 'Liquidity Pool direct withdrawal (' + action.disclosure.recipientName + ')';
+      const { data, payoutSlots } = encodeIssueAndWithdraw({
+        kind: action.disclosure.kind,
+        venue: action.disclosure.venue,
+        recipientName: action.disclosure.recipientName,
+        reason: action.disclosure.reason,
+        rationaleUrl: action.disclosure.rationaleUrl,
+        rationaleHash: action.disclosure.rationaleHashHex,
+        amountWei: action.disclosure.amountWei,
+        memo: 'fip119:liquidity:direct',
+      });
+      announce('Approve disclosed Liquidity Pool withdrawal in Honeypot (Code ' + session.code + ')…');
+      hash = await session.callContract({ to: poolSpec.address, data, gasLimit: 6_000_000, payoutSlots });
+    } else if (action.kind === 'liquidity_issue_recipient') {
+      label = 'Liquidity Pool allocation (' + action.disclosure.recipientName + ')';
+      const data = encodeIssueToRecipient({
+        kind: action.disclosure.kind,
+        venue: action.disclosure.venue,
+        destKind: action.destKind,
+        destId: action.destIdHex,
+        recipientName: action.disclosure.recipientName,
+        reason: action.disclosure.reason,
+        rationaleUrl: action.disclosure.rationaleUrl,
+        rationaleHash: action.disclosure.rationaleHashHex,
+        amountWei: action.disclosure.amountWei,
+      });
+      announce('Approve disclosed Liquidity Pool allocation in Honeypot (Code ' + session.code + ')…');
+      hash = await session.callContract({ to: poolSpec.address, data, gasLimit: 5_000_000 });
+    } else if (action.kind === 'liquidity_cancel') {
+      label = 'Cancel unclaimed Liquidity Issuance #' + action.issuance.id;
+      const data = encodeCancelUnclaimedIssuance(action.issuance.id);
+      announce('Approve cancellation of unclaimed Liquidity Issuance in Honeypot (Code ' + session.code + ')…');
+      hash = await session.callContract({ to: poolSpec.address, data, gasLimit: 3_000_000 });
+    } else if (action.kind === 'liquidity_claim') {
+      label = 'Claim ' + amount(action.amountWei) + ' FORT from Liquidity Issuance #' + action.issuance.id;
+      const memo = 'fip119:liquidity:claim:' + action.issuance.id;
+      let resolvedTag = resolveSessionTag40(session, poolSpec.address, pin.chainId);
+      if (!resolvedTag && typeof session.getTag40 === 'function') {
+        try {
+          await session.getTag40(poolSpec.address);
+          resolvedTag = resolveSessionTag40(session, poolSpec.address, pin.chainId);
+        } catch {}
+      }
+      const myTagRaw = resolvedTag?.rawHex || null;
+      let needsBind = false;
+      if (action.issuance.destKind === DEST_ADDRESS) {
+        const fetcher = createRpc(pin.rpcOrigin);
+        const bound = await fetchLiquidityBoundTag(poolSpec.address, action.issuance.destId, fetcher, head, pin.chainId);
+        needsBind = !bound || bound.raw !== myTagRaw;
+      }
+      if (needsBind) {
+        if (!session.publicKeyHex || !myTagRaw) {
+          throw new Error('Reconnect Honeypot so your wallet public key and Liquidity Pool tag40 are available for first-time binding.');
+        }
+        const bindMsg = buildLiquidityBindMessage(
+          pin.chainId,
+          action.poolInfo.genesisHash,
+          poolSpec.addressHex,
+          myTagRaw,
+          action.issuance.destId
+        );
+        announce('Step 1/2: Sign the one-time wallet binding message in Honeypot (Code ' + session.code + ')…');
+        const sigHex = await session.signMessage(bindMsg);
+        const { data, payoutSlots } = encodeBindAndClaimIssuance(
+          action.issuance.id,
+          session.publicKeyHex,
+          sigHex,
+          action.amountWei,
+          memo
+        );
+        announce('Step 2/2: Approve confidential Liquidity Pool claim in Honeypot (Code ' + session.code + ')…');
+        hash = await session.callContract({ to: poolSpec.address, data, gasLimit: 6_000_000, payoutSlots });
+      } else {
+        const { data, payoutSlots } = encodeClaimIssuance(action.issuance.id, action.amountWei, memo);
+        announce('Approve confidential Liquidity Pool claim in Honeypot (Code ' + session.code + ')…');
+        hash = await session.callContract({ to: poolSpec.address, data, gasLimit: 4_000_000, payoutSlots });
+      }
+    } else if (action.kind === 'liquidity_return') {
+      label = 'Return ' + amount(action.amountWei) + ' FORT to Liquidity Pool (Issuance #' + action.issuanceId + ')';
+      const data = encodeReturnFort(action.issuanceId);
+      announce('Approve returning ' + amount(action.amountWei) + ' FORT to Liquidity Pool in Honeypot (Code ' + session.code + ')…');
+      hash = await session.callContract({
+        to: poolSpec.address,
+        data,
+        value: action.amountWei.toString(),
+        gasLimit: 3_000_000,
+      });
     } else {
       return;
     }

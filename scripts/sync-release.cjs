@@ -200,14 +200,14 @@ syncTextFile("specs/README.md", (src) => {
   out = replaceRequired(
     out,
     "specs/README.md active heading",
-    new RegExp(`^## Core Protocol Standards \\(FIPs — \`${semverPattern}\` / Protocol V\\d+ BFT\\)$`, "m"),
-    `## Core Protocol Standards (FIPs — \`${ver}\` / Protocol ${protoVer} BFT)`
+    new RegExp(`^## Core Protocol Standards \\(FIPs — \`${semverPattern}\` / Protocol \`?V\\d+\`? BFT\\)$`, "m"),
+    `## Core Protocol Standards (FIPs — \`${ver}\` / Protocol \`${protoVer}\` BFT)`
   );
   out = replaceRequired(
     out,
     "specs/README.md implementation posture",
-    new RegExp(`^> \\*\\*Implementation Posture \\(\`${semverPattern}\` / Protocol V\\d+\\):\\*\\* (\`FIP-100\`–\`FIP-118\` and \`FRC-134\`/\`FRC-135\` reflect \\*\\*\`)${semverPattern}(\` \\(Protocol V\\d+\\)\\*\\*)`, "m"),
-    `> **Implementation Posture (\`${ver}\` / Protocol ${protoVer}):** $1${ver}\` (Protocol ${protoVer})**`
+    new RegExp(`^> \\*\\*Implementation Posture \\(\`${semverPattern}\` / Protocol \`?V\\d+\`?\\):\\*\\* (\`FIP-100\`–\`FIP-1\\d\\d\` and \`FRC-134\`/\`FRC-135\` reflect \\*\\*\`)${semverPattern}(\` \\(Protocol \`?V\\d+\`?\\)\\*\\*)`, "m"),
+    `> **Implementation Posture (\`${ver}\` / Protocol \`${protoVer}\`):** $1${ver}\` (Protocol \`${protoVer}\`)**`
   );
   return out;
 });

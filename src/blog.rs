@@ -1327,6 +1327,7 @@ fn render_blog_shell(
         <a class="catalog" href="https://fortscan.grexie.com">Explorer</a>
         <a class="catalog" href="https://grants.fortitude.grexie.com">Grants</a>
         <a class="catalog" href="https://vesting.fortitude.grexie.com">Vesting</a>
+        <a class="catalog" href="https://bounty.fortitude.grexie.com">Bug Bounty</a>
         <a class="catalog" href="https://honeypot.grexie.com">Honeypot</a>
       </nav>
     </div>
@@ -1355,12 +1356,13 @@ fn render_blog_shell(
     <a href="https://fortscan.grexie.com">Explorer</a>
     <a href="https://grants.fortitude.grexie.com">Grants</a>
     <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+    <a href="https://bounty.fortitude.grexie.com">Security Bounties</a>
     <a href="https://honeypot.grexie.com">Honeypot</a>
     <a href="#top">Back to top</a>
   </footer>
 </body>
 </html>"##,
-        title = escape(title_plain),
+        title = escape(&title_plain.replace('—', "-")),
         title_html = title_html,
         description = escape(description),
         canonical_path = escape(canonical_path),

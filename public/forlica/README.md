@@ -23,7 +23,7 @@ Forlica (`.for`) is Fortitude's Solidity-familiar, statically typed, **determini
 - **Privacy by default:** `msg.sender` is a 32-byte contract-scoped `tag32` derived per caller and per contract — never the user's persistent `fort1...` address. There is no `tx.origin`.
 - **Compact `FIP-4` ABI:** Selectors are the first 4 bytes of `SHA3-256(canonicalSignature)` (`0x00000000` is reserved for creator-only `init`). Integers are little-endian on the wire; dynamic `bytes` and `string` values use compact `u16` little-endian length prefixes.
 - **Checked math by default:** `+`, `-`, `*`, `/`, `%`, `**`, and unary `-` revert atomically on overflow, underflow, or division by zero. Wrap explicitly with `unchecked { ... }` when modular arithmetic is intended.
-- **Zero external toolchain:** `forc` emits ready-to-deploy WASI Preview 2 `.wasm` components and `.solid` envelopes (up to `65,536` bytes) without invoking `rustc` or `llvm`.
+- **Zero external toolchain:** `forc` emits ready-to-deploy WASI Preview 2 `.wasm` components and `.solid` envelopes (up to `131,072` bytes / `128 KiB` in Protocol `V18`; `64 KiB` on historical `V7`–`V17`) without invoking `rustc` or `llvm`.
 
 ## `forc` CLI Quick Reference
 

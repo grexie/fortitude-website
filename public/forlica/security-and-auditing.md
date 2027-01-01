@@ -133,7 +133,7 @@ Forlica exposes six `custody.*` builtins (`forc >= 0.8.7`): `custody.accept() ->
 
 - **Reverted sponsored transactions still burn sponsor budget** (`charge_on_revert` is unconditional). Always bind a narrow `target_scope`, strict `max_fee_per_tx` and `max_spend_per_epoch` caps, and fail cheaply on invalid inputs.
 - **Avoid unbounded loops** over storage arrays (`T[]`) that can hit slot fuel limits or exceed the `64`-event / `4,096`-byte per-transaction receipt cap.
-- **Bytecode ceiling:** Keep compiled `.solid` / `.wasm` components strictly `<= 65,536 B` (`64 KiB`).
+- **Bytecode ceiling:** Keep compiled `.solid` / `.wasm` components strictly `<= 131,072 B` (`128 KiB`) on Protocol `V18` (`<= 65,536 B` / `64 KiB` on historical `V7`–`V17`).
 - **Replay protection for PQ signatures:** Every `crypto.verifyMlDsa65`, `verifyMlDsa87`, or `verifySlhDsa` verification MUST include a domain prefix, `chain_id`, contract address, monotonic nonce (consumed before external calls), and millisecond expiry timestamp.
 
 ## 9. Auditing Ported Solidity (`.sol`) & Inline Yul Assembly (`assembly { ... }`)

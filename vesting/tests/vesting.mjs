@@ -11,6 +11,15 @@ import {
   MAINNET_DAO_ADDRESS_HEX,
   MARANAIA_DAO_CONTRACT,
   MARANAIA_DAO_ADDRESS_HEX,
+  MAINNET_LIQUIDITY_POOL,
+  MAINNET_LIQUIDITY_POOL_HEX,
+  MAINNET_LIQUIDITY_ISSUER_TAG40,
+  MAINNET_LIQUIDITY_ISSUER_RAW,
+  MARANAIA_LIQUIDITY_POOL,
+  MARANAIA_LIQUIDITY_POOL_HEX,
+  MARANAIA_LIQUIDITY_ISSUER_TAG40,
+  MARANAIA_LIQUIDITY_ISSUER_RAW,
+  LIQUIDITY_POOL,
   MAINNET_ADVISORY_POOL,
   MAINNET_ADVISORY_ADMIN_TAG40,
   MAINNET_INVESTOR_POOL,
@@ -23,6 +32,15 @@ import {
   GREXIE_MARANAIA_AUTHORITY_TAG40,
   GREXIE_MAINNET_AUTHORITY_TAG,
   GREXIE_MAINNET_AUTHORITY_TAG40,
+  GREXIE_DEV_CAP,
+  GREXIE_DEV_INITIAL_FORT,
+  LIQUIDITY_POOL_CAP,
+  ADVISORY_POOL_CAP,
+  INVESTOR_POOL_CAP,
+  TOTAL_VESTING_CAP,
+  TOTAL_CUSTODY_POOLS_CAP,
+  TOTAL_GENESIS_CAP,
+  TOTAL_GENESIS_FLOAT,
   funds,
   maranaiaFunds,
   UNIT,
@@ -106,7 +124,7 @@ function makeRead(activePin = pin, roster = funds, elapsedMs = TERM_10Y / 2n) {
     if (kind === 'account') return { code_hash: Buffer.from(activePin.codeHash, 'hex').toJSON().data };
     if (kind === 'call') {
       assert.equal(body.data_hex, '30792662');
-      const v = vested(fund.cap, elapsedMs, fund.term);
+      const v = vested(fund.cap, elapsedMs, fund.term, fund.initial);
       return { ...h, output_hex: amount(v - 1n) };
     }
     assert.equal(kind, 'storage');
@@ -134,34 +152,59 @@ function makeRead(activePin = pin, roster = funds, elapsedMs = TERM_10Y / 2n) {
 
 const read = makeRead();
 
-test('mainnet preview stays offline and follows the exact 10y Grexie + 20y DAO formula', async () => {
+test('mainnet preview stays offline and follows the exact v0.9.5 10y Grexie (8M/350K) + 20y DAO (30M/3M) + 2M custody pools formula', async () => {
   assert.equal(NETWORK, null);
   assert.equal(TERM, TERM_20Y);
   assert.equal(funds.length, 5);
   assert.equal(maranaiaFunds.length, 5);
   await assert.rejects(snapshot());
 
-  // Exact multi-horizon milestones matching crates/fort-state/src/vesting.rs (38.5M scheduled; +1.5M Advisory/Investor pools = 40M):
-  // Genesis: 850K Grexie Dev + 3M DAO = 3.85M
-  // Year 5:  4.675M Grexie Dev + 9.75M DAO = 14.425M
-  // Year 10: 8.5M Grexie Dev + 16.5M DAO = 25M
-  // Year 15: 8.5M Grexie Dev + 23.25M DAO = 31.75M
-  // Year 20: 8.5M Grexie Dev + 30M DAO = 38.5M
-  assert.equal(totalVestedAt(-1n), 0n);
-  assert.equal(totalVestedAt(0n), 3_850_000n * UNIT);
-  assert.ok(totalVestedAt(1n) > totalVestedAt(0n));
-  assert.equal(totalVestedAt(TERM_10Y / 2n), 14_425_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_10Y), 25_000_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_20Y * 3n / 4n), 31_750_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_20Y), 38_500_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_20Y + 1n), 38_500_000n * UNIT);
+  // Exact v0.9.5 multi-horizon caps matching crates/fort-state/src/vesting.rs:
+  // 5 vesting contracts = 38M (8M Grexie Dev + 30M DAO);
+  // 3 Block-0 custody pools = 2M (500K FIP-119 Liquidity + 500K Advisory + 1M Investor);
+  // Total genesis allocation = 40M; Total genesis float = 3.85M (3M DAO + 350K Dev + 500K Liquidity).
+  assert.equal(GREXIE_DEV_CAP, 8_000_000n * UNIT);
+  assert.equal(GREXIE_DEV_INITIAL_FORT, 350_000n * UNIT);
+  assert.equal(LIQUIDITY_POOL_CAP, 500_000n * UNIT);
+  assert.equal(ADVISORY_POOL_CAP, 500_000n * UNIT);
+  assert.equal(INVESTOR_POOL_CAP, 1_000_000n * UNIT);
+  assert.equal(TOTAL_VESTING_CAP, 38_000_000n * UNIT);
+  assert.equal(TOTAL_CUSTODY_POOLS_CAP, 2_000_000n * UNIT);
+  assert.equal(TOTAL_GENESIS_CAP, 40_000_000n * UNIT);
+  assert.equal(TOTAL_GENESIS_FLOAT, 3_850_000n * UNIT);
+  assert.equal(TOTAL_VESTING_CAP + TOTAL_CUSTODY_POOLS_CAP, TOTAL_GENESIS_CAP);
+  assert.equal(totalVestedAt(0n) + LIQUIDITY_POOL_CAP, TOTAL_GENESIS_FLOAT);
 
-  // Per-role caps: 8.5M Grexie Dev + 15M Eco + 6M Comm + 7M Sec + 2M Sponsored = 38.5M (+ 500K Advisory + 1M Investor = 40M)
+  // Exact Role 0 Grexie Development Treasury milestones (NOT cap/10!):
+  // T=0: 350,000 FORT; Year 5: 4,175,000 FORT; Year 10: 8,000,000 FORT
+  assert.equal(vested(GREXIE_DEV_CAP, -1n, TERM_10Y, GREXIE_DEV_INITIAL_FORT), 0n);
+  assert.equal(vested(GREXIE_DEV_CAP, 0n, TERM_10Y), 350_000n * UNIT);
+  assert.equal(vested(GREXIE_DEV_CAP, TERM_10Y / 2n, TERM_10Y), 4_175_000n * UNIT);
+  assert.equal(vested(GREXIE_DEV_CAP, TERM_10Y, TERM_10Y), 8_000_000n * UNIT);
+  assert.equal(vested(GREXIE_DEV_CAP, TERM_20Y, TERM_10Y), 8_000_000n * UNIT);
+
+  // Combined 5-contract scheduled vesting milestones (38M total; +500K Liquidity = 3.85M genesis float):
+  // Genesis: 350K Grexie Dev + 3M DAO = 3.35M (+ 500K Liquidity = 3.85M float)
+  // Year 5:  4.175M Grexie Dev + 9.75M DAO = 13.925M
+  // Year 10: 8M Grexie Dev + 16.5M DAO = 24.5M
+  // Year 15: 8M Grexie Dev + 23.25M DAO = 31.25M
+  // Year 20: 8M Grexie Dev + 30M DAO = 38M
+  assert.equal(totalVestedAt(-1n), 0n);
+  assert.equal(totalVestedAt(0n), 3_350_000n * UNIT);
+  assert.ok(totalVestedAt(1n) > totalVestedAt(0n));
+  assert.equal(totalVestedAt(TERM_10Y / 2n), 13_925_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_10Y), 24_500_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_20Y * 3n / 4n), 31_250_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_20Y), 38_000_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_20Y + 1n), 38_000_000n * UNIT);
+
+  // Per-role caps: 8M Grexie Dev + 15M Eco + 6M Comm + 7M Sec + 2M Sponsored = 38M (+ 500K Liquidity + 500K Advisory + 1M Investor = 40M)
   assert.deepEqual(
     funds.map(f => f.cap),
-    [8_500_000n, 15_000_000n, 6_000_000n, 7_000_000n, 2_000_000n].map(x => x * UNIT)
+    [8_000_000n, 15_000_000n, 6_000_000n, 7_000_000n, 2_000_000n].map(x => x * UNIT)
   );
   assert.equal(funds[0].cap, BigInt(grexieManifest.allocation_fort) * UNIT);
+  assert.equal(funds[0].initial, BigInt(grexieManifest.initial_release_fort) * UNIT);
   assert.equal(NETWORKS.maranaia.explorerPathPrefix, '/testnet-maranaia');
   assert.equal(NETWORKS.mainnet.explorerPathPrefix, '/mainnet');
 });
@@ -180,9 +223,9 @@ test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor', async () =
 
   const verified = await snapshot(pin, read);
   assert.equal(verified.rows.length, 5);
-  // At Year 5 (TERM_10Y / 2): Grexie Dev = 4.675M, Pool 1 (15M/20y) = 4.875M,
+  // At Year 5 (TERM_10Y / 2): Grexie Dev (8M, 350K init) = 4.175M, Pool 1 (15M/20y) = 4.875M,
   // Pool 2 (6M/20y) = 1.95M, Pool 3 (7M/20y) = 2.275M, Pool 4 (2M/20y) = 0.65M
-  assert.equal(verified.rows[0].due, 4_675_000n * UNIT - 1n);
+  assert.equal(verified.rows[0].due, 4_175_000n * UNIT - 1n);
   assert.equal(verified.rows[1].due, 4_875_000n * UNIT - 1n);
   assert.equal(verified.rows[2].due, 1_950_000n * UNIT - 1n);
   assert.equal(verified.rows[3].due, 2_275_000n * UNIT - 1n);
@@ -1148,8 +1191,16 @@ test('GrexieVestingPool v0.9.4 tag40: Rust parity, verified pool/DAO ft1 vectors
     MARANAIA_INVESTOR_POOL_HEX,
   } = await import('../public/chain.js');
 
-  // 0. Pin Maranaia Chain 4314 v0.9.4 canonical genesis hash, timestamp, and exact GrexieVestingPool selectors
-  assert.equal(MARANAIA_NETWORK.genesisHash, '9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec');
+  // 0. Pin Maranaia Chain 4314 v0.9.5 final genesis hash, allocations root, code hashes, and exact GrexieVestingPool selectors
+  assert.equal(MARANAIA_NETWORK.genesisHash, 'c75bd28546165c461e1d2d49f44cfd314a4e84cbd72f27852d20c3012bd5f5c7');
+  assert.equal(MARANAIA_NETWORK.allocationsRoot, '4f415fce0b83400ea5f98136779969e00de39e0bc4a63133177c9ebaf0995dc8');
+  assert.equal(MARANAIA_NETWORK.genesisFileSha256, '7cdb41e21d4485f9b079a2ff9f309f71a708cc85409fced966609eb116d8d854');
+  assert.equal(MARANAIA_NETWORK.codeHash, '5c9dc91d7d203b3e6e0ce76c962610d0ee1850c7821dff6a96dedf562d4358bb');
+  assert.equal(MARANAIA_NETWORK.poolCodeHash, '0b9b7b1b6361832ff0497d22af0299a35163c0c177f8b6fbf8151f67b95999ba');
+  assert.equal(MARANAIA_NETWORK.liquidityPoolCodeHash, 'eb988468b3f761c4b1d80679e823c2cf080fc22c641125b26f435aa354981f5e');
+  assert.equal(MARANAIA_NETWORK.block0CodeHashes.FortitudeGrantsDAO, '9d8d394e5be7689b06d2b5e1c95f0be132b4db63555f38043a998269e1f65006');
+  assert.equal(MARANAIA_NETWORK.block0CodeHashes.FortitudeBugBountyPayout, 'c8e0660bc4ede90f850ff7746280727c967d8a4b1a6ec4a3f4fe3df50a3ed20f');
+  assert.equal(MARANAIA_NETWORK.block0CodeHashes.GrexieAuthorityRegistry, '8f87dcfb5bb3458775bf46404f094bfe8a15ba3e6f71f3e4d4961e588edaffe7');
   assert.equal(MARANAIA_NETWORK.genesisMs, 1798794000000);
   assert.equal(SEL_TRANSFER_ADMIN, '25e34ebb');
   assert.equal(SEL_ACCEPT_ADMIN, 'e162ada1');
@@ -1510,4 +1561,334 @@ test('wallet.js: fort_getTag40 RPC method, fortitudeMeta.contractTag40s, rawTag3
   // Wrong-pool tag40 returned by fort_getTag40 for DAO MUST fail closed!
   await assert.rejects(wc.getTag40(MARANAIA_DAO_CONTRACT));
   await wc.disconnect();
+});
+
+test('FIP-119 FortitudeLiquidityPool: deterministic addresses, issuer tag40s, exact ABI codecs, 4-field disclosure validators, SHA3-256 verifier, and zero hardcoded venues', async () => {
+  const {
+    SEL_LP_POOL_INFO,
+    SEL_LP_AVAILABLE_FORT,
+    SEL_LP_LIST_ISSUANCES,
+    SEL_LP_GET_ISSUANCE,
+    SEL_LP_GET_ISSUANCE_DISCLOSURE,
+    SEL_LP_ISSUE_AND_WITHDRAW,
+    SEL_LP_ISSUE_TO_RECIPIENT,
+    SEL_LP_CANCEL_UNCLAIMED,
+    SEL_LP_CLAIM_ISSUANCE,
+    SEL_LP_BIND_AND_CLAIM,
+    SEL_LP_RETURN_FORT,
+    SEL_LP_BOUND_TAG_OF,
+    DEST_ADDRESS,
+    DEST_TAG,
+    DEST_DIRECT_ISSUER,
+    validateGithubBlobUrl,
+    validateLiquidityDisclosure,
+    computeRationaleHashHex,
+    verifyRationaleDocumentHash,
+    parseLiquidityRecipient,
+    decodeAvailableFort,
+    decodeLiquidityPoolInfo,
+    decodeIssuance,
+    decodeIssuanceDisclosure,
+    encodeListIssuances,
+    decodeListIssuances,
+    encodeIssueAndWithdraw,
+    encodeIssueToRecipient,
+    encodeCancelUnclaimedIssuance,
+    encodeClaimIssuance,
+    encodeBindAndClaimIssuance,
+    encodeReturnFort,
+    buildLiquidityBindMessage,
+    fetchLiquidityPoolSnapshot,
+  } = await import('../public/liquidity.js');
+  const { sha3_256, SEALED_ENVELOPE_BYTES, encodeFip4String } = await import('../public/pools.js');
+
+  // 1. Exact FIP-4 selectors matching contracts/FortitudeLiquidityPool.abi.json
+  assert.equal(SEL_LP_POOL_INFO, '7d02e6c7');
+  assert.equal(SEL_LP_AVAILABLE_FORT, 'c44e2b2b');
+  assert.equal(SEL_LP_LIST_ISSUANCES, 'e2362df8');
+  assert.equal(SEL_LP_GET_ISSUANCE, '27b973af');
+  assert.equal(SEL_LP_GET_ISSUANCE_DISCLOSURE, '24e05630');
+  assert.equal(SEL_LP_ISSUE_AND_WITHDRAW, '8b241973');
+  assert.equal(SEL_LP_ISSUE_TO_RECIPIENT, '6979ddc2');
+  assert.equal(SEL_LP_CANCEL_UNCLAIMED, '58cbdae1');
+  assert.equal(SEL_LP_CLAIM_ISSUANCE, '534ac463');
+  assert.equal(SEL_LP_BIND_AND_CLAIM, '22559b08');
+  assert.equal(SEL_LP_RETURN_FORT, '1dc7b8a2');
+  assert.equal(SEL_LP_BOUND_TAG_OF, '527b66f8');
+
+  // 2. Deterministic Block-0 address derivation & issuer tag40 Rust parity on BOTH Mainnet 4134 & Maranaia 4314
+  assert.equal(Buffer.from(sha3_256('fort:4134:fip119:liquidity:v1:')).toString('hex'), MAINNET_LIQUIDITY_POOL_HEX);
+  assert.equal(Buffer.from(sha3_256('fort:4314:fip119:liquidity:v1:')).toString('hex'), MARANAIA_LIQUIDITY_POOL_HEX);
+  assert.equal(encodeFort1FromHex(MAINNET_LIQUIDITY_POOL_HEX), MAINNET_LIQUIDITY_POOL);
+  assert.equal(encodeFort1FromHex(MARANAIA_LIQUIDITY_POOL_HEX), MARANAIA_LIQUIDITY_POOL);
+  assert.equal(MAINNET_LIQUIDITY_POOL, 'fort1tmu5mxja8grslgllewr44qfrep3jqdjmyzx64q7y4cpvrua24jtq4yvspe');
+  assert.equal(MARANAIA_LIQUIDITY_POOL, 'fort1dna0l5eg33frxtcvzlmwfxhju9qlwz55rj25a78pd4fseq9mwlmqtxfjgh');
+  assert.equal(formatTag40(MAINNET_LIQUIDITY_ISSUER_RAW, 4134, MAINNET_LIQUIDITY_POOL), MAINNET_LIQUIDITY_ISSUER_TAG40);
+  assert.equal(formatTag40(MARANAIA_LIQUIDITY_ISSUER_RAW, 4314, MARANAIA_LIQUIDITY_POOL), MARANAIA_LIQUIDITY_ISSUER_TAG40);
+  assert.equal(LIQUIDITY_POOL.mainnet.address, MAINNET_LIQUIDITY_POOL);
+  assert.equal(LIQUIDITY_POOL.maranaia.address, MARANAIA_LIQUIDITY_POOL);
+  assert.equal(
+    isGrexieTreasurySession({
+      account: 'fort1' + 'q'.repeat(58),
+      contractTag40s: { [MARANAIA_LIQUIDITY_POOL]: MARANAIA_LIQUIDITY_ISSUER_TAG40 },
+    }),
+    true
+  );
+
+  // 3. Commit-pinned GitHub blob URL & 4-field disclosure validation (byte-for-byte with FortitudeLiquidityPool.for)
+  const validUrl = 'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/disclosures/liq-001.md';
+  const docText = '# Liquidity Rationale #1\nSeed initial spot market liquidity.\n';
+  const docHash = computeRationaleHashHex(docText);
+  assert.equal(docHash, createHash('sha3-256').update(docText).digest('hex'));
+  assert.equal(verifyRationaleDocumentHash(docText, docHash).ok, true);
+  assert.equal(verifyRationaleDocumentHash(docText + ' ', docHash).ok, false);
+  assert.equal(validateGithubBlobUrl(validUrl).ok, true);
+
+  for (const badUrl of [
+    'http://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a.md',
+    'https://gitlab.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a.md',
+    'https://github.com/grexie/fortitude/blob/main/disclosures/a.md',
+    'https://github.com/grexie/fortitude/tree/0123456789abcdef0123456789abcdef01234567/a.md',
+    'https://github.com/grexie/fortitude/blob/0123456789ABCDEF0123456789abcdef01234567/a.md',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef0123456/a.md',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a.md?raw=1',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a.md#L1',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a//b.md',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a/../b.md',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/',
+    'https://github.com/grexie/fortitude/blob/0123456789abcdef0123456789abcdef01234567/a.md/',
+    'https://github.com/../fortitude/blob/0123456789abcdef0123456789abcdef01234567/a.md',
+  ]) {
+    assert.equal(validateGithubBlobUrl(badUrl).ok, false, `must reject bad rationaleUrl: ${badUrl}`);
+  }
+
+  const goodDisc = {
+    kind: 1,
+    venue: 'Spot Venue A',
+    recipientName: 'Liquidity Desk Alpha',
+    reason: '12-month order-book depth agreement',
+    rationaleUrl: validUrl,
+    rationaleHash: '0x' + docHash,
+    amountWei: 50_000n * UNIT,
+    availableFortWei: LIQUIDITY_POOL_CAP,
+  };
+  assert.equal(validateLiquidityDisclosure(goodDisc).ok, true);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, kind: 0 }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, kind: 5 }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, recipientName: '   ' }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, recipientName: 'Alpha\nDesk' }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, reason: '\t\n  ' }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, rationaleHash: '00'.repeat(32) }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, amountWei: 0n }).ok, false);
+  assert.equal(validateLiquidityDisclosure({ ...goodDisc, amountWei: LIQUIDITY_POOL_CAP + 1n }).ok, false);
+
+  // Wrong-pool tag40 must be rejected for Liquidity Pool recipient
+  assert.match(parseLiquidityRecipient(MARANAIA_ADVISORY_ADMIN_TAG40, 4314, MARANAIA_LIQUIDITY_POOL).error, /Wrong pool/i);
+  const validTagRecip = parseLiquidityRecipient(MARANAIA_LIQUIDITY_ISSUER_TAG40, 4314, MARANAIA_LIQUIDITY_POOL);
+  assert.equal(validTagRecip.destKind, DEST_TAG);
+  assert.equal(validTagRecip.destIdHex, MARANAIA_LIQUIDITY_ISSUER_RAW);
+
+  // 4. Exact ABI decoders & encoders (184B poolInfo, 107B getIssuance, getIssuanceDisclosure, listIssuances, write codecs)
+  const issuerBytes = decodeTag40Base36(MARANAIA_LIQUIDITY_ISSUER_TAG40, 4314, MARANAIA_LIQUIDITY_POOL);
+  const pi = Buffer.alloc(184);
+  let off = 0;
+  pi.writeBigUInt64LE(4314n, off); off += 8;
+  Buffer.from(MARANAIA_NETWORK.genesisHash, 'hex').copy(pi, off); off += 32;
+  Buffer.from(issuerBytes).copy(pi, off); off += 40;
+  Buffer.from(amount(500_000n * UNIT), 'hex').copy(pi, off); off += 16; // poolCap
+  Buffer.from(amount(360_000n * UNIT), 'hex').copy(pi, off); off += 16; // availableFort
+  Buffer.from(amount(150_000n * UNIT), 'hex').copy(pi, off); off += 16; // totalDisbursed
+  Buffer.from(amount(40_000n * UNIT), 'hex').copy(pi, off); off += 16;  // totalReserved
+  Buffer.from(amount(50_000n * UNIT), 'hex').copy(pi, off); off += 16;  // totalReturnedFort
+  Buffer.from(amount(0n), 'hex').copy(pi, off); off += 16;              // totalCancelled
+  pi.writeBigUInt64LE(1n, off); off += 8;
+  assert.equal(off, 184);
+
+  const decPi = decodeLiquidityPoolInfo(pi.toString('hex'), MARANAIA_LIQUIDITY_POOL);
+  assert.equal(decPi.chainId, 4314);
+  assert.equal(decPi.issuerTag40, MARANAIA_LIQUIDITY_ISSUER_TAG40);
+  assert.equal(decPi.availableFort, 360_000n * UNIT);
+  assert.equal(decPi.totalReturnedFort, 50_000n * UNIT);
+  assert.equal(decPi.netDeployed, 100_000n * UNIT);
+  assert.equal(decPi.issuanceCount, 1);
+  assert.throws(() => decodeLiquidityPoolInfo(pi.toString('hex'), MAINNET_LIQUIDITY_POOL));
+  assert.equal(decodeAvailableFort(amount(360_000n * UNIT)), 360_000n * UNIT);
+
+  // getIssuance(1) 107-byte decode
+  const issBuf = Buffer.alloc(107);
+  let ioff = 0;
+  issBuf[ioff++] = 2; // CEX Liquidity
+  issBuf[ioff++] = DEST_DIRECT_ISSUER;
+  Buffer.from(MARANAIA_LIQUIDITY_ISSUER_RAW, 'hex').copy(issBuf, ioff); ioff += 32;
+  Buffer.from(amount(100_000n * UNIT), 'hex').copy(issBuf, ioff); ioff += 16;
+  Buffer.from(amount(100_000n * UNIT), 'hex').copy(issBuf, ioff); ioff += 16;
+  Buffer.from(amount(25_000n * UNIT), 'hex').copy(issBuf, ioff); ioff += 16;
+  Buffer.from(amount(0n), 'hex').copy(issBuf, ioff); ioff += 16;
+  issBuf.writeBigUInt64LE(1798794001000n, ioff); ioff += 8;
+  issBuf[ioff++] = 0;
+  assert.equal(ioff, 107);
+  const decIss = decodeIssuance(issBuf.toString('hex'), 1, 4314, MARANAIA_LIQUIDITY_POOL);
+  assert.equal(decIss.status, 'Disbursed (Partial Return)');
+  assert.equal(decIss.unclaimed, 0n);
+
+  // getIssuanceDisclosure(1) & listIssuances(0, 25) + fetchLiquidityPoolSnapshot roundtrip
+  const discBytes = Buffer.concat([
+    Buffer.from(encodeFip4String('Spot Venue A')),
+    Buffer.from(encodeFip4String('Liquidity Desk Alpha')),
+    Buffer.from(encodeFip4String('Order-book depth support')),
+    Buffer.from(encodeFip4String(validUrl)),
+    Buffer.from(docHash, 'hex'),
+  ]);
+  const decDisc = decodeIssuanceDisclosure(discBytes.toString('hex'));
+  assert.equal(decDisc.recipientName, 'Liquidity Desk Alpha');
+  assert.equal(decDisc.reason, 'Order-book depth support');
+  assert.equal(decDisc.rationaleHash, docHash);
+
+  const vb = Buffer.from('Spot Venue A');
+  const nb = Buffer.from('Liquidity Desk Alpha');
+  const ub = Buffer.from(validUrl);
+  const rec = Buffer.alloc(147 + 1 + vb.length + 1 + nb.length + 2 + ub.length);
+  let rp = 0;
+  rec.writeBigUInt64LE(1n, rp); rp += 8;
+  rec[rp++] = 1; // MM Loan
+  rec[rp++] = DEST_TAG;
+  Buffer.from(MARANAIA_LIQUIDITY_ISSUER_RAW, 'hex').copy(rec, rp); rp += 32;
+  Buffer.from(amount(50_000n * UNIT), 'hex').copy(rec, rp); rp += 16;
+  Buffer.from(amount(10_000n * UNIT), 'hex').copy(rec, rp); rp += 16;
+  Buffer.from(amount(0n), 'hex').copy(rec, rp); rp += 16;
+  Buffer.from(amount(0n), 'hex').copy(rec, rp); rp += 16;
+  rec.writeBigUInt64LE(1798794001000n, rp); rp += 8;
+  rec[rp++] = 0;
+  Buffer.from(docHash, 'hex').copy(rec, rp); rp += 32;
+  rec[rp++] = vb.length; vb.copy(rec, rp); rp += vb.length;
+  rec[rp++] = nb.length; nb.copy(rec, rp); rp += nb.length;
+  rec.writeUInt16LE(ub.length, rp); rp += 2; ub.copy(rec, rp); rp += ub.length;
+  const listInner = Buffer.concat([Buffer.alloc(12), rec]);
+  listInner.writeBigUInt64LE(1n, 0);
+  listInner.writeUInt32LE(1, 8);
+  const listFramed = Buffer.concat([Buffer.from([listInner.length & 0xff, listInner.length >> 8]), listInner]);
+  assert.equal(encodeListIssuances(0, 25).slice(0, 8), SEL_LP_LIST_ISSUANCES);
+  const decList = decodeListIssuances(listFramed.toString('hex'), 4314, MARANAIA_LIQUIDITY_POOL);
+  assert.equal(decList.total, 1);
+  assert.equal(decList.issuances[0].unclaimed, 40_000n * UNIT);
+  assert.equal(decList.issuances[0].status, 'Partially Claimed');
+
+  const snap = await fetchLiquidityPoolSnapshot(
+    MARANAIA_NETWORK,
+    LIQUIDITY_POOL.maranaia,
+    (_path, body) => {
+      assert.equal(body.to, MARANAIA_LIQUIDITY_POOL);
+      if (body.data_hex === SEL_LP_POOL_INFO) return { output_hex: pi.toString('hex') };
+      if (body.data_hex.startsWith(SEL_LP_LIST_ISSUANCES)) return { output_hex: listFramed.toString('hex') };
+      if (body.data_hex.startsWith(SEL_LP_GET_ISSUANCE_DISCLOSURE)) return { output_hex: discBytes.toString('hex') };
+      throw new Error('unexpected call ' + body.data_hex);
+    }
+  );
+  assert.equal(snap.issuances.length, 1);
+  assert.equal(snap.issuances[0].reason, 'Order-book depth support');
+
+  // Write codecs & payout slots & bind message
+  const directEnc = encodeIssueAndWithdraw(goodDisc);
+  assert.equal(Buffer.from(directEnc.data.subarray(0, 4)).toString('hex'), SEL_LP_ISSUE_AND_WITHDRAW);
+  assert.equal(directEnc.payoutSlots[0].encoding, 'fip115_sealed');
+  assert.equal(directEnc.data.length, directEnc.payoutSlots[0].byte_offset + SEALED_ENVELOPE_BYTES);
+
+  const recipEnc = encodeIssueToRecipient({ ...goodDisc, destKind: DEST_ADDRESS, destId: 'aa'.repeat(32) });
+  assert.equal(Buffer.from(recipEnc.subarray(0, 4)).toString('hex'), SEL_LP_ISSUE_TO_RECIPIENT);
+
+  const cancelEnc = encodeCancelUnclaimedIssuance(1);
+  assert.equal(Buffer.from(cancelEnc.subarray(0, 4)).toString('hex'), SEL_LP_CANCEL_UNCLAIMED);
+  assert.equal(cancelEnc.length, 12);
+
+  const claimEnc = encodeClaimIssuance(1, 10_000n * UNIT);
+  assert.equal(Buffer.from(claimEnc.data.subarray(0, 4)).toString('hex'), SEL_LP_CLAIM_ISSUANCE);
+  assert.equal(claimEnc.payoutSlots[0].byte_offset, 30);
+  assert.equal(claimEnc.data.length, 30 + SEALED_ENVELOPE_BYTES);
+
+  const bacEnc = encodeBindAndClaimIssuance(1, '11'.repeat(1952), '22'.repeat(3309), 10_000n * UNIT);
+  assert.equal(Buffer.from(bacEnc.data.subarray(0, 4)).toString('hex'), SEL_LP_BIND_AND_CLAIM);
+  assert.equal(bacEnc.data.length, bacEnc.payoutSlots[0].byte_offset + SEALED_ENVELOPE_BYTES);
+
+  const retEnc = encodeReturnFort(1);
+  assert.equal(Buffer.from(retEnc.subarray(0, 4)).toString('hex'), SEL_LP_RETURN_FORT);
+  assert.equal(retEnc.length, 12);
+
+  const flpBindMsg = buildLiquidityBindMessage(4314, 'aa'.repeat(32), MARANAIA_LIQUIDITY_POOL_HEX, MARANAIA_LIQUIDITY_ISSUER_TAG40, 'bb'.repeat(32));
+  assert.match(flpBindMsg, /^fort:flp:bind:v1:[a-f0-9]{64}$/);
+  assert.equal(
+    flpBindMsg,
+    buildLiquidityBindMessage(4314, 'aa'.repeat(32), MARANAIA_LIQUIDITY_POOL_HEX, MARANAIA_LIQUIDITY_ISSUER_RAW, 'bb'.repeat(32))
+  );
+
+  // 5. Vesting HTML/JS/Rust invariants: FIP-120 Pool 3 70/30 split, Authority Registry, zero stale 8.5M/850K/38.5M, zero hardcoded venues, /liquidity.js served
+  const {
+    DAO_GOVERNED_CAP,
+    DAO_GOVERNED_INITIAL_FORT,
+    DAO_POOL3_AUDITS_CAP,
+    DAO_POOL3_AUDITS_GENESIS_FORT,
+    BUG_BOUNTY_CAP,
+    BUG_BOUNTY_GENESIS_FORT,
+    BUG_BOUNTY_PRE_MAINNET_FORT,
+    BUG_BOUNTY_POST_MAINNET_FORT,
+    GREXIE_DEV_INITIAL_FORT,
+    TOTAL_GENESIS_FLOAT,
+    MAINNET_AUTHORITY_REGISTRY_PROXY,
+    MAINNET_AUTHORITY_REGISTRY_PROXY_HEX,
+    MARANAIA_AUTHORITY_REGISTRY_PROXY,
+    MARANAIA_AUTHORITY_REGISTRY_PROXY_HEX,
+    MAINNET_BUG_BOUNTY_PROXY,
+    MAINNET_BUG_BOUNTY_PROXY_HEX,
+    MARANAIA_BUG_BOUNTY_PROXY,
+    MARANAIA_BUG_BOUNTY_PROXY_HEX,
+  } = await import('../public/chain.js');
+  assert.equal(DAO_GOVERNED_CAP, 27_900_000n * UNIT);
+  assert.equal(DAO_GOVERNED_INITIAL_FORT, 2_790_000n * UNIT);
+  assert.equal(DAO_POOL3_AUDITS_CAP, 4_900_000n * UNIT);
+  assert.equal(DAO_POOL3_AUDITS_GENESIS_FORT, 490_000n * UNIT);
+  assert.equal(BUG_BOUNTY_CAP, 2_100_000n * UNIT);
+  assert.equal(BUG_BOUNTY_GENESIS_FORT, 210_000n * UNIT);
+  assert.equal(BUG_BOUNTY_PRE_MAINNET_FORT + BUG_BOUNTY_POST_MAINNET_FORT, BUG_BOUNTY_GENESIS_FORT);
+  assert.equal(DAO_GOVERNED_CAP + BUG_BOUNTY_CAP, 30_000_000n * UNIT);
+  assert.equal(DAO_GOVERNED_INITIAL_FORT + BUG_BOUNTY_GENESIS_FORT + GREXIE_DEV_INITIAL_FORT + LIQUIDITY_POOL_CAP, TOTAL_GENESIS_FLOAT);
+  assert.equal(Buffer.from(sha3_256('fort:4134:grexie:authority:v1:')).toString('hex'), MAINNET_AUTHORITY_REGISTRY_PROXY_HEX);
+  assert.equal(encodeFort1FromHex(MAINNET_AUTHORITY_REGISTRY_PROXY_HEX), MAINNET_AUTHORITY_REGISTRY_PROXY);
+  assert.equal(Buffer.from(sha3_256('fort:4314:grexie:authority:v1:')).toString('hex'), MARANAIA_AUTHORITY_REGISTRY_PROXY_HEX);
+  assert.equal(encodeFort1FromHex(MARANAIA_AUTHORITY_REGISTRY_PROXY_HEX), MARANAIA_AUTHORITY_REGISTRY_PROXY);
+  assert.equal(Buffer.from(sha3_256('fort:4134:fip120:bounty:v1:')).toString('hex'), MAINNET_BUG_BOUNTY_PROXY_HEX);
+  assert.equal(encodeFort1FromHex(MAINNET_BUG_BOUNTY_PROXY_HEX), MAINNET_BUG_BOUNTY_PROXY);
+  assert.equal(Buffer.from(sha3_256('fort:4314:fip120:bounty:v1:')).toString('hex'), MARANAIA_BUG_BOUNTY_PROXY_HEX);
+  assert.equal(encodeFort1FromHex(MARANAIA_BUG_BOUNTY_PROXY_HEX), MARANAIA_BUG_BOUNTY_PROXY);
+  assert.equal(maranaiaFunds[0].authorityRegistryProxy, MARANAIA_AUTHORITY_REGISTRY_PROXY);
+  assert.equal(maranaiaFunds[3].bugBountyProxy, MARANAIA_BUG_BOUNTY_PROXY);
+  assert.equal(funds[0].authorityRegistryProxy, MAINNET_AUTHORITY_REGISTRY_PROXY);
+  assert.equal(funds[3].bugBountyProxy, MAINNET_BUG_BOUNTY_PROXY);
+
+  const vestingHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const vestingView = readFileSync(new URL('../public/view.js', import.meta.url), 'utf8');
+  const vestingLib = readFileSync(new URL('../src/lib.rs', import.meta.url), 'utf8');
+  assert.ok(vestingLib.includes('"/liquidity.js"'), 'vesting/src/lib.rs must serve /liquidity.js');
+  assert.ok(!/(?<!\d)(?:8\.5M|850K|38\.5M)/.test(vestingHtml), 'vesting/public/index.html must not contain stale 8.5M/850K/38.5M labels');
+  assert.ok(
+    !vestingView.includes('3M Grants DAO') &&
+    vestingView.includes('350K Grexie Dev + 2.79M Grants DAO + 210K FIP-120 Bug Bounty'),
+    'vesting/public/view.js must reflect FIP-120 Pool 3 70/30 split (L-4)'
+  );
+  assert.ok(
+    vestingHtml.includes('3,850,000') &&
+    vestingHtml.includes('350K') &&
+    vestingHtml.includes('27.9M') &&
+    vestingHtml.includes('2.1M') &&
+    vestingHtml.includes('GrexieAuthorityRegistryProxy') &&
+    vestingHtml.includes('<a href="https://bounty.fortitude.grexie.com">Security Bounties</a>') &&
+    vestingHtml.includes('FIP-119') &&
+    vestingHtml.includes('FIP-120') &&
+    vestingHtml.includes('liquidityPoolSection')
+  );
+  const titleMatch = vestingHtml.match(/<title>([^<]+)<\/title>/);
+  assert.ok(titleMatch && !/fortitude\.grexie\.com/i.test(titleMatch[1]) && !titleMatch[1].includes('\u2014'));
+  const venueRe = /\b(?:okx|binance|kraken|bybit|hyperliquid)\b/i;
+  for (const rel of ['../public/index.html', '../public/chain.js', '../public/pools.js', '../public/liquidity.js', '../public/view.js', '../public/wallet.js']) {
+    const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.ok(!venueRe.test(src), `FIP-119 violation: hardcoded exchange venue found in ${rel}`);
+  }
 });

@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Treasury Vesting | Fortitude</title>
-  <meta name="description" content="Public FIP-100 / FIP-101 / FIP-116 multi-horizon treasury vesting portal for Fortitude (FORT): 10M Grexie (10-year) and 30M Fortitude Grants DAO across 4 ring-fenced pools (20-year).">
+  <title>Treasury Vesting &amp; Liquidity Pool | Fortitude</title>
+  <meta name="description" content="Public FIP-100 / FIP-101 / FIP-116 / FIP-119 / FIP-120 multi-horizon treasury vesting and Genesis Liquidity Pool portal for Fortitude (FORT): 8M Grexie Dev (350K genesis + 7.65M 10y via GrexieAuthorityRegistry), 500K disclosed Genesis Liquidity Pool, 500K Advisory, 1M Investor (80/5/5/10), 27.9M Grants DAO (15M/6M/4.9M Audits/2M), and 2.1M Bug Bounty Proxy (20y; 3.85M genesis float).">
   <meta name="theme-color" content="#ffffff">
   <meta name="posthog-disable-replay" content="true">
   <meta property="og:site_name" content="Fortitude">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vesting.fortitude.grexie.com/">
-  <meta property="og:title" content="Treasury Vesting | Fortitude">
-  <meta property="og:description" content="Public FIP-100 / FIP-101 / FIP-116 multi-horizon treasury vesting portal: 10M Grexie (10-year) + 30M Grants DAO across 4 ring-fenced pools (20-year).">
+  <meta property="og:title" content="Treasury Vesting &amp; Liquidity Pool | Fortitude">
+  <meta property="og:description" content="Public FIP-100 / FIP-101 / FIP-116 / FIP-119 / FIP-120 treasury portal: 8M Grexie Dev (350K genesis, 10y, GrexieAuthorityRegistry) + 500K Liquidity + 500K Advisory + 1M Investor + 27.9M Grants DAO + 2.1M Bug Bounty (20y; 3.85M genesis float).">
   <meta property="og:image" content="https://vesting.fortitude.grexie.com/og-image.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Fortitude Multi-Horizon Treasury Vesting Portal">
+  <meta property="og:image:alt" content="Fortitude Multi-Horizon Treasury Vesting and Liquidity Pool Portal">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Treasury Vesting | Fortitude">
-  <meta name="twitter:description" content="Public FIP-100 / FIP-101 / FIP-116 multi-horizon treasury vesting portal: 10M Grexie (10-year) + 30M Grants DAO across 4 ring-fenced pools (20-year).">
+  <meta name="twitter:title" content="Treasury Vesting &amp; Liquidity Pool | Fortitude">
+  <meta name="twitter:description" content="Public FIP-100 / FIP-101 / FIP-116 / FIP-119 / FIP-120 treasury portal: 8M Grexie Dev (350K genesis, 10y, GrexieAuthorityRegistry) + 500K Liquidity + 500K Advisory + 1M Investor + 27.9M Grants DAO + 2.1M Bug Bounty (20y; 3.85M genesis float).">
   <meta name="twitter:image" content="https://vesting.fortitude.grexie.com/og-image.jpg">
-  <meta name="twitter:image:alt" content="Fortitude Multi-Horizon Treasury Vesting Portal">
+  <meta name="twitter:image:alt" content="Fortitude Multi-Horizon Treasury Vesting and Liquidity Pool Portal">
   <link rel="canonical" href="https://vesting.fortitude.grexie.com/">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
@@ -42,8 +42,11 @@
         <nav class="site-nav" aria-label="Main">
           <a href="https://fortitude.grexie.com/engineering/">Engineering</a>
           <a href="https://fortitude.grexie.com/specs/FIP-101.md">FIP-101</a>
+          <a href="https://fortitude.grexie.com/specs/FIP-119.md">FIP-119</a>
+          <a href="https://fortitude.grexie.com/specs/FIP-120.md">FIP-120</a>
           <a href="https://fortscan.grexie.com/">Explorer</a>
           <a href="https://grants.fortitude.grexie.com/">Grants</a>
+          <a href="https://bounty.fortitude.grexie.com/">Bug Bounty</a>
           <a class="active" href="/">Vesting</a>
         </nav>
       </div>
@@ -93,22 +96,22 @@
         <p>Permissionless validator &amp; storage emission (enabled in V13+ consensus; awaits Epoch 1 storage providers)</p>
       </div>
       <div>
-        <span>Fortitude Grants DAO (30%)</span>
+        <span>Grants DAO (27.9%) &amp; Bug Bounty (2.1%)</span>
         <strong>30,000,000 <small>FORT</small></strong>
-        <p>4 ring-fenced pools (15M / 6M / 7M / 2M) · 20-year linear (3M genesis, 1.35M/yr) · auto-claimed via FORT101V on proposal submit/award</p>
+        <p>27.9M Grants DAO (15M / 6M / 4.9M Audits / 2M · 2.79M genesis) + 2.1M FIP-120 Bug Bounty Proxy (30% of Pool 3: 210K genesis = 105K pre + 105K post, 94.5K/yr, zero DAO control · <a href="https://bounty.fortitude.grexie.com/">bounty.fortitude.grexie.com</a>)</p>
       </div>
       <div>
-        <span>Grexie Treasury (10%)</span>
+        <span>Grexie Allocation (10% · 80/5/5/10)</span>
         <strong>10,000,000 <small>FORT</small></strong>
-        <p>8.5M Development (10y: 850K genesis, 765K/yr) · 1M Investor Pool (180d, irrevocable) · 500K Advisory Pool (4y, revocable unvested)</p>
+        <p>8M Dev (350K genesis + 7.65M 10y, live Role 0 destination via GrexieAuthorityRegistryProxy) · 500K FIP-119 Liquidity Pool (disclosed) · 500K Advisory (4y) · 1M Investor (180d, irrevocable)</p>
       </div>
     </section>
 
     <section class="chart" aria-label="Vesting schedule">
       <div class="summary">
         <div class="kicker" id="display">Schedule preview</div>
-        <h2><span id="total">3,850,000</span> <small>FORT</small></h2>
-        <p id="explain">10% available at genesis (850K Grexie Dev + 3M Grants DAO; 1.5M in Advisory &amp; Investor pools)</p>
+        <h2><span id="total">3,350,000</span> <small>FORT</small></h2>
+        <p id="explain">3.35M vesting unlocked at genesis (350K Grexie Dev + 2.79M Grants DAO + 210K FIP-120 Bug Bounty) + 500K Liquidity Pool = 3.85M total genesis float (1.5M in Advisory &amp; Investor pools)</p>
         <dl>
           <div>
             <dt>Time-locked</dt>
@@ -120,7 +123,7 @@
           </div>
           <div>
             <dt>Scheduled vesting</dt>
-            <dd>38,500,000</dd>
+            <dd>38,000,000</dd>
           </div>
         </dl>
       </div>
@@ -128,17 +131,17 @@
       <div class="curve">
         <div class="curve-label">
           <div class="curve-title-row">
-            <strong>Combined scheduled vesting (38.5M)</strong>
+            <strong>Combined scheduled vesting (38M)</strong>
             <button type="button" id="backToLive" class="live-reset-btn" hidden>Back to live</button>
           </div>
-          <output id="percent" for="at">10%</output>
+          <output id="percent" for="at">8.82%</output>
         </div>
         <!-- Piecewise-linear 20y trajectory inside proportional 560x220 viewBox:
-             Plot bounds: x in [44, 548] (504px), y in [16, 204] (188px), scale 0..38.5M
-             Y0:   3.85M -> (44, 185.2)
-             Y10: 25.00M -> (296, 81.92) [Grexie Dev 10y completes at 8.5M; DAO at 16.5M]
-             Y20: 38.50M -> (548, 16)    [DAO 20y completes at 30M] -->
-        <svg viewBox="0 0 560 220" role="img" aria-label="Piecewise-linear vesting from 3.85 million FORT at genesis to 25 million at year ten and 38.5 million at year twenty">
+             Plot bounds: x in [44, 548] (504px), y in [16, 204] (188px), scale 0..38M
+             Y0:   3.35M -> (44, 187.43) [350K Grexie Dev + 2.79M DAO + 210K FIP-120 Bug Bounty; +500K FIP-119 Liquidity Pool = 3.85M float]
+             Y10: 24.50M -> (296, 82.79) [Grexie Dev 10y completes at 8M; DAO + Bug Bounty at 16.5M]
+             Y20: 38.00M -> (548, 16)    [DAO 27.9M + Bug Bounty 2.1M completes at 30M] -->
+        <svg viewBox="0 0 560 220" role="img" aria-label="Piecewise-linear vesting from 3.35 million FORT at genesis to 24.5 million at year ten and 38 million at year twenty">
           <defs>
             <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
               <stop stop-color="#4e2a9e" stop-opacity=".14"/>
@@ -150,30 +153,30 @@
             <path d="M44 16V204 M170 16V204 M296 16V204 M422 16V204 M548 16V204"/>
           </g>
           <g class="chart-axis" fill="#71717a" font-size="11" text-anchor="end">
-            <text x="32" y="20">38.5M</text>
-            <text x="32" y="67">28.9M</text>
-            <text x="32" y="114">19.3M</text>
-            <text x="32" y="161">9.6M</text>
+            <text x="32" y="20">38M</text>
+            <text x="32" y="67">28.5M</text>
+            <text x="32" y="114">19M</text>
+            <text x="32" y="161">9.5M</text>
             <text x="32" y="208">0</text>
           </g>
-          <!-- Grants DAO 20y (3M -> 30M: y=189.35 -> y=57.51) -->
-          <path d="M44 189.35L548 57.51" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
-          <!-- Grexie Dev 10y (850K -> 8.5M at Y10, flat to Y20: y=199.85 -> y=162.49) -->
-          <path d="M44 199.85L296 162.49L548 162.49" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
-          <!-- Combined 38.5M piecewise fill & line -->
-          <path d="M44 185.2L296 81.92L548 16V204H44Z" fill="url(#fill)"/>
-          <path d="M44 185.2L296 81.92L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
-          <path id="guide" d="M44 185.2V204" stroke="#111113" stroke-width="1.25" stroke-dasharray="3 3"/>
-          <circle id="marker" cx="44" cy="185.2" r="5.5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
+          <!-- Grants DAO 27.9M + Bug Bounty 2.1M = 30M 20y (3M -> 30M: y=189.16 -> y=55.58) -->
+          <path d="M44 189.16L548 55.58" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
+          <!-- Grexie Dev 10y (350K -> 8M at Y10, flat to Y20: y=202.27 -> y=164.42) -->
+          <path d="M44 202.27L296 164.42L548 164.42" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
+          <!-- Combined 38M piecewise fill & line -->
+          <path d="M44 187.43L296 82.79L548 16V204H44Z" fill="url(#fill)"/>
+          <path d="M44 187.43L296 82.79L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+          <path id="guide" d="M44 187.43V204" stroke="#111113" stroke-width="1.25" stroke-dasharray="3 3"/>
+          <circle id="marker" cx="44" cy="187.43" r="5.5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
         </svg>
         <div class="slider-track">
           <input id="at" type="range" min="0" max="1000" step="1" value="0" aria-label="Preview vesting schedule over 20 years">
           <div class="ticks"><span>Genesis</span><span>Year 5</span><span>Year 10</span><span>Year 15</span><span>Year 20</span></div>
         </div>
         <div class="legend">
-          <span><i class="swatch combined"></i>Combined (38.5M)</span>
-          <span><i class="swatch dao"></i>Grants DAO (30M · 20y)</span>
-          <span><i class="swatch grexie"></i>Grexie Dev (8.5M · 10y)</span>
+          <span><i class="swatch combined"></i>Combined (38M)</span>
+          <span><i class="swatch dao"></i>DAO 27.9M + Bounty 2.1M (30M · 20y)</span>
+          <span><i class="swatch grexie"></i>Grexie Dev (8M · 10y)</span>
         </div>
       </div>
     </section>
@@ -182,10 +185,27 @@
 
     <section class="treasuries">
       <div class="heading">
-        <h2>Immutable Vesting Contracts (5 Pools)</h2>
+        <h2>Immutable Vesting Contracts (5 Contracts · 38M FORT)</h2>
         <button id="refresh" class="plain">Refresh</button>
       </div>
       <div id="rows"></div>
+    </section>
+
+    <section class="pools-section" id="liquidityPoolSection" aria-label="FIP-119 Genesis Liquidity Pool">
+      <div class="heading">
+        <h2>FIP-119 Genesis Liquidity Pool (500K FORT)</h2>
+        <span class="pool-subhead">Immutable Block-0 custody · Mandatory 4-field public disclosure · Flexible payout · Permissionless return</span>
+      </div>
+
+      <div id="liquiditySummaryCard" class="liquidity-summary-host"></div>
+
+      <div id="myLiquidityClaims" class="my-grants-panel ph-no-capture" data-pii="true" hidden></div>
+
+      <div id="liquidityReturnPanel" class="admin-pool-panel ph-no-capture" data-pii="true" hidden></div>
+
+      <div id="liquidityIssuerPanel" class="admin-pool-panel ph-no-capture" data-pii="true" hidden></div>
+
+      <div id="liquidityLedger" class="admin-pool-panel"></div>
     </section>
 
     <section class="pools-section" id="grexiePools" aria-label="Grexie Advisory and Investor Pools">
@@ -203,7 +223,7 @@
       <div id="adminPoolManager" class="admin-pool-panel ph-no-capture" data-pii="true" hidden></div>
     </section>
 
-    <p class="fine">Ten percent of each time-locked treasury pool unlocks at genesis (850K Grexie Development Treasury automatically released into Grexie's shielded wallet at Block 0 on genesis + 3M Fortitude Grants DAO: 1.5M Ecosystem, 600K Community Adoption, 700K Security &amp; Research, 200K Sponsored Transactions). Fifteen percent of Grexie's 10M share (1.5M FORT) is physically ring-fenced at Block 0 in two immutable non-upgradable <code>GrexieVestingPool</code> custody contracts with zero admin drain: the <strong>Grexie Advisory Pool</strong> (500K FORT: 0% initial, 30-day cliff on Mainnet / 0-day cliff on Maranaia, 4-year linear vesting from each advisor's start date, revocable unvested only while permanently preserving vested FORT) and the <strong>Grexie Investor Pool</strong> (1M FORT: 0% initial, 30-day cliff on Mainnet / 0-day cliff on Maranaia, 180-day linear vesting, strictly irrevocable once added). The remaining 90% of Role 0 (7.65M) vests over 10 years and the remaining 90% of Pools 1–4 (27M) vests over 20 years. <code>FortitudeGrantsDAO</code> automatically claims outstanding vested funds from Pools 1–4 via <code>FORT101V</code> on proposal submit/award, while Pool 4 (Sponsored Transactions) is non-extractable and restricted to DAO-approved FIP-103 fee sponsorship grants. Permissionless network rewards (60M FORT) are enabled on V13+ consensus (FIP-110 / FIP-112).</p>
+    <p class="fine">Total genesis float is exactly <strong>3,850,000 FORT</strong> across 10 Block-0 genesis contracts / 4 non-DAO custody pools totaling 40,000,000 FORT (38M across 5 vesting contracts + 2M across 3 Grexie custody pools + <code>FortitudeBugBountyProxy</code> + <code>GrexieAuthorityRegistryProxy</code>): <strong>350K Grexie Development Treasury</strong> automatically released into Grexie's shielded wallet at Block 0 (out of 8M = 80% of Grexie's 10M share; remaining 7.65M vests linearly over 10 years = 4.175M at Year 5, 8M at Year 10, with live Role 0 receiving destination resolved via <code>GrexieAuthorityRegistryProxy</code> backed by a 1-of-3 normal / 2-of-3 emergency native <code>tag40</code> hardware recovery multisig across all 6 Grexie genesis surfaces), <strong>2.79M Fortitude Grants DAO</strong> (10% of 27.9M: 1.5M Ecosystem, 600K Community Adoption, 490K Pool 3 Community Audits [70% of Pool 3 = 4.9M lifetime, 220.5K/yr], 200K Sponsored Transactions; remaining 25.11M vests over 20 years), <strong>210K <code>FIP-120</code> <code>FortitudeBugBountyProxy</code></strong> (30% of Pool 3 atomic host split = 2.1M lifetime: 105K pre-mainnet + 105K post-mainnet genesis + 94.5K/yr post-mainnet, zero DAO control; <a href="https://bounty.fortitude.grexie.com/">bounty.fortitude.grexie.com</a>), and <strong>500K <code>FIP-119</code> <code>FortitudeLiquidityPool</code></strong> (5% of Grexie's 10M share; permanently immutable, never expires at 180d, requiring mandatory 4-field on-chain public disclosure with commit-pinned GitHub rationale URL and <code>SHA3-256</code> hash on every outflow, with permissionless <code>returnFort</code>). The remaining 1.5M of Grexie's 10M share (80/5/5/10 split) is physically ring-fenced at Block 0 in two immutable non-upgradable <code>GrexieVestingPool</code> custody contracts with zero admin drain: the <strong>Grexie Advisory Pool</strong> (5% = 500K FORT: 0% initial, 30-day cliff on Mainnet / 0-day cliff on Maranaia, 4-year linear vesting, revocable unvested only while permanently preserving vested FORT) and the <strong>Grexie Investor Pool</strong> (10% = 1M FORT: 0% initial, 30-day cliff on Mainnet / 0-day cliff on Maranaia, 180-day linear vesting, strictly irrevocable once added). <code>FortitudeGrantsDAO</code> and <code>FortitudeBugBountyProxy</code> automatically claim outstanding vested funds via <code>FORT101V</code>, while Pool 4 (Sponsored Transactions) is non-extractable and restricted to DAO-approved FIP-103 fee sponsorship grants. Permissionless network rewards (60M FORT) are enabled on V13+ consensus (FIP-110 / FIP-112).</p>
 
     <noscript>Enable JavaScript to inspect live on-chain vesting state or connect Honeypot.</noscript>
 
@@ -224,13 +244,14 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" width="22" height="22" alt="">
-        <span><strong>Fortitude</strong> Treasury Vesting (FIP-100 · FIP-101 · FIP-116)</span>
+        <span><strong>Fortitude</strong> Treasury Vesting &amp; Liquidity Pool (FIP-100 · FIP-101 · FIP-116 · FIP-119 · FIP-120)</span>
       </div>
       <div class="footer-links">
         <a href="https://fortitude.grexie.com/">Fortitude</a>
         <a href="https://fortitude.grexie.com/specs/">Docs</a>
         <a href="https://fortscan.grexie.com/">Explorer</a>
         <a href="https://grants.fortitude.grexie.com/">Grants</a>
+        <a href="https://bounty.fortitude.grexie.com">Security Bounties</a>
         <a href="https://honeypot.grexie.com/">Honeypot Wallet</a>
         <a href="https://hello.grexie.com" target="_blank" rel="noopener noreferrer">Support</a>
         <a href="https://github.com/grexie/fortitude">GitHub</a>

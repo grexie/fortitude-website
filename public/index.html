@@ -49,6 +49,7 @@
           <a href="https://fortscan.grexie.com">Explorer</a>
           <a href="https://grants.fortitude.grexie.com">Grants</a>
           <a href="https://vesting.fortitude.grexie.com">Vesting</a>
+          <a href="https://bounty.fortitude.grexie.com">Bug Bounty</a>
         </nav>
       </div>
       <div class="header-actions">
@@ -87,7 +88,7 @@
           </div>
           <div>
             <div class="fact-val">1,113 TPS burst</div>
-            <div class="fact-label">Historical v0.8.3 29s pre-sealed multi-region burst across 10 ARM64 validators (v0.9.0 V17 hardened-FRI WAN benchmarks not yet run).</div>
+            <div class="fact-label">Historical v0.8.3 29s pre-sealed multi-region burst across 10 ARM64 validators (v0.9.5 V18 hardened-FRI WAN benchmarks not yet run).</div>
           </div>
           <div>
             <div class="fact-val">~3.9–5.6 KB / tx</div>
@@ -270,7 +271,7 @@
                 <td>Private shielded transfers (Classical)</td>
               </tr>
               <tr class="is-fort">
-                <td><strong>Fortitude</strong> <span class="sub">v0.9.4, Protocol V17</span></td>
+                <td><strong>Fortitude</strong> <span class="sub">v0.9.5, Protocol V18</span></td>
                 <td><strong>1,113 TPS burst</strong> <span class="sub">historical v0.8.3 29s pre-sealed WAN test; v0.9.0 hardened WAN TBD</span></td>
                 <td><strong>~3.9 to 5.6 KB</strong> <span class="sub">batched archive target w/ FIP-118 ML-KEM-1024 (+960 B/tx); leaf mode larger</span></td>
                 <td><strong>~3.9 to 5.6 GB / day</strong> <span class="sub">batched archive design target</span></td>
@@ -280,7 +281,7 @@
           </table>
         </div>
 
-        <p class="footnote">Bitcoin, Ethereum, Base, and Zcash figures are indicative public ranges. Fortitude’s v0.9.0 Protocol V17 enforces finalized p3-security honest LogUp + composite union-sum FRI soundness (110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf <code>FortV05KoalaAir</code> at <code>log_blowup=4, q=54</code>; composite recursive union sums: Compact2 103.27b/111.17b, Standard16 101.06b/108.34b, Batch256 102.36b/106.73b, Batch1024 100.39b proven / 104.75b conjectured against the immutable 508-constraint ceiling 104.97b). The 1,113.3 TPS Chaos VII figure (10 ARM64 validators across 11 AWS regions, 5.26 s median lag, 0 forks) and 1,914.5 TPS Planetary V regional figure (846.0 TPS real 64-vCPU folding across 8 nodes) were historical v0.8.3 pre-sealed pure-shielded burst runs over direct HTTP broadcast—not sustained continuous WAN throughput. Earlier v0.8.3 single-block burst extrapolations are retired. Independent security review (external audit) and fresh v0.9.0 multi-host WAN benchmarks are scheduled ahead of mainnet.</p>
+        <p class="footnote">Bitcoin, Ethereum, Base, and Zcash figures are indicative public ranges. Fortitude’s v0.9.5 Protocol V18 raises contract deployment capacity to 128 KiB (131,072 B) and enforces finalized p3-security honest LogUp + composite union-sum FRI soundness (110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf <code>FortV05KoalaAir</code> at <code>log_blowup=4, q=54</code>; composite recursive union sums: Compact2 103.27b/111.17b, Standard16 101.06b/108.34b, Batch256 102.36b/106.73b, Batch1024 100.39b proven / 104.75b conjectured against the immutable 508-constraint ceiling 104.97b). The 1,113.3 TPS Chaos VII figure (10 ARM64 validators across 11 AWS regions, 5.26 s median lag, 0 forks) and 1,914.5 TPS Planetary V regional figure (846.0 TPS real 64-vCPU folding across 8 nodes) were historical v0.8.3 pre-sealed pure-shielded burst runs over direct HTTP broadcast—not sustained continuous WAN throughput. Earlier v0.8.3 single-block burst extrapolations are retired. Independent security review (external audit) and fresh v0.9.5 multi-host WAN benchmarks are scheduled ahead of mainnet.</p>
         <a class="text-link" href="/engineering/benchmarks/">View Planetary V, Chaos VII, and hardware benchmarks</a>
       </div>
     </section>
@@ -425,12 +426,17 @@
           </a>
           <a class="eco-card" href="https://grants.fortitude.grexie.com/">
             <strong>Grants DAO</strong>
-            <span>On-chain governance for the 30M FORT 20-year ecosystem grants treasury.</span>
+            <span>On-chain governance for the 27.9M FORT 20-year ecosystem grants treasury (15M / 6M / 4.9M Audits / 2M) with universal &gt; 1/3 public veto on proposals, 7-day bootstrap actions, and DAO upgrades (30d Mainnet / 1h Maranaia).</span>
             <span class="eco-host">grants.fortitude.grexie.com</span>
           </a>
+          <a class="eco-card" href="https://bounty.fortitude.grexie.com/">
+            <strong>Bug Bounty Portal</strong>
+            <span>Dedicated FIP-120 2.1M FORT program (30% of Pool 3: 105K pre-mainnet + 105K post-mainnet + 94.5K/yr, zero DAO control), anonymous passkey auth, double-layer PQ encryption, and rewards up to 5,000 FORT per Critical finding.</span>
+            <span class="eco-host">bounty.fortitude.grexie.com</span>
+          </a>
           <a class="eco-card" href="https://vesting.fortitude.grexie.com/">
-            <strong>Treasury Vesting</strong>
-            <span>Public FIP-101 vesting schedule and permissionless shielded treasury release portal.</span>
+            <strong>Treasury Vesting &amp; Liquidity Pool</strong>
+            <span>Public FIP-101 / FIP-119 / FIP-120 40M genesis schedule (3.85M float: 2.79M DAO + 210K Bug Bounty + 350K Grexie Dev + 500K disclosed Genesis Liquidity Pool; 8M Dev / 500K Advisory / 1M Investor via GrexieAuthorityRegistry).</span>
             <span class="eco-host">vesting.fortitude.grexie.com</span>
           </a>
         </div>
@@ -463,6 +469,7 @@
             <li><a href="/forlica/security-and-auditing.md">Forlica Auditing Guide</a></li>
             <li><a href="/skill/SKILL.md">Agent Skills (SKILL.md)</a></li>
             <li><a href="/rpc/">RPC Reference</a></li>
+            <li><a href="/SECURITY.md">Security Policy</a></li>
             <li><a href="/engineering/benchmarks/">Benchmarks</a></li>
           </ul>
         </div>
@@ -472,6 +479,7 @@
             <li><a href="https://honeypot.grexie.com/">Honeypot Wallet</a></li>
             <li><a href="https://fortscan.grexie.com/">Fortscan Explorer</a></li>
             <li><a href="https://grants.fortitude.grexie.com/">Grants DAO</a></li>
+            <li><a href="https://bounty.fortitude.grexie.com">Security Bounties</a></li>
             <li><a href="https://vesting.fortitude.grexie.com/">Treasury Vesting</a></li>
             <li><a href="/engineering/faucet/">Testnet Faucet</a></li>
           </ul>

@@ -6,8 +6,14 @@ import {
   MIN_RELEASE_DUST,
   GREXIE_POOLS_MAINNET,
   GREXIE_POOLS_MARANAIA,
+  MAINNET_LIQUIDITY_POOL,
+  MARANAIA_LIQUIDITY_POOL,
   MAINNET_DAO_CONTRACT,
   MARANAIA_DAO_CONTRACT,
+  MAINNET_AUTHORITY_REGISTRY_PROXY,
+  MARANAIA_AUTHORITY_REGISTRY_PROXY,
+  MAINNET_BUG_BOUNTY_PROXY,
+  MARANAIA_BUG_BOUNTY_PROXY,
   hex,
   unhex,
   requireValid,
@@ -61,12 +67,18 @@ export const MAX_LABEL_BYTES = 64;
 export const HONEYPOT_ORIGIN = 'https://honeypot.grexie.com';
 
 const KNOWN_TAG40_CONTEXTS = [
+  { chainId: 4314, address: MARANAIA_LIQUIDITY_POOL, label: 'Genesis Liquidity Pool (Maranaia 4314)' },
+  { chainId: 4134, address: MAINNET_LIQUIDITY_POOL, label: 'Genesis Liquidity Pool (Mainnet 4134)' },
   { chainId: 4314, address: GREXIE_POOLS_MARANAIA[0].address, label: 'Grexie Advisory Pool (Maranaia 4314)' },
   { chainId: 4314, address: GREXIE_POOLS_MARANAIA[1].address, label: 'Grexie Investor Pool (Maranaia 4314)' },
   { chainId: 4134, address: GREXIE_POOLS_MAINNET[0].address, label: 'Grexie Advisory Pool (Mainnet 4134)' },
   { chainId: 4134, address: GREXIE_POOLS_MAINNET[1].address, label: 'Grexie Investor Pool (Mainnet 4134)' },
   { chainId: 4314, address: MARANAIA_DAO_CONTRACT, label: 'Fortitude Grants DAO (Maranaia 4314)' },
   { chainId: 4134, address: MAINNET_DAO_CONTRACT, label: 'Fortitude Grants DAO (Mainnet 4134)' },
+  { chainId: 4314, address: MARANAIA_AUTHORITY_REGISTRY_PROXY, label: 'Grexie Authority Registry (Maranaia 4314)' },
+  { chainId: 4134, address: MAINNET_AUTHORITY_REGISTRY_PROXY, label: 'Grexie Authority Registry (Mainnet 4134)' },
+  { chainId: 4314, address: MARANAIA_BUG_BOUNTY_PROXY, label: 'Fortitude Bug Bounty Proxy (Maranaia 4314)' },
+  { chainId: 4134, address: MAINNET_BUG_BOUNTY_PROXY, label: 'Fortitude Bug Bounty Proxy (Mainnet 4134)' },
 ];
 
 function describeTag40Target(chainId, poolAddr) {

@@ -236,6 +236,7 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
   const proposalId = id();
   const contractTagTargets = [
     pin?.daoContract,
+    pin?.liquidityPoolContract,
     pin?.advisoryPoolContract,
     pin?.investorPoolContract,
   ].filter(Boolean);
@@ -248,7 +249,7 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
   try {
     await publish(pairing,{type:'wc_session_propose',id:proposalId,proposerPublicKey,
       proposerMlKemAlg:'ml-kem-1024',proposerMlKemEk,e2eKeySep:'hkdf-v4',
-      proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 treasury, advisory & investor vesting',url:location.origin,icon:location.origin+'/logo.png'},
+      proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 / FIP-119 treasury, liquidity, advisory & investor portal',url:location.origin,icon:location.origin+'/logo.png'},
       requiredChains:[chain],methods:[method, signMessageMethod, getTag40Method],
       ...(contractTagTargets.length ? {contractTagTargets} : {})}, externalSignal);
     const uri = 'wc:'+pairing.topic+'@2?relay-protocol=irn&symKey='+hex(raw)+'&relay-data=honeypot';
@@ -405,15 +406,17 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
         requireValid(typeof reply.result === 'string' && /^(?:0x)?[a-f0-9]{64}$/i.test(reply.result));
         return reply.result.toLowerCase().replace(/^0x/,'');
       },
-      async callContract({ to, data, gasLimit = 4000000, payoutSlots }) {
+      async callContract({ to, data, value = '0', gasLimit = 4000000, payoutSlots }) {
         requireValid(active && Date.now() < expires && typeof to === 'string' && /^fort1[a-z0-9]{58}$/.test(to));
+        const valueStr = typeof value === 'bigint' ? value.toString() : String(value ?? '0').trim();
+        requireValid(/^\d+$/.test(valueStr));
         const dataArr = Array.from(data instanceof Uint8Array ? data : new Uint8Array(data));
         requireValid(dataArr.length >= 4 && dataArr.length <= 65536);
         const requestId = id();
         const txParam = {
           to,
           data: dataArr,
-          value: '0',
+          value: valueStr,
           gas_limit: gasLimit,
           chain_id: chainId,
           genesis_hash,
