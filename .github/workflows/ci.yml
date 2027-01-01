@@ -59,8 +59,9 @@ jobs:
 
       - name: Install Wasmtime and run live HTTP reader and home tests
         run: |
-          curl -fsSL https://wasmtime.dev/install.sh | bash
-          export PATH="$HOME/.wasmtime/bin:$PATH"
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/v52.0.1/wasmtime-v52.0.1-x86_64-linux.tar.xz" -o /tmp/wasmtime.tar.xz
+          tar -xJf /tmp/wasmtime.tar.xz -C /tmp
+          export PATH="/tmp/wasmtime-v52.0.1-x86_64-linux:$PATH"
           mkdir -p /tmp/empty-blog
           wasmtime serve -S cli=y --addr 127.0.0.1:8080 --dir /tmp/empty-blog::/blog target/wasm32-wasip2/release/fortitude_website.wasm &
           SRV_PID=$!
