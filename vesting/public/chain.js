@@ -5,14 +5,23 @@ export const UNIT = 10n ** 18n;
 // Multi-horizon FIP-101 / FIP-116 vesting terms (nominal 365-day years in ms):
 // - Role 0 (Grexie Development Treasury): 10 years (sole 10-year exception)
 // - Roles 1..=4 (Fortitude Grants DAO pools): 20 years
+export const TERM_180D = 15552000000n;
+export const TERM_4Y = 126144000000n;
+export const POOL_CLIFF_30D = 2592000000n;
 export const TERM_10Y = 315360000000n;
 export const TERM_20Y = 630720000000n;
 export const TERM = TERM_20Y;
 export const TOTAL_SUPPLY = 100000000n * UNIT;
 export const NETWORK_REWARDS_CAP = 60000000n * UNIT;
 export const DAO_TOTAL_CAP = 30000000n * UNIT;
-export const GREXIE_CAP = 10000000n * UNIT;
-export const TOTAL_VESTING_CAP = 40000000n * UNIT;
+export const GREXIE_DEV_CAP = 8500000n * UNIT;
+export const ADVISORY_POOL_CAP = 500000n * UNIT;
+export const INVESTOR_POOL_CAP = 1000000n * UNIT;
+export const GREXIE_POOLS_CAP = ADVISORY_POOL_CAP + INVESTOR_POOL_CAP;
+export const GREXIE_CAP = GREXIE_DEV_CAP;
+export const GREXIE_TOTAL_CAP = 10000000n * UNIT;
+export const TOTAL_VESTING_CAP = 38500000n * UNIT;
+export const TOTAL_GENESIS_CAP = 40000000n * UNIT;
 // Minimum non-final release floor (FIP-101: 10^12 base units = 0.000001 FORT).
 export const MIN_RELEASE_DUST = 1_000_000_000_000n;
 // KoalaBear field prime p = 2^31 - 2^24 + 1 (every canonical spend_pk u32 LE lane must be < p).
@@ -24,13 +33,15 @@ const GREXIE_RECIPIENT = 'forts3:Ak0iUkU-1U…trp_juuufuF';
 export const GREXIE_DISPLAY_ID = 'fort10ukha7h8v58fdj3fp4dyjglaqd9v5zq6ncxswyj8rraf8cvks6xs8lpw5d';
 export const GREXIE_RECIPIENT_HASH = 'a20e805cca23d3b7b696e1491b3f2b53ff7ac47afb31b3d15b05f2ed1d8454ba';
 export const GREXIE_MAINNET_AUTHORITY_TAG = '46ce390a28846455b902784411ac03421d4f4844d28bd131540b963b99056d41';
+export const GREXIE_MAINNET_AUTHORITY_TAG40 = 'ft16vbv1yk8865rzuo12af97fb5o0mrsuw15h9k5nsnq2qwe1poo6dc1creyizm9f';
 export const GREXIE_MARANAIA_AUTHORITY_TAG = '39a81709cb75a268b8fd282e9135b814657c1a797672483130e9ef31e8595e7a';
+export const GREXIE_MARANAIA_AUTHORITY_TAG40 = 'ft15ledawwp179ydqloi8l1nprfk57qidevxc26saraespm0die6yt0z32cn04b9l';
 
-// Exact FIP-4 selectors for FortitudeGrantsDAO (FIP-116)
-export const SEL_GRANT_AUTHORITY = 'c38292e6'; // grantAuthority() -> tag32
+// Exact FIP-4 v0.9.4 tag40 selectors for FortitudeGrantsDAO (FIP-116)
+export const SEL_GRANT_AUTHORITY = 'c38292e6'; // grantAuthority() -> tag40
 export const SEL_BOOTSTRAP_MODE = 'c47bb263'; // bootstrapMode() -> bool
-export const SEL_EFFECTIVE_VOTING_POWER = '22c8724f'; // effectiveVotingPower(tag32) -> uint128
-export const SEL_TAG_BY_DISPLAY_ADDR = '3e653716'; // tagByDisplayAddr(bytes32) -> tag32
+export const SEL_EFFECTIVE_VOTING_POWER = 'ee3cc61a'; // effectiveVotingPower(tag40) -> uint128
+export const SEL_TAG_BY_DISPLAY_ADDR = '3e653716'; // tagByDisplayAddr(bytes32) -> tag40
 
 export const MAINNET_DAO_CONTRACT = 'fort1sngsy2vfvywy290mjtsdcps6nmatn96hjk8rasw3lj8gfw75vngsxdwlcg';
 export const MAINNET_DAO_ADDRESS_HEX = '84d1022989611c4515fb92e0dc061a9efab99757958e3ec1d1fc8e84bbd464d1';
@@ -38,24 +49,90 @@ export const MAINNET_DAO_ADDRESS_HEX = '84d1022989611c4515fb92e0dc061a9efab99757
 export const MARANAIA_DAO_CONTRACT = 'fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h';
 export const MARANAIA_DAO_ADDRESS_HEX = '250e3f457ef3c158637245363d1c2f43730a0365333679b8d63e1a9e7bba7572';
 
+export const MAINNET_ADVISORY_POOL = 'fort1cv77rm0pape4vwwkzjusz9mxdk2hkmkgjzvaxzgqnrj2y8543pgs4l68x3';
+export const MAINNET_ADVISORY_POOL_HEX = 'c33de1ede1e8735639d614b90117666d957b6ec89099d3090098e4a21e958851';
+export const MAINNET_ADVISORY_ADMIN_TAG40 = 'ft1onmnv9pehkvlny9h9iwp5nupbz35w4er24tdrznd68tdctcvxmznqkot08pl0l';
+export const MAINNET_INVESTOR_POOL = 'fort1ayt4g8ulcshgwjjwnm8r6az9ztjk5tsv8py2aaqz3967zk2j29us8rdghv';
+export const MAINNET_INVESTOR_POOL_HEX = 'e917541f9fc42e874a4e9ece3d744512e56a2e0c3848aef4028975e159525179';
+export const MAINNET_INVESTOR_ADMIN_TAG40 = 'ft1fg1fpxwz4vue8wjhqoyyp5yogr5u0qb3a1wdtek2srp562qm149u4xupevoc21';
+
+export const MARANAIA_ADVISORY_POOL = 'fort1gwf3n5e83anvjfshezm6emh8lvye54acydph3plw5q08v8q6gasqzww66g';
+export const MARANAIA_ADVISORY_POOL_HEX = '439319d3278f66c92617c8b7aceee7fb099a57b823437887eea01e761c1a4760';
+export const MARANAIA_ADVISORY_ADMIN_TAG40 = 'ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse';
+export const MARANAIA_INVESTOR_POOL = 'fort12gnftuytx3x4ktqynkrmavq7chvpa3jpe7ceqwc0lssvcyre5d0s5arcxu';
+export const MARANAIA_INVESTOR_POOL_HEX = '522695f08b344d5b2c049d87beb01ec5d81ec641cfb1903b0ffc20cc1079a35f';
+export const MARANAIA_INVESTOR_ADMIN_TAG40 = 'ft1al93qwhnh1bds8r2crxpxftq9h9lr4twirbslp6rp8t1z05wi4y338yk7ij8hc';
+
+export const GREXIE_POOLS_MAINNET = Object.freeze([
+  Object.freeze({
+    key: 'advisory',
+    name: 'Grexie Advisory Pool',
+    shortName: 'Advisory Pool',
+    badge: '4y · 30d cliff',
+    policyNote: '5% of Grexie Treasury (500,000 FORT) · 0% initial, 30-day cliff, 4-year linear vesting from start date. Grexie may remove unvested share; already-vested FORT is permanently protected.',
+    cap: ADVISORY_POOL_CAP,
+    cliffMs: POOL_CLIFF_30D,
+    termMs: TERM_4Y,
+    revocable: true,
+    address: MAINNET_ADVISORY_POOL,
+    addressHex: MAINNET_ADVISORY_POOL_HEX,
+    adminTag40: MAINNET_ADVISORY_ADMIN_TAG40,
+  }),
+  Object.freeze({
+    key: 'investor',
+    name: 'Grexie Investor Pool',
+    shortName: 'Investor Pool',
+    badge: '180d · 30d cliff · Irrevocable',
+    policyNote: '10% of Grexie Treasury (1,000,000 FORT) · 0% initial, 30-day cliff, 180-day linear vesting from start date. Strictly irrevocable once added.',
+    cap: INVESTOR_POOL_CAP,
+    cliffMs: POOL_CLIFF_30D,
+    termMs: TERM_180D,
+    revocable: false,
+    address: MAINNET_INVESTOR_POOL,
+    addressHex: MAINNET_INVESTOR_POOL_HEX,
+    adminTag40: MAINNET_INVESTOR_ADMIN_TAG40,
+  }),
+]);
+
+export const GREXIE_POOLS_MARANAIA = Object.freeze([
+  Object.freeze({
+    ...GREXIE_POOLS_MAINNET[0],
+    badge: '4y · 0d testnet cliff',
+    policyNote: '5% of Grexie Treasury (500,000 FORT) · 0-day cliff on Maranaia (30-day cliff on Mainnet 4134), 4-year linear vesting from start date. Grexie may remove unvested share; already-vested FORT is permanently protected.',
+    cliffMs: 0n,
+    address: MARANAIA_ADVISORY_POOL,
+    addressHex: MARANAIA_ADVISORY_POOL_HEX,
+    adminTag40: MARANAIA_ADVISORY_ADMIN_TAG40,
+  }),
+  Object.freeze({
+    ...GREXIE_POOLS_MAINNET[1],
+    badge: '180d · 0d testnet cliff · Irrevocable',
+    policyNote: '10% of Grexie Treasury (1,000,000 FORT) · 0-day cliff on Maranaia (30-day cliff on Mainnet 4134), 180-day linear vesting from start date. Strictly irrevocable once added.',
+    cliffMs: 0n,
+    address: MARANAIA_INVESTOR_POOL,
+    addressHex: MARANAIA_INVESTOR_POOL_HEX,
+    adminTag40: MARANAIA_INVESTOR_ADMIN_TAG40,
+  }),
+]);
+
 // Deterministic FIP-101 / FIP-116 Mainnet (Chain 4134) 5-contract roster:
-// Role 0: Grexie Development Treasury (10M, 10y, direct shielded forts3: payout)
+// Role 0: Grexie Development Treasury (8.5M, 10y, direct shielded forts3: payout; remaining 1.5M in Advisory 500K + Investor 1M pools)
 // Roles 1..=4: Fortitude Grants DAO ring-fenced pools (30M total, 20y, atomic DAO fundPool feed)
 export const funds = Object.freeze([
   Object.freeze({
     role: 0,
     key: 'grexie_treasury',
     name: 'Grexie Development Treasury',
-    group: 'Grexie · 10-Year Exception',
+    group: 'Grexie · 10-Year Exception (85% of 10M)',
     horizonYears: 10,
     term: TERM_10Y,
-    cap: 10000000n * UNIT,
+    cap: GREXIE_DEV_CAP,
     kind: 'shielded',
     to: 'fort1ws36qfsnf78605j2g70kwqxrsy7868j9tkzm094l449f8yacvfeszalr78',
     recipient: GREXIE_RECIPIENT,
     displayId: GREXIE_DISPLAY_ID,
     recipientHash: GREXIE_RECIPIENT_HASH,
-    note: 'Direct shielded payout to Grexie fixed treasury wallet (1M genesis, 900k/yr).',
+    note: 'Direct shielded payout to Grexie fixed treasury wallet (850K genesis, 765K/yr; 500K Advisory + 1M Investor pools ring-fenced separately).',
   }),
   Object.freeze({
     role: 1,
@@ -158,13 +235,16 @@ export const maranaiaFunds = Object.freeze([
 
 export const MARANAIA_NETWORK = Object.freeze({
   chainId: 4314,
-  genesisHash: 'd3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad',
-  genesisMs: 1798484400000,
-  codeHash: '3b60f02bfa05ec47bdd5193f661ef2431fe4b35be8d2466c845ac73b13e3c7ab',
+  genesisHash: '9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec',
+  genesisMs: 1798794000000,
+  codeHash: 'a057d6693fb74537953e2fa48107ee7f1b8d720239028d6380a8a0dbbd6b0697',
+  poolCodeHash: '4fbc134ee7a2b012c5d8d9792fc6b832f69b4233f589303352c91fea0e6941d5',
   rpcOrigin: 'https://rpc.testnet-maranaia.fortitude.grexie.com',
   wsUrl: 'wss://rpc.testnet-maranaia.fortitude.grexie.com/ws',
   daoContract: MARANAIA_DAO_CONTRACT,
   daoAddressHex: MARANAIA_DAO_ADDRESS_HEX,
+  advisoryPoolContract: MARANAIA_ADVISORY_POOL,
+  investorPoolContract: MARANAIA_INVESTOR_POOL,
   // On-demand / tx-driven BFT testnets may remain idle for >5m between blocks; still reject future skew.
   maxBlockAgeMs: null,
 });
@@ -177,6 +257,7 @@ export const NETWORKS = Object.freeze({
     kicker: 'Maranaia Testnet (Chain 4314 · Live)',
     pin: MARANAIA_NETWORK,
     funds: maranaiaFunds,
+    grexiePools: GREXIE_POOLS_MARANAIA,
     daoContract: MARANAIA_DAO_CONTRACT,
     explorerOrigin: 'https://fortscan.grexie.com',
     explorerPathPrefix: '/testnet-maranaia',
@@ -188,6 +269,7 @@ export const NETWORKS = Object.freeze({
     kicker: 'Mainnet Schedule (Chain 4134 · Pre-Genesis)',
     pin: NETWORK,
     funds,
+    grexiePools: GREXIE_POOLS_MAINNET,
     daoContract: MAINNET_DAO_CONTRACT,
     explorerOrigin: 'https://fortscan.grexie.com',
     explorerPathPrefix: '/mainnet',
@@ -472,6 +554,310 @@ export function decodeFort1Hex(address) {
   return hex(out);
 }
 
+export function encodeFort1FromHex(hex32) {
+  const bytes = unhex(hex32, 32);
+  let acc = 0, bits = 0;
+  const words = [];
+  for (const b of bytes) {
+    acc = (acc << 8) | b;
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      words.push((acc >> bits) & 31);
+    }
+  }
+  if (bits > 0) words.push((acc << (5 - bits)) & 31);
+  const pm = bech32Polymod([...bech32HrpExpand('fort'), ...words, 0, 0, 0, 0, 0, 0]) ^ BECH32M_CONST;
+  const chk = [];
+  for (let i = 0; i < 6; i++) chk.push((pm >>> (5 * (5 - i))) & 31);
+  return 'fort1' + [...words, ...chk].map(d => BECH32_CHARSET[d]).join('');
+}
+
+// ============================================================================
+// Pure-JS FIPS 202 SHA3-256 & Native tag40 (ft1... Base36, FIP-4 v0.9.4)
+// Matches Rust /crates/fort-crypto/src/tag40.rs byte-for-byte.
+// ============================================================================
+const UTF8_ENC = new TextEncoder();
+const MASK64 = 0xffffffffffffffffn;
+const KECCAK_RC = [
+  0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+  0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+  0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+  0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+  0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+  0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
+];
+const KECCAK_RHO = [
+  0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14,
+];
+const KECCAK_PI = [
+  0, 10, 20, 5, 15, 16, 1, 11, 21, 6, 7, 17, 2, 12, 22, 23, 8, 18, 3, 13, 14, 24, 9, 19, 4,
+];
+
+function rotl64(x, n) {
+  const s = BigInt(n);
+  return s === 0n ? x : (((x << s) | (x >> (64n - s))) & MASK64);
+}
+
+function keccakF1600(st) {
+  const B = new Array(25);
+  const C = new Array(5);
+  const D = new Array(5);
+  for (let round = 0; round < 24; round++) {
+    for (let x = 0; x < 5; x++) {
+      C[x] = st[x] ^ st[x + 5] ^ st[x + 10] ^ st[x + 15] ^ st[x + 20];
+    }
+    for (let x = 0; x < 5; x++) {
+      D[x] = C[(x + 4) % 5] ^ rotl64(C[(x + 1) % 5], 1);
+    }
+    for (let i = 0; i < 25; i++) st[i] ^= D[i % 5];
+    for (let i = 0; i < 25; i++) B[KECCAK_PI[i]] = rotl64(st[i], KECCAK_RHO[i]);
+    for (let y = 0; y < 25; y += 5) {
+      for (let x = 0; x < 5; x++) {
+        st[y + x] = B[y + x] ^ ((~B[y + ((x + 1) % 5)] & MASK64) & B[y + ((x + 2) % 5)]);
+      }
+    }
+    st[0] ^= KECCAK_RC[round];
+  }
+}
+
+export function sha3_256(input) {
+  const bytes = typeof input === 'string' ? UTF8_ENC.encode(input) : input;
+  const rate = 136;
+  const st = new Array(25).fill(0n);
+  const padLen = rate - (bytes.length % rate);
+  const padded = new Uint8Array(bytes.length + padLen);
+  padded.set(bytes);
+  padded[bytes.length] ^= 0x06; // FIPS 202 SHA3-256 domain separator (NOT Keccak-256 0x01)
+  padded[padded.length - 1] ^= 0x80;
+  for (let off = 0; off < padded.length; off += rate) {
+    for (let lane = 0; lane < rate / 8; lane++) {
+      let v = 0n;
+      const base = off + lane * 8;
+      for (let b = 7; b >= 0; b--) v = (v << 8n) | BigInt(padded[base + b]);
+      st[lane] ^= v;
+    }
+    keccakF1600(st);
+  }
+  const out = new Uint8Array(32);
+  for (let lane = 0; lane < 4; lane++) {
+    let v = st[lane];
+    for (let b = 0; b < 8; b++) {
+      out[lane * 8 + b] = Number(v & 0xffn);
+      v >>= 8n;
+    }
+  }
+  return out;
+}
+
+export const TAG40_DOMAIN_SEP = 'fort:tag40:v1:';
+export const TAG40_PREFIX = 'ft1';
+export const TAG40_BASE36_LEN = 62;
+export const TAG40_STR_LEN = 65;
+export const TAG40_BYTE_LEN = 40;
+export const TAG40_ZERO_STR = 'ft1' + '0'.repeat(62);
+const TAG40_DOMAIN_BYTES = UTF8_ENC.encode(TAG40_DOMAIN_SEP);
+const MAX_U320 = 1n << 320n;
+
+function toBytes32(val) {
+  if (val instanceof Uint8Array) {
+    requireValid(val.length === 32);
+    return val;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (/^fort1/i.test(trimmed)) {
+      const decoded = decodeFort1Hex(trimmed);
+      requireValid(decoded !== null);
+      return unhex(decoded, 32);
+    }
+    return unhex(trimmed, 32);
+  }
+  requireValid(false);
+}
+
+function toBytes40(val) {
+  if (val instanceof Uint8Array) {
+    requireValid(val.length === 40);
+    return val;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (trimmed.startsWith('ft1') || trimmed.startsWith('FT1')) {
+      return decodeTag40Base36Unchecked(trimmed);
+    }
+    return unhex(trimmed, 40);
+  }
+  requireValid(false);
+}
+
+function isAllZero(bytes) {
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 0) return false;
+  }
+  return true;
+}
+
+export function tag40Checksum(chainId, contractAddr, rawTag32) {
+  const cid = BigInt(chainId);
+  requireValid(cid >= 0n && cid < (1n << 64n));
+  const addr = toBytes32(contractAddr);
+  const raw = toBytes32(rawTag32);
+  const preimage = new Uint8Array(14 + 8 + 32 + 32);
+  preimage.set(TAG40_DOMAIN_BYTES, 0);
+  let v = cid;
+  for (let i = 0; i < 8; i++) {
+    preimage[14 + i] = Number(v & 0xffn);
+    v >>= 8n;
+  }
+  preimage.set(addr, 22);
+  preimage.set(raw, 54);
+  return sha3_256(preimage).subarray(0, 8);
+}
+
+export function deriveTag40(rawTag32, chainId, contractAddr) {
+  const raw = toBytes32(rawTag32);
+  if (isAllZero(raw)) return new Uint8Array(40);
+  const cksum = tag40Checksum(chainId, contractAddr, raw);
+  const out = new Uint8Array(40);
+  out.set(raw, 0);
+  out.set(cksum, 32);
+  return out;
+}
+
+export function verifyTag40(tag40, chainId, contractAddr) {
+  let bytes;
+  try {
+    bytes = toBytes40(tag40);
+  } catch {
+    return false;
+  }
+  const raw = bytes.subarray(0, 32);
+  const ck = bytes.subarray(32, 40);
+  if (isAllZero(raw)) return isAllZero(ck);
+  const expected = tag40Checksum(chainId, contractAddr, raw);
+  for (let i = 0; i < 8; i++) {
+    if (ck[i] !== expected[i]) return false;
+  }
+  return true;
+}
+
+export function verifyTag40NonZero(tag40, chainId, contractAddr) {
+  let bytes;
+  try {
+    bytes = toBytes40(tag40);
+  } catch {
+    return false;
+  }
+  return !isAllZero(bytes.subarray(0, 32)) && verifyTag40(bytes, chainId, contractAddr);
+}
+
+export function encodeTag40Base36(tag40) {
+  const bytes = toBytes40(tag40);
+  const val = BigInt('0x' + hex(bytes));
+  const body = val.toString(36).padStart(TAG40_BASE36_LEN, '0');
+  requireValid(body.length === TAG40_BASE36_LEN);
+  return TAG40_PREFIX + body;
+}
+
+export function decodeTag40Base36Unchecked(str) {
+  if (typeof str !== 'string') throw new Error("tag40 must start with 'ft1' prefix");
+  const trimmed = str.trim();
+  if (!trimmed.startsWith(TAG40_PREFIX) && !trimmed.startsWith('FT1')) {
+    throw new Error("tag40 must start with 'ft1' prefix");
+  }
+  const body = trimmed.slice(TAG40_PREFIX.length);
+  if (body.length !== TAG40_BASE36_LEN) {
+    throw new Error(`tag40 must be ${TAG40_STR_LEN} characters ('${TAG40_PREFIX}' + ${TAG40_BASE36_LEN} base36 chars), got ${trimmed.length}`);
+  }
+  let val = 0n;
+  for (let i = 0; i < TAG40_BASE36_LEN; i++) {
+    const code = body.charCodeAt(i);
+    let digit;
+    if (code >= 48 && code <= 57) digit = BigInt(code - 48);
+    else if (code >= 97 && code <= 122) digit = BigInt(code - 87);
+    else if (code >= 65 && code <= 90) digit = BigInt(code - 55);
+    else throw new Error(`invalid base36 character '${body[i]}' in tag40`);
+    val = val * 36n + digit;
+  }
+  if (val >= MAX_U320) {
+    throw new Error('tag40 base36 value overflows 40 bytes (320 bits)');
+  }
+  return unhex(val.toString(16).padStart(80, '0'), 40);
+}
+
+export function decodeTag40Base36(str, chainId, contractAddr) {
+  const bytes = decodeTag40Base36Unchecked(str);
+  if (!verifyTag40(bytes, chainId, contractAddr)) {
+    const addrLabel = typeof contractAddr === 'string' && /^fort1/i.test(contractAddr)
+      ? contractAddr.toLowerCase()
+      : encodeFort1FromHex(hex(toBytes32(contractAddr)));
+    throw new Error(`tag40 checksum mismatch: this tag is not designated for contract ${addrLabel} on chain ${chainId}`);
+  }
+  return bytes;
+}
+
+export function formatTag40(rawTag32, chainId, contractAddr) {
+  return encodeTag40Base36(deriveTag40(rawTag32, chainId, contractAddr));
+}
+
+export function resolveSessionTag40(session, contractAddr, chainId) {
+  if (!session || !contractAddr) return null;
+  const from40 = session.contractTag40s?.[contractAddr];
+  if (typeof from40 === 'string') {
+    try {
+      const bytes = decodeTag40Base36(from40, chainId, contractAddr);
+      if (!isAllZero(bytes.subarray(0, 32))) {
+        return {
+          bytes,
+          hex: hex(bytes),
+          rawHex: hex(bytes.subarray(0, 32)),
+          tag40: encodeTag40Base36(bytes),
+        };
+      }
+    } catch {}
+  }
+  const fromLegacy = session.contractTags?.[contractAddr];
+  if (typeof fromLegacy === 'string') {
+    const trimmed = fromLegacy.trim();
+    try {
+      if (trimmed.startsWith('ft1') || trimmed.startsWith('FT1')) {
+        const bytes = decodeTag40Base36(trimmed, chainId, contractAddr);
+        if (!isAllZero(bytes.subarray(0, 32))) {
+          return {
+            bytes,
+            hex: hex(bytes),
+            rawHex: hex(bytes.subarray(0, 32)),
+            tag40: encodeTag40Base36(bytes),
+          };
+        }
+      } else {
+        const clean = trimmed.replace(/^0x/i, '');
+        if (/^[a-f0-9]{80}$/i.test(clean)) {
+          const bytes = unhex(clean, 40);
+          if (verifyTag40NonZero(bytes, chainId, contractAddr)) {
+            return {
+              bytes,
+              hex: hex(bytes),
+              rawHex: hex(bytes.subarray(0, 32)),
+              tag40: encodeTag40Base36(bytes),
+            };
+          }
+        } else if (/^[a-f0-9]{64}$/i.test(clean) && !/^0+$/.test(clean)) {
+          const bytes = deriveTag40(clean, chainId, contractAddr);
+          return {
+            bytes,
+            hex: hex(bytes),
+            rawHex: clean.toLowerCase(),
+            tag40: encodeTag40Base36(bytes),
+          };
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
 /**
  * Inspects FortitudeGrantsDAO on-chain authority and connected account voting power so the UI
  * reveals `Release to DAO` strictly to the DAO grant authority or active DAO voters.
@@ -482,6 +868,7 @@ export async function fetchDaoAccess(pin, session, read, expectedHead = null) {
   if (!pin?.daoContract || !session) return null;
   const fetcher = read || (pin.rpcOrigin ? createRpc(pin.rpcOrigin) : defaultRpc);
   const dao = pin.daoContract;
+  const chainId = pin.chainId ?? 4134;
   const checkHead = res => {
     if (!expectedHead) return;
     // Fail closed unconditionally when expectedHead is provided: omitting height or state_root MUST reject (DOCS-010).
@@ -500,29 +887,39 @@ export async function fetchDaoAccess(pin, session, read, expectedHead = null) {
   if (authCall.height !== undefined && bootCall.height !== undefined) {
     requireValid(authCall.height === bootCall.height && asHex(authCall.state_root, 32) === asHex(bootCall.state_root, 32));
   }
-  const grantAuthority = asHex(authCall.output_hex, 32);
+  const authBytes = unhex(authCall.output_hex, 40);
+  requireValid(verifyTag40(authBytes, chainId, dao));
+  const grantAuthority = hex(authBytes);
+  const grantAuthorityRaw = hex(authBytes.subarray(0, 32));
+  const grantAuthorityTag40 = encodeTag40Base36(authBytes);
   const bootstrapMode = unhex(bootCall.output_hex, 1)[0] !== 0;
 
-  let callerTag = session.contractTags?.[dao] || null;
-  if (callerTag) {
-    callerTag = asHex(callerTag, 32);
-  } else if (session.account) {
+  const resolvedSession = resolveSessionTag40(session, dao, chainId);
+  let callerTag40Hex = resolvedSession ? resolvedSession.hex : null;
+  let callerTag = resolvedSession ? resolvedSession.rawHex : null;
+  let callerTag40 = resolvedSession ? resolvedSession.tag40 : null;
+
+  if (!callerTag40Hex && session.account) {
     const addrHex = decodeFort1Hex(session.account);
     if (addrHex) {
       try {
         const tagCall = await fetcher('call', { to: dao, data_hex: SEL_TAG_BY_DISPLAY_ADDR + addrHex });
         checkHead(tagCall);
-        const resolved = asHex(tagCall.output_hex, 32);
-        if (!/^0+$/.test(resolved)) callerTag = resolved;
+        const resolvedBytes = unhex(tagCall.output_hex, 40);
+        if (verifyTag40NonZero(resolvedBytes, chainId, dao)) {
+          callerTag40Hex = hex(resolvedBytes);
+          callerTag = hex(resolvedBytes.subarray(0, 32));
+          callerTag40 = encodeTag40Base36(resolvedBytes);
+        }
       } catch {}
     }
   }
 
-  const isGrantAuthority = Boolean(callerTag && callerTag === grantAuthority);
+  const isGrantAuthority = Boolean(callerTag40Hex && callerTag40Hex === grantAuthority);
   let votingPower = 0n;
-  if (callerTag && !isGrantAuthority) {
+  if (callerTag40Hex && !isGrantAuthority) {
     try {
-      const vpCall = await fetcher('call', { to: dao, data_hex: SEL_EFFECTIVE_VOTING_POWER + callerTag });
+      const vpCall = await fetcher('call', { to: dao, data_hex: SEL_EFFECTIVE_VOTING_POWER + callerTag40Hex });
       checkHead(vpCall);
       votingPower = amount(vpCall.output_hex);
     } catch {}
@@ -531,8 +928,12 @@ export async function fetchDaoAccess(pin, session, read, expectedHead = null) {
   return {
     daoContract: dao,
     grantAuthority,
+    grantAuthorityRaw,
+    grantAuthorityTag40,
     bootstrapMode,
     callerTag,
+    callerTag40,
+    callerTag40Hex,
     isGrantAuthority,
     votingPower,
     isDaoAuthorized: isGrantAuthority || votingPower > 0n,
@@ -563,11 +964,17 @@ export function isGrexieTreasurySession(session) {
   if (sessAccount && sessAccount === GREXIE_DISPLAY_ID.toLowerCase()) {
     return true;
   }
-  const tags = session.contractTags && typeof session.contractTags === 'object' ? session.contractTags : null;
-  if (tags) {
-    const mTag = typeof tags[MARANAIA_DAO_CONTRACT] === 'string' ? tags[MARANAIA_DAO_CONTRACT].trim().toLowerCase() : '';
-    const pTag = typeof tags[MAINNET_DAO_CONTRACT] === 'string' ? tags[MAINNET_DAO_CONTRACT].trim().toLowerCase() : '';
-    if (mTag === GREXIE_MARANAIA_AUTHORITY_TAG || pTag === GREXIE_MAINNET_AUTHORITY_TAG) {
+  const pinnedPairs = [
+    [MARANAIA_DAO_CONTRACT, 4314, GREXIE_MARANAIA_AUTHORITY_TAG40],
+    [MAINNET_DAO_CONTRACT, 4134, GREXIE_MAINNET_AUTHORITY_TAG40],
+    [MARANAIA_ADVISORY_POOL, 4314, MARANAIA_ADVISORY_ADMIN_TAG40],
+    [MARANAIA_INVESTOR_POOL, 4314, MARANAIA_INVESTOR_ADMIN_TAG40],
+    [MAINNET_ADVISORY_POOL, 4134, MAINNET_ADVISORY_ADMIN_TAG40],
+    [MAINNET_INVESTOR_POOL, 4134, MAINNET_INVESTOR_ADMIN_TAG40],
+  ];
+  for (const [contract, cid, expectedTag40] of pinnedPairs) {
+    const resolved = resolveSessionTag40(session, contract, cid);
+    if (resolved && resolved.tag40 === expectedTag40) {
       return true;
     }
   }

@@ -172,6 +172,12 @@ impl wasi::exports::http::incoming_handler::Guest for Vesting {
                 "no-store",
                 include_bytes!("../public/chain.js"),
             ),
+            "/pools.js" => (
+                200,
+                "text/javascript; charset=utf-8",
+                "no-store",
+                include_bytes!("../public/pools.js"),
+            ),
             "/wallet.js" => (
                 200,
                 "text/javascript; charset=utf-8",

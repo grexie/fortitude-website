@@ -933,7 +933,7 @@ fn wit_index_html() -> String {
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/reader.css?v=10">
+  <link rel="stylesheet" href="/reader.css?v=11">
   <script src="/console-guard.js"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>

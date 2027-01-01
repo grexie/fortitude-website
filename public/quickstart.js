@@ -162,41 +162,41 @@
     "linux-amd64": {
       label: "bash (Linux x86_64)",
       cmd: `mkdir -p fortitude-quickstart && cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-linux-amd64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.4/fortitude-v0.9.4-linux-amd64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.4/SHA256SUMS.txt
 grep linux-amd64 SHA256SUMS.txt | sha256sum -c
-tar xzf fortitude-v0.9.3-linux-amd64.tar.gz
-export PATH="$PWD/fortitude-v0.9.3-linux-amd64:$PATH"
+tar xzf fortitude-v0.9.4-linux-amd64.tar.gz
+export PATH="$PWD/fortitude-v0.9.4-linux-amd64:$PATH"
 fort --version && forc --version`,
-      expected: `fortitude-v0.9.3-linux-amd64.tar.gz: OK
-fort 0.9.3
-forc 0.9.3`,
+      expected: `fortitude-v0.9.4-linux-amd64.tar.gz: OK
+fort 0.9.4
+forc 0.9.4`,
     },
     "linux-arm64": {
       label: "bash (Linux arm64)",
       cmd: `mkdir -p fortitude-quickstart && cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-linux-arm64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.4/fortitude-v0.9.4-linux-arm64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.4/SHA256SUMS.txt
 grep linux-arm64 SHA256SUMS.txt | sha256sum -c
-tar xzf fortitude-v0.9.3-linux-arm64.tar.gz
-export PATH="$PWD/fortitude-v0.9.3-linux-arm64:$PATH"
+tar xzf fortitude-v0.9.4-linux-arm64.tar.gz
+export PATH="$PWD/fortitude-v0.9.4-linux-arm64:$PATH"
 fort --version && forc --version`,
-      expected: `fortitude-v0.9.3-linux-arm64.tar.gz: OK
-fort 0.9.3
-forc 0.9.3`,
+      expected: `fortitude-v0.9.4-linux-arm64.tar.gz: OK
+fort 0.9.4
+forc 0.9.4`,
     },
     "darwin-arm64": {
       label: "zsh (macOS Apple silicon)",
       cmd: `mkdir -p fortitude-quickstart && cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-darwin-arm64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.4/fortitude-v0.9.4-darwin-arm64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.4/SHA256SUMS.txt
 grep darwin-arm64 SHA256SUMS.txt | shasum -a 256 -c
-tar xzf fortitude-v0.9.3-darwin-arm64.tar.gz
-export PATH="$PWD/fortitude-v0.9.3-darwin-arm64:$PATH"
+tar xzf fortitude-v0.9.4-darwin-arm64.tar.gz
+export PATH="$PWD/fortitude-v0.9.4-darwin-arm64:$PATH"
 fort --version && forc --version`,
-      expected: `fortitude-v0.9.3-darwin-arm64.tar.gz: OK
-fort 0.9.3
-forc 0.9.3`,
+      expected: `fortitude-v0.9.4-darwin-arm64.tar.gz: OK
+fort 0.9.4
+forc 0.9.4`,
     },
   };
 

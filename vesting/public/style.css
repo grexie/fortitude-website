@@ -738,3 +738,490 @@ dialog .actions { margin-top: 20px; }
   .slider-track { margin-left: 0; width: 100%; }
   .legend { margin-left: 0; }
 }
+
+
+/* Grexie Advisory & Investor Pools */
+.pools-section {
+  margin-top: 36px;
+}
+
+.pool-subhead {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pool-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.pool-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 20px 22px;
+}
+
+.pool-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pool-card-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pool-card p {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.pool-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.pool-metrics span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pool-metrics strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  margin-top: 2px;
+}
+
+.pool-meta-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pool-meta-foot code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.wallet-id-bar {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wallet-id-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.wallet-id-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wallet-id-item code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.btn-secondary {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-secondary:enabled:hover {
+  background: var(--bg-subtle);
+  border-color: var(--ink);
+}
+
+.btn-danger {
+  background: #ffffff;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.btn-danger:enabled:hover {
+  background: #fef2f2;
+  border-color: #b91c1c;
+}
+
+.my-grants-panel,
+.admin-pool-panel {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 22px 24px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pool-tabs {
+  display: inline-flex;
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+
+.pool-tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pool-tab.active {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.pool-tab:enabled:hover:not(.active) {
+  background: rgba(17, 17, 19, 0.04);
+  color: var(--ink);
+}
+
+.my-grant-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr auto;
+  gap: 14px;
+  align-items: center;
+  background: var(--bg-subtle);
+}
+
+.my-grant-card + .my-grant-card {
+  margin-top: 10px;
+}
+
+.my-grant-card span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.my-grant-card strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.admin-forms-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.admin-form-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  background: var(--bg-subtle);
+}
+
+.admin-form-box h4 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-group {
+  margin-bottom: 10px;
+}
+
+.field-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-bottom: 4px;
+}
+
+.field-group input,
+.field-group textarea,
+.field-group select,
+.roster-controls input,
+.roster-controls select {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.field-group textarea {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  min-height: 116px;
+  resize: vertical;
+}
+
+.field-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.batch-preview {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.batch-errors {
+  color: #b91c1c;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.roster-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.roster-controls-left,
+.roster-controls-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.roster-controls input {
+  width: 240px;
+}
+
+.roster-controls select {
+  width: auto;
+}
+
+.roster-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.roster-table th,
+.roster-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.roster-table th {
+  background: var(--bg-subtle);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.roster-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.roster-table code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.status-pill.active {
+  background: rgba(21, 115, 71, 0.1);
+  color: var(--ok);
+}
+
+.status-pill.removed {
+  background: rgba(180, 83, 9, 0.12);
+  color: var(--warn);
+}
+
+.status-pill.locked {
+  background: rgba(78, 42, 158, 0.1);
+  color: var(--accent);
+}
+
+.roster-pager {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.tag40-request-bar {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+
+.tag40-request-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tag40-request-head strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.tag40-request-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tag40-options-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.tag40-preview-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.tag40-preview-url {
+  flex: 1 1 320px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.tag40-open-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tag40-open-link:hover {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .pool-summary-grid,
+  .admin-forms-grid {
+    grid-template-columns: 1fr;
+  }
+  .pool-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .my-grant-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

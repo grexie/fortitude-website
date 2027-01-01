@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.9.3 | Engineering Overview</title>
+  <title>Fortitude (FORT) v0.9.4 | Engineering Overview</title>
   <meta name="description" content="Fortitude (FORT) v0.9.0 (Chain 4314, Protocol V17) engineering documentation covering privacy architecture, multi-arch Docker RPC and GitHub Release binaries, testnet faucet, FIP/FRC standards, measured benchmarks, and Rust workspace crates." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/" />
@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.9.3 | Engineering Overview" />
+  <meta property="og:title" content="Fortitude (FORT) v0.9.4 | Engineering Overview" />
   <meta property="og:description" content="Fortitude v0.9.0 (Maranaia Chain 4314, Protocol V17 BFT): hardened KoalaBear FRI STARKs, 11-layer DRG+Feistel PoRep (FTSEAL03), FIP-118 ML-KEM-1024 stealth (forts3:), FIP-115 custody, FIP-117 Option 1 deferred execution, FORT101V DAO vesting auto-claim, host-backed tload/tstore, and multi-arch Docker RPC." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/" />
   <meta property="og:type" content="website" />
@@ -21,11 +21,11 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Fortitude v0.9.0 post-quantum shielded-only Layer 1 engineering portal" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.9.3 | Engineering Overview" />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.9.4 | Engineering Overview" />
   <meta name="twitter:description" content="Fortitude v0.9.0 (Maranaia Chain 4314, Protocol V17 BFT): hardened KoalaBear FRI STARKs, 11-layer DRG+Feistel PoRep (FTSEAL03), FIP-118 ML-KEM-1024 stealth, FIP-115 custody, FIP-117 Option 1 deferred execution, host-backed tload/tstore, and multi-arch Docker RPC." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.9.0 post-quantum shielded-only Layer 1 engineering portal" />
-  <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
+  <link rel="stylesheet" href="/styles.2485a3f8510a.css" />
   <script src="/console-guard.js"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>
@@ -70,7 +70,7 @@
 
       <div class="hero-badge reveal">
         <span class="hero-dot"></span>
-        <span>v0.9.3 Audit Hardening (Maranaia Chain 4314 · Protocol V17): FIP-118 ML-KEM-1024, FIP-117 Option 1, Hardened FRI &amp; Docker RPC</span>
+        <span>v0.9.4 Audit Hardening (Maranaia Chain 4314 · Protocol V17): FIP-118 ML-KEM-1024, FIP-117 Option 1, Hardened FRI &amp; Docker RPC</span>
       </div>
 
       <h1 class="reveal">Private by default.<br /><span class="hero-gradient">Quantum-resistant by design.</span></h1>
@@ -90,19 +90,19 @@
       <div class="hero-terminal reveal" aria-label="Fortitude CLI preview">
         <div class="win-chrome">
           <div class="traffic"><span></span><span></span><span></span></div>
-          <span class="win-title">fort v0.9.3: shielded-only KoalaBear ZK-STARK wallet, L2 prover, forc &gt;= 0.9.0 &amp; multi-arch BFT/RPC node</span>
-          <span class="chrome-tag">v0.9.3 · chain 4314 · V17</span>
+          <span class="win-title">fort v0.9.4: shielded-only KoalaBear ZK-STARK wallet, L2 prover, forc &gt;= 0.9.4 &amp; multi-arch BFT/RPC node</span>
+          <span class="chrome-tag">v0.9.4 · chain 4314 · V17</span>
         </div>
         <pre><span class="tok-dim"># 1. Initialize a private ShieldedWallet (mode 0600, zeroized on drop)</span>
 <span class="tok-cmd">fort wallet-init</span> <span class="tok-arg">--out alice.wallet.json</span>
 <span class="tok-ok">✓ Shielded Address: forts3:... (2,147 chars, ML-KEM-1024, checksummed, never published on-chain)</span>
 
-<span class="tok-dim"># 2. Send a shielded native FORT transfer (v0.9.0 p3-security hardened Plonky3 KoalaBear FRI ZK-STARK)</span>
+<span class="tok-dim"># 2. Send a shielded native FORT transfer (v0.9.4 p3-security hardened Plonky3 KoalaBear FRI ZK-STARK)</span>
 <span class="tok-cmd">fort shielded-send</span> <span class="tok-arg">--wallet alice.wallet.json --to-address bob.pub.json --leaf-index 0 --amount 1250000</span>
 <span class="tok-ok">✓ KoalaBear + Poseidon2-16 FRI ZK-STARK (110.92 bits proven LDR / 114.97 bits conjectured leaf; 100.39b / 104.75b Batch1024 union sum) + ML-KEM-1024 (FIP-118) note</span>
 
 <span class="tok-dim"># 3. Invoke an integer-only .solid contract anonymously (or prove an FIP-114 L2 FTL2ST02 private FRC call)</span>
-<span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 3b1f033a...</span>
+<span class="tok-cmd">fort call</span> <span class="tok-arg">--wallet alice.wallet.json --contract fort1c0nt... --leaf-index 2 --payload-hex 0983a48d...</span>
 <span class="tok-ok">✓ Certified by 3-of-4 BFT quorum (certificates_complete from Block 1), atomic SQLite commit</span></pre>
       </div>
 
@@ -198,9 +198,9 @@
   <section id="docker-rpc" class="section section-dark">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow eyebrow-gold">Official Multi-Arch Container &amp; Release Binaries (v0.9.0)</div>
-        <h2>Run an independent Fortitude RPC node or install <code>forc &gt;= 0.9.0</code>.</h2>
-        <p>The official multi-arch <strong><code>ghcr.io/grexie/fortitude:v0.9.3</code></strong> (and <code>:latest</code>) container supports both <strong>Standard (pruned)</strong> and <strong>Archive (full Block-1 history)</strong> RPC modes on <code>linux/amd64</code> and <code>linux/arm64</code>. Prebuilt <code>fort</code> and <code>forc</code> CLI archives with <code>SHA256SUMS.txt</code> are published on <a href="https://github.com/grexie/fortitude/releases" target="_blank" rel="noopener">GitHub Releases (<code>v0.9.0</code>)</a> for <code>linux-amd64</code>, <code>linux-arm64</code>, and <code>darwin-arm64</code>. Compose profiles live in <a href="https://github.com/grexie/fortitude/tree/main/deploy/docker" target="_blank" rel="noopener"><code>deploy/docker/</code></a> (<a href="https://github.com/grexie/fortitude/blob/main/docs/OPERATORS.md" target="_blank" rel="noopener"><code>docs/OPERATORS.md</code></a>).</p>
+        <div class="eyebrow eyebrow-gold">Official Multi-Arch Container &amp; Release Binaries (v0.9.4)</div>
+        <h2>Run an independent Fortitude RPC node or install <code>forc &gt;= 0.9.4</code>.</h2>
+        <p>The official multi-arch <strong><code>ghcr.io/grexie/fortitude:v0.9.4</code></strong> (and <code>:latest</code>) container supports both <strong>Standard (pruned)</strong> and <strong>Archive (full Block-1 history)</strong> RPC modes on <code>linux/amd64</code> and <code>linux/arm64</code>. Prebuilt <code>fort</code> and <code>forc</code> CLI archives with <code>SHA256SUMS.txt</code> are published on <a href="https://github.com/grexie/fortitude/releases" target="_blank" rel="noopener">GitHub Releases (<code>v0.9.4</code>)</a> for <code>linux-amd64</code>, <code>linux-arm64</code>, and <code>darwin-arm64</code>. Compose profiles live in <a href="https://github.com/grexie/fortitude/tree/main/deploy/docker" target="_blank" rel="noopener"><code>deploy/docker/</code></a> (<a href="https://github.com/grexie/fortitude/blob/main/docs/OPERATORS.md" target="_blank" rel="noopener"><code>docs/OPERATORS.md</code></a>).</p>
       </div>
 
       <div class="grid-3 mb-28">
@@ -208,8 +208,8 @@
           <div class="df-badge">Public Registry &amp; Binaries</div>
           <h3>Official Image &amp; Release Tarballs</h3>
           <ul>
-            <li><strong>Image:</strong> <code>ghcr.io/grexie/fortitude:v0.9.3</code> (also <code>:0.9.0</code>, <code>:latest</code>; <code>linux/amd64</code> &amp; <code>linux/arm64</code>, non-root UID <code>65532</code>)</li>
-            <li><strong>GitHub Releases:</strong> Prebuilt <code>fort</code> + <code>forc &gt;= 0.9.0</code> binaries for <code>linux-amd64</code>, <code>linux-arm64</code>, and <code>darwin-arm64</code> verified via <code>SHA256SUMS.txt</code></li>
+            <li><strong>Image:</strong> <code>ghcr.io/grexie/fortitude:v0.9.4</code> (also <code>:0.9.4</code>, <code>:latest</code>; <code>linux/amd64</code> &amp; <code>linux/arm64</code>, non-root UID <code>65532</code>)</li>
+            <li><strong>GitHub Releases:</strong> Prebuilt <code>fort</code> + <code>forc &gt;= 0.9.4</code> binaries for <code>linux-amd64</code>, <code>linux-arm64</code>, and <code>darwin-arm64</code> verified via <code>SHA256SUMS.txt</code></li>
             <li><strong>Public P2P DNS Seeds &amp; Observer Mode:</strong> <code>seed1.testnet-maranaia.fortitude.grexie.com:9665</code> and <code>seed.testnet-maranaia.fortitude.grexie.com:9665</code> (DoS-isolated sentry relay, plus <code>--role observer</code> standby validator pre-sync)</li>
           </ul>
         </article>
@@ -240,7 +240,7 @@
           <span class="chrome-tag">linux/amd64, linux/arm64</span>
         </div>
         <pre><span class="tok-dim"># 1. Pull the official public multi-arch image</span>
-<span class="tok-cmd">docker pull</span> <span class="tok-arg">ghcr.io/grexie/fortitude:v0.9.3</span>
+<span class="tok-cmd">docker pull</span> <span class="tok-arg">ghcr.io/grexie/fortitude:v0.9.4</span>
 
 <span class="tok-dim"># 2. Configure Chain 4314 bootstrap (pinned 4-validator BFT roster + S3 Requester-Pays archive)</span>
 <span class="tok-cmd">cp</span> <span class="tok-arg">deploy/docker/rpc.env.example deploy/docker/rpc.env</span>
@@ -335,6 +335,6 @@
     </div>
   </footer>
 
-  <script src="/app.6e7f50251077.js"></script>
+  <script src="/app.e804774a59c3.js"></script>
 </body>
 </html>

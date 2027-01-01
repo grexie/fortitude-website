@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.9.3 | FIP &amp; FRC Standards Catalog</title>
+  <title>Fortitude (FORT) v0.9.4 | FIP &amp; FRC Standards Catalog</title>
   <meta name="description" content="Complete catalog of Fortitude v0.9.0 (Protocol V17) Improvement Proposals (FIP-1..118), Forlica compiler spec (forc >= 0.9.0), FIP-114 Level 2 shielded contract FRCs (FRC-34/734/3455/2634/4634), FIP-115 shielded custody &amp; FRC-134 v2 settlement, FIP-101 5-pool 40M DAO v2 treasury with FORT101V auto-claim, FIP-117 Option 1 deferred execution, FIP-118 ML-KEM-1024, and 11-layer DRG+Feistel PoRep (FTSEAL03)." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/standards/" />
@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.9.3 | FIP &amp; FRC Standards Catalog" />
+  <meta property="og:title" content="Fortitude (FORT) v0.9.4 | FIP &amp; FRC Standards Catalog" />
   <meta property="og:description" content="Core protocol FIPs (FIP-1..117), Forlica (forc >= 0.8.9), FIP-114 Level 2 shielded standards (FRC-34/734/3455/2634/4634), FIP-115 custody &amp; FRC-134 v2 settlement, 5-pool 40M DAO v2 treasury with FORT101V auto-claim, and Proof-of-Storage specs." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/standards/" />
   <meta property="og:type" content="website" />
@@ -21,11 +21,11 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="Fortitude v0.9.0 FIP and FRC protocol and smart contract standards catalog" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.9.3 | FIP &amp; FRC Standards Catalog" />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.9.4 | FIP &amp; FRC Standards Catalog" />
   <meta name="twitter:description" content="Core protocol FIPs (FIP-1..117), Forlica (forc >= 0.8.9), FIP-114 Level 2 shielded standards, FIP-115 custody &amp; FRC-134 v2 settlement, 5-pool 40M DAO v2 treasury with FORT101V auto-claim, and Proof-of-Storage specs." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Fortitude v0.9.0 FIP and FRC protocol and smart contract standards catalog" />
-  <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
+  <link rel="stylesheet" href="/styles.2485a3f8510a.css" />
   <script src="/console-guard.js"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>
@@ -65,9 +65,9 @@
       <div class="page-breadcrumb">
         <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Standards</span>
       </div>
-      <div class="eyebrow">Fortitude Standards (v0.9.0 · Chain 4314 · Protocol V17)</div>
+      <div class="eyebrow">Fortitude Standards (v0.9.4 · Chain 4314 · Protocol V17)</div>
       <h1>FIP &amp; FRC specifications.</h1>
-      <p>Every core protocol standard, <code>FIP-114</code> Level 2 shielded contract standard, public token interface, and mainnet economics or Proof-of-Storage proposal, labeled by activation tier (<strong>Active on Chain 4314</strong>, <strong>Wired in <code>v0.9.0</code> / Observation</strong>, or <strong><code>v1.0.0</code> Mainnet Target</strong>), with reproducible <code>FIP-4</code> <code>SHA3-256</code> selectors and pinned JSON fixtures.</p>
+      <p>Every core protocol standard, <code>FIP-114</code> Level 2 shielded contract standard, native <code>tag40</code> public token interface, and mainnet economics or Proof-of-Storage proposal, labeled by activation tier (<strong>Active on Chain 4314</strong>, <strong>Wired in <code>v0.9.4</code> / Observation</strong>, or <strong><code>v1.0.0</code> Mainnet Target</strong>), with reproducible <code>FIP-4</code> <code>SHA3-256</code> selectors and pinned JSON fixtures.</p>
     </div>
   </section>
 
@@ -79,14 +79,14 @@
             <h3>Core Protocol Standards (FIPs) &amp; Forlica</h3>
             <a class="wit-pill" href="/specs/README.md" target="_blank" rel="noopener">Index</a>
           </div>
-          <p class="faucet-sub">Core protocol standards &amp; the Forlica smart contract compiler (<code>forc &gt;= 0.9.0</code>) adapted for Fortitude's deterministic integer-only Solid VM.</p>
+          <p class="faucet-sub">Core protocol standards &amp; the Forlica smart contract compiler (<code>forc &gt;= 0.9.4</code>) adapted for Fortitude's deterministic integer-only Solid VM.</p>
           <ul class="crate-list">
-            <li><a href="/specs/FORLICA.md" target="_blank" rel="noopener"><code>Forlica / forc &gt;= 0.9.0</code></a><span>Solidity-style integer-only language (<code>.for</code>) compiling to WASI P2 <code>.wasm</code>/<code>.solid</code> (<code>FIP-117</code> native <code>defer(...)</code>, <code>--storage slots</code> with host-backed <code>TxOverlay</code> <code>tload</code>/<code>tstore</code>, <code>custody.emitSealedOutput</code>, big-endian <code>bytes32</code>/<code>tag32</code>, exact non-power-of-2 widths, &amp; <code>FTL2ST02</code> circuits).</span></li>
+            <li><a href="/specs/FORLICA.md" target="_blank" rel="noopener"><code>Forlica / forc &gt;= 0.9.4</code></a><span>Solidity-style integer-only language (<code>.for</code>) compiling to WASI P2 <code>.wasm</code>/<code>.solid</code> (<code>FIP-117</code> native <code>defer(...)</code>, <code>--storage slots</code> with host-backed <code>TxOverlay</code> <code>tload</code>/<code>tstore</code>, <code>custody.emitSealedOutput</code>, native contract+chain-checksummed <code>tag40</code> (<code>ft1…</code> Base36), <code>bytes40</code>, big-endian <code>bytes32</code>, exact non-power-of-2 widths, &amp; <code>FTL2ST02</code> circuits).</span></li>
             <li><a href="/specs/FIP-1.md" target="_blank" rel="noopener"><code>FIP-1</code></a><span>Proposal Process, Lifecycle &amp; Storage-Weighted Governance (EIP-1; <strong>Active</strong>).</span></li>
-            <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI (<code>uint256</code>/<code>int256</code>, exact non-power-of-2 widths, <code>FTL2PF02</code> up to <code>256 KiB</code>), Reserved Creator-Only <code>init</code> Opcode <code>0x00000000</code>, <code>FORTCLN1</code> Cloning &amp; <code>SHA3-256(sig)[0..4]</code> Selectors (<strong>Active on Chain 4314</strong>).</span></li>
+            <li><a href="/specs/FIP-4.md" target="_blank" rel="noopener"><code>FIP-4</code></a><span>Deterministic Binary ABI (<code>uint256</code>/<code>int256</code>, native 40-byte <code>tag40</code> <code>ft1…</code> Base36 with auto Solid VM <code>verify-tag40</code>, exact non-power-of-2 widths, <code>FTL2PF02</code> up to <code>256 KiB</code>), Reserved Creator-Only <code>init</code> Opcode <code>0x00000000</code>, <code>FORTCLN1</code> Cloning &amp; <code>SHA3-256(sig)[0..4]</code> Selectors (<strong>Active on Chain 4314</strong>).</span></li>
             <li><a href="/specs/FIP-155.md" target="_blank" rel="noopener"><code>FIP-155</code></a><span>Replay-Protected Chain ID Binding &amp; Domain Separation (<code>v2</code> shielded, historical <code>v3</code> public, <code>v5</code> sponsored; <strong>Active on Chain 4314</strong>).</span></li>
             <li><a href="/specs/FIP-1559.md" target="_blank" rel="noopener"><code>FIP-1559</code></a><span>Local Per-Contract Fee Markets, Base Fee Burn &amp; Integer Tips (reconciled with <code>FIP-100</code>; Proof Network escrow wired in Protocol V16; <strong>Active on Chain 4314</strong>).</span></li>
-            <li><a href="/specs/FIP-1967.md" target="_blank" rel="noopener"><code>FIP-1967</code></a><span>Standard Upgradeable Proxy Slots &amp; Deterministic <code>delegate-call</code> Execution (<strong>Active on Chain 4314</strong>: host slots, <code>fallback()</code> proxy passthrough &amp; UUPS / Transparent stdlib).</span></li>
+            <li><a href="/specs/FIP-1967.md" target="_blank" rel="noopener"><code>FIP-1967</code></a><span>Standard Upgradeable Proxy Slots &amp; Deterministic <code>delegate-call</code> Execution (<strong>Active on Chain 4314</strong>: host slots, Block-0 self-governed <code>DaoUpgradeProxy</code> with Tier 4 governance upgrades &amp; irreversible freeze, <code>fallback()</code> proxy passthrough &amp; UUPS / Transparent stdlib).</span></li>
             <li><a href="/specs/FIP-2930.md" target="_blank" rel="noopener"><code>FIP-2930</code></a><span>Explicit <code>read_set</code> / <code>write_set</code> Access Lists for Parallel Waves (EIP-2930; <strong>Active on Chain 4314</strong>).</span></li>
             <li><a href="/specs/FIP-4337.md" target="_blank" rel="noopener"><code>FIP-4337</code></a><span>Post-Quantum Account Abstraction &amp; WebAuthn PRF Passkey Wallets (<code>AAAccount.for</code> &amp; <code>EntryPoint.for</code> <code>userop:v2</code>, scoped session keys, sealed withdrawal; <strong>Active Reference</strong>).</span></li>
           </ul>
@@ -97,20 +97,20 @@
             <h3>Application &amp; Contract Standards (FRCs)</h3>
             <a class="wit-pill" href="/specs/FIP-4.md" target="_blank" rel="noopener">FIP-4 Selectors</a>
           </div>
-          <p class="faucet-sub">Zero-address-exposure <code>FIP-114</code> Level 2 shielded-map standards (<code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> domain binding) &amp; public <code>tag32</code> contract standards written in Forlica (<code>.for</code>) with reproducible <code>FRC-165</code> XOR IDs, hardened in <code>v0.9.0</code> (<code>MAX_L2_PROOF_BYTES = 262,144</code>).</p>
+          <p class="faucet-sub">Zero-address-exposure <code>FIP-114</code> Level 2 shielded-map standards (<code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> domain binding) &amp; public <code>tag40</code> (<code>ft1…</code> Base36) contract standards written in Forlica (<code>.for</code>) with reproducible <code>FRC-165</code> XOR IDs, hardened in <code>v0.9.4</code> (<code>MAX_L2_PROOF_BYTES = 262,144</code>).</p>
           <ul class="crate-list">
-            <li><a href="/specs/FRC-34.md" target="_blank" rel="noopener"><code>FRC-34 (0x8aca7b37)</code></a><span><strong>Shielded-Map Fungible Token (<code>v0.9.0</code> <code>FTL2ST02</code>):</strong> hidden wallet addresses &amp; amounts + owner-isolated shielded sub-maps &amp; KV.</span></li>
-            <li><a href="/specs/FRC-734.md" target="_blank" rel="noopener"><code>FRC-734 (0x08239655)</code></a><span><strong>Shielded-Map NFT Standard (<code>v0.9.0</code> <code>FTL2ST02</code>):</strong> unlinkable ownership, hidden <code>tokenIdHash</code> &amp; <code>metaHash</code> on transfer.</span></li>
-            <li><a href="/specs/FRC-3455.md" target="_blank" rel="noopener"><code>FRC-3455 (0x3460c4e6)</code></a><span><strong>Shielded Multi-Token Batch Standard (<code>v0.9.0</code> <code>FTL2ST02</code>):</strong> atomic multi-class integer batch transfers in one STARK proof.</span></li>
-            <li><a href="/specs/FRC-2634.md" target="_blank" rel="noopener"><code>FRC-2634 (0xccd20671)</code></a><span><strong>Shielded Gasless Permit (<code>v0.9.0</code> <code>FTL2ST02</code>):</strong> owner-bound permits + <code>IFRC2634ScopedPermit</code> (<code>0x797eaa0c</code>) &amp; <code>IFRC2634Revocable</code> (<code>0x32342f83</code>).</span></li>
-            <li><a href="/specs/FRC-4634.md" target="_blank" rel="noopener"><code>FRC-4634 v2 (0xd01e70db)</code></a><span><strong>Shielded Tokenized Vault (<code>v0.9.0</code> <code>FTL2ST02</code>):</strong> steward-attested deposits, circuit-bound <code>minAssetsOut</code>, asymmetric virtual offsets (v1 legacy: <code>0x9d48c77a</code>).</span></li>
-            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 (0xb03c3088)</code></a><span>Public Fungible Token Standard (unfreezable base <code>FRC20.for</code>, <code>IFRC20Push</code> <code>0xfd46568b</code>, <code>IFRC20Receiver</code> <code>0xc603f90f</code>, pseudonymous <code>tag32</code>, visible calldata).</span></li>
+            <li><a href="/specs/FRC-34.md" target="_blank" rel="noopener"><code>FRC-34 (0x8aca7b37)</code></a><span><strong>Shielded-Map Fungible Token (<code>v0.9.4</code> <code>FTL2ST02</code>):</strong> hidden wallet addresses &amp; amounts + owner-isolated shielded sub-maps &amp; KV.</span></li>
+            <li><a href="/specs/FRC-734.md" target="_blank" rel="noopener"><code>FRC-734 (0x08239655)</code></a><span><strong>Shielded-Map NFT Standard (<code>v0.9.4</code> <code>FTL2ST02</code>):</strong> unlinkable ownership, hidden <code>tokenIdHash</code> &amp; <code>metaHash</code> on transfer.</span></li>
+            <li><a href="/specs/FRC-3455.md" target="_blank" rel="noopener"><code>FRC-3455 (0x3460c4e6)</code></a><span><strong>Shielded Multi-Token Batch Standard (<code>v0.9.4</code> <code>FTL2ST02</code>):</strong> atomic multi-class integer batch transfers in one STARK proof.</span></li>
+            <li><a href="/specs/FRC-2634.md" target="_blank" rel="noopener"><code>FRC-2634 (0xccd20671)</code></a><span><strong>Shielded Gasless Permit (<code>v0.9.4</code> <code>FTL2ST02</code>):</strong> owner-bound permits + <code>IFRC2634ScopedPermit</code> (<code>0x3d5937a6</code>) &amp; <code>IFRC2634Revocable</code> (<code>0x32342f83</code>).</span></li>
+            <li><a href="/specs/FRC-4634.md" target="_blank" rel="noopener"><code>FRC-4634 v2 (0xd01e70db)</code></a><span><strong>Shielded Tokenized Vault (<code>v0.9.4</code> <code>FTL2ST02</code>):</strong> steward-attested deposits, circuit-bound <code>minAssetsOut</code>, asymmetric virtual offsets (v1 legacy: <code>0x9d48c77a</code>).</span></li>
+            <li><a href="/specs/FRC-20.md" target="_blank" rel="noopener"><code>FRC-20 (0x4b0d7034)</code></a><span>Public Fungible Token Standard (unfreezable base <code>FRC20.for</code>, <code>IFRC20Push</code> <code>0x5c766278</code>, <code>IFRC20Receiver</code> <code>0xad537fe0</code>, contract+chain-checksummed <code>tag40</code> <code>ft1…</code>, visible calldata).</span></li>
             <li><a href="/specs/FRC-165.md" target="_blank" rel="noopener"><code>FRC-165 (0x80ada41b)</code></a><span>Standard Interface Detection via XOR of FIP-4 Selectors (covers all private &amp; public FRC IDs).</span></li>
-            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 (0x7e275a3a)</code></a><span>Public Non-Fungible Token Interface (<code>tag32</code>, zero-caller guards, <code>IFRC721Push</code> <code>0x3532ab9e</code>, <code>IFRC721Receiver</code> <code>0x45ae2041</code>).</span></li>
-            <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 (0x08726523)</code></a><span>Public Multi-Token Batch Interface (<code>IFRC1155Push</code> <code>0xd810e640</code>, <code>IFRC1155Receiver</code> <code>0x182c7b8b</code>).</span></li>
+            <li><a href="/specs/FRC-721.md" target="_blank" rel="noopener"><code>FRC-721 (0xa5c4de59)</code></a><span>Public Non-Fungible Token Interface (<code>tag40</code>, zero-caller guards, <code>IFRC721Push</code> <code>0x58708dd5</code>, <code>IFRC721Receiver</code> <code>0x1394f8fe</code>).</span></li>
+            <li><a href="/specs/FRC-1155.md" target="_blank" rel="noopener"><code>FRC-1155 (0x00fa2733)</code></a><span>Public Multi-Token Batch Interface (<code>tag40</code>, <code>IFRC1155Push</code> <code>0xa5459cbf</code>, <code>IFRC1155Receiver</code> <code>0xf2b481dc</code>).</span></li>
             <li><a href="/specs/FRC-2612.md" target="_blank" rel="noopener"><code>FRC-2612 (0x5e0c8e99)</code></a><span>Legacy ML-DSA-65 Gasless <code>permit()</code> (Archived / Superseded on shielded-only chains by <code>FRC-2634</code>).</span></li>
-            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 (0x8f78cd9b)</code></a><span>Public Tokenized Vault Interface (<code>FRC4626Vault.for</code>: <code>preview*</code>/<code>max*</code>/<code>syncAssets</code>, <code>onFRC20Received</code> <code>0x150b7a02</code>, <code>1000:1</code> virtual offset).</span></li>
-            <li><a href="/specs/FRC-135.md" target="_blank" rel="noopener"><code>FRC-135 (0xfcee43e3)</code></a><span><strong>Short Receiving Alias Registry (<code>forta1</code>):</strong> permissionless registry with <code>v2</code> domain tags binding <code>genesisHash</code> &amp; <code>deadline</code>, per-alias nonces, and <code>transferOwnership</code>/<code>rotateOwnerPk</code>.</span></li>
+            <li><a href="/specs/FRC-4626.md" target="_blank" rel="noopener"><code>FRC-4626 (0xa9c00f7e)</code></a><span>Public Tokenized Vault Interface (<code>FRC4626Vault.for</code>: <code>tag40</code> cross-contract protection, <code>preview*</code>/<code>max*</code>/<code>syncAssets</code>, <code>onFRC20Received</code> <code>0x150b7a02</code>, <code>1000:1</code> virtual offset).</span></li>
+            <li><a href="/specs/FRC-135.md" target="_blank" rel="noopener"><code>FRC-135 (0xfcee43e3)</code></a><span><strong>Short Receiving Alias Registry (<code>forta1</code>):</strong> permissionless registry with <code>v2</code> domain tags binding <code>genesisHash</code> &amp; <code>deadline</code>, per-alias nonces, and <code>tag40</code> ownership transfer/rotation.</span></li>
           </ul>
         </div>
       </div>
@@ -118,13 +118,13 @@
       <div class="arch-grid mt-24">
         <div class="arch-card reveal">
           <div class="wit-header">
-            <h3>Monetary Policy, Governance, Custody, Deferred Execution &amp; ZK (FIP-100–117, FRC-134)</h3>
-            <span class="wit-pill">v0.9.0 · 5-Pool DAO v2</span>
+            <h3>Monetary Policy, Governance, Custody, Deferred Execution &amp; ZK (FIP-100–118, FRC-134)</h3>
+            <span class="wit-pill">v0.9.4 · 40M DAO v2 + Pools</span>
           </div>
-          <p class="faucet-sub">Mainnet monetary policy caps lifetime supply at <strong>100,000,000 FORT</strong>: <strong>60% (<code>60M</code>)</strong> permissionless network rewards (wired on V13+ consensus; activates once storage providers register and settle Epoch 1) and <strong>40% (<code>40M</code>)</strong> across <strong>five</strong> immutable genesis vesting contracts (<strong>10M / 10-year</strong> Grexie Development Treasury + <strong>30M / 20-year</strong> Fortitude Grants DAO across 4 ring-fenced pools with zero EOA keys: <code>15M</code> Ecosystem, <code>6M</code> Community Adoption, <code>7M</code> Security &amp; Research, <code>2M</code> Sponsored Transactions — auto-claimed via native <code>FORT101V</code> whenever proposals are submitted or awarded). Grexie’s proposed private sale draws up to <code>400,000 FORT</code> solely from Grexie’s own initial <code>1,000,000 FORT</code> genesis release. Maranaia Testnet (Chain <code>4314</code>) runs <strong>Fortitude v0.9.0 (Protocol V17)</strong> ahead of <code>v1.0.0</code> Mainnet.</p>
+          <p class="faucet-sub">Mainnet monetary policy caps lifetime supply at <strong>100,000,000 FORT</strong>: <strong>60% (<code>60M</code>)</strong> permissionless network rewards (wired on V13+ consensus; activates once storage providers register and settle Epoch 1) and <strong>40% (<code>40M</code>)</strong> across immutable genesis custody contracts: <strong>10M Grexie Treasury</strong> (<code>8.5M</code> / 10-year Development Treasury with Block-0 automatic <code>850K</code> initial release + <code>500K</code> immutable <code>GrexieAdvisoryPool</code> 4y revocable unvested + <code>1M</code> immutable <code>GrexieInvestorPool</code> 180d irrevocable) and <strong>30M / 20-year</strong> Fortitude Grants DAO (behind self-governed <code>FIP-1967</code> <code>DaoUpgradeProxy</code>) across 4 ring-fenced pools with zero EOA keys: <code>15M</code> Ecosystem, <code>6M</code> Community Adoption, <code>7M</code> Security &amp; Research, <code>2M</code> Sponsored Transactions — auto-claimed via native <code>FORT101V</code> whenever proposals are submitted or awarded. Maranaia Testnet (Chain <code>4314</code>) runs <strong>Fortitude v0.9.4 (Protocol V17)</strong> ahead of <code>v1.0.0</code> Mainnet.</p>
           <ul class="crate-list">
             <li><a href="/specs/FIP-100.md" target="_blank" rel="noopener"><code>FIP-100</code></a><span>Fixed fees: 0.00000005 FORT per payment, 0.0000001 FORT per simple call, and 0.00000025 FORT plus 0.000000000001 FORT per byte to deploy (<strong>Active on Chain 4314</strong>; Proof Network fee escrow &amp; <code>PROVER_EPOCH_BLOCKS = 1,800</code> drain wired; 64 KiB deploy cap).</span></li>
-            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span><strong>5-Pool 40M DAO v2 Genesis Schedule:</strong> 60% permissionless rewards; 10% (<code>10M</code>, 10-yr) Grexie shielded treasury; 30% (<code>15M/6M/7M/2M</code>, 20-yr) Fortitude Grants DAO pools (zero EOA keys; transparently auto-claimed via native <code>FORT101V</code> on proposal submission/award, with manual <code>release()</code> supported as an optional permissionless poke sharing the same on-chain <code>RELEASED</code> counter). Up to 400,000 FORT proposed private sale solely from Grexie’s first 1,000,000 after release. <a href="https://vesting.fortitude.grexie.com/">Treasury portal</a> · <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Canonical 5-pool manifest (JSON)</a>.</span></li>
+            <li><a href="/specs/FIP-101.md" target="_blank" rel="noopener"><code>FIP-101</code></a><span><strong>40M DAO v2 &amp; Grexie Pools Genesis Schedule:</strong> 60% permissionless rewards; 10% (<code>10M</code>) Grexie split across <code>8.5M</code> (10-yr) Development Treasury + <code>500K</code> immutable Advisory Pool (<code>4y</code>, revocable unvested) + <code>1M</code> immutable Investor Pool (<code>180d</code>, irrevocable) using native <code>tag40</code>; 30% (<code>15M/6M/7M/2M</code>, 20-yr) Fortitude Grants DAO pools (zero EOA keys; transparently auto-claimed via native <code>FORT101V</code> on proposal submission/award, with manual <code>release()</code> supported as an optional permissionless poke sharing the same on-chain <code>RELEASED</code> counter). <a href="https://vesting.fortitude.grexie.com/">Treasury portal</a> · <a href="/specs/FIP-101-treasuries.json" target="_blank" rel="noopener">Canonical manifest (JSON)</a>.</span></li>
             <li><a href="/specs/FIP-102.md" target="_blank" rel="noopener"><code>FIP-102</code></a><span>Permissionless Validator Admission (Zero Initial FORT Required; <strong>Wired in <code>v0.9.0</code> / Observation on Chain <code>4314</code></strong>).</span></li>
             <li><a href="/specs/FIP-103.md" target="_blank" rel="noopener"><code>FIP-103</code></a><span>Application-Sponsored Transaction Fees: Mode A, Mode B0 (<code>version: 4</code>), <code>FORT103F</code> PoP / <code>FORT103R</code> reclamation precompile, <code>v5</code> sponsor body digest &amp; V16+ no-future-defer guard (<strong>Active on Chain 4314</strong>).</span></li>
             <li><a href="/specs/FIP-104.md" target="_blank" rel="noopener"><code>FIP-104</code></a><span>Publicly Verifiable Aggregate Supply, Emissions &amp; Burns (<code>BlockHeader.supply_root</code> <code>v1</code>/<code>v2</code>/<code>v3</code> &amp; certified <code>/supply</code>; <strong>Active on Chain 4314</strong>).</span></li>
@@ -190,6 +190,6 @@
     </div>
   </footer>
 
-  <script src="/app.6e7f50251077.js"></script>
+  <script src="/app.e804774a59c3.js"></script>
 </body>
 </html>

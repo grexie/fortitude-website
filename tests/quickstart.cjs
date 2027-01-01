@@ -52,8 +52,8 @@ const updateMatch = qsHtml.match(/<code id="qs-update-src-code">([\s\S]*?)<\/cod
 assert(updateMatch && unescapeHtml(updateMatch[1]) === updateSrc, "inline update-counter.mjs must match downloadable file");
 
 // AC #1, #8, #10: Network version, links, PostHog, support button, no key pasting
-assert(qsHtml.includes("v0.9.3") && qsHtml.includes("4314"), "must state tested version v0.9.3 and chain 4314");
-assert(qsJs.includes("fortitude-v0.9.3-darwin-arm64.tar.gz"), "quickstart.js must point to v0.9.3 release tarballs");
+assert(qsHtml.includes("v0.9.4") && qsHtml.includes("4314"), "must state tested version v0.9.4 and chain 4314");
+assert(qsJs.includes("fortitude-v0.9.4-darwin-arm64.tar.gz"), "quickstart.js must point to v0.9.4 release tarballs");
 assert(qsHtml.includes("https://fortscan.grexie.com/testnet-maranaia/contract/"), "quickstart Fortscan contract URL must include /testnet-maranaia/");
 assert(!qsHtml.includes("https://fortscan.grexie.com/contract/"), "quickstart must not have Fortscan contract URL missing /testnet-maranaia/");
 assert(qsHtml.includes('src="/posthog.js"'), "must load /posthog.js");

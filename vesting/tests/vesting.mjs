@@ -11,6 +11,18 @@ import {
   MAINNET_DAO_ADDRESS_HEX,
   MARANAIA_DAO_CONTRACT,
   MARANAIA_DAO_ADDRESS_HEX,
+  MAINNET_ADVISORY_POOL,
+  MAINNET_ADVISORY_ADMIN_TAG40,
+  MAINNET_INVESTOR_POOL,
+  MAINNET_INVESTOR_ADMIN_TAG40,
+  MARANAIA_ADVISORY_POOL,
+  MARANAIA_ADVISORY_ADMIN_TAG40,
+  MARANAIA_INVESTOR_POOL,
+  MARANAIA_INVESTOR_ADMIN_TAG40,
+  GREXIE_MARANAIA_AUTHORITY_TAG,
+  GREXIE_MARANAIA_AUTHORITY_TAG40,
+  GREXIE_MAINNET_AUTHORITY_TAG,
+  GREXIE_MAINNET_AUTHORITY_TAG40,
   funds,
   maranaiaFunds,
   UNIT,
@@ -22,13 +34,22 @@ import {
   isReleasable,
   isCanonicalKoalaSpendPk,
   decodeFort1Hex,
+  encodeFort1FromHex,
+  deriveTag40,
+  verifyTag40,
+  verifyTag40NonZero,
+  encodeTag40Base36,
+  decodeTag40Base36,
+  decodeTag40Base36Unchecked,
+  formatTag40,
+  TAG40_ZERO_STR,
   isGrexieTreasurySession,
-  GREXIE_MARANAIA_AUTHORITY_TAG,
   canTriggerFund,
   fetchDaoAccess,
   SEL_GRANT_AUTHORITY,
   SEL_BOOTSTRAP_MODE,
   SEL_EFFECTIVE_VOTING_POWER,
+  SEL_TAG_BY_DISPLAY_ADDR,
   snapshot,
   advanceIdleHead,
   receipt,
@@ -120,25 +141,25 @@ test('mainnet preview stays offline and follows the exact 10y Grexie + 20y DAO f
   assert.equal(maranaiaFunds.length, 5);
   await assert.rejects(snapshot());
 
-  // Exact multi-horizon milestones matching crates/fort-state/src/vesting.rs:
-  // Genesis: 1M Grexie + 3M DAO = 4M
-  // Year 5:  5.5M Grexie + 9.75M DAO = 15.25M
-  // Year 10: 10M Grexie + 16.5M DAO = 26.5M
-  // Year 15: 10M Grexie + 23.25M DAO = 33.25M
-  // Year 20: 10M Grexie + 30M DAO = 40M
+  // Exact multi-horizon milestones matching crates/fort-state/src/vesting.rs (38.5M scheduled; +1.5M Advisory/Investor pools = 40M):
+  // Genesis: 850K Grexie Dev + 3M DAO = 3.85M
+  // Year 5:  4.675M Grexie Dev + 9.75M DAO = 14.425M
+  // Year 10: 8.5M Grexie Dev + 16.5M DAO = 25M
+  // Year 15: 8.5M Grexie Dev + 23.25M DAO = 31.75M
+  // Year 20: 8.5M Grexie Dev + 30M DAO = 38.5M
   assert.equal(totalVestedAt(-1n), 0n);
-  assert.equal(totalVestedAt(0n), 4_000_000n * UNIT);
+  assert.equal(totalVestedAt(0n), 3_850_000n * UNIT);
   assert.ok(totalVestedAt(1n) > totalVestedAt(0n));
-  assert.equal(totalVestedAt(TERM_10Y / 2n), 15_250_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_10Y), 26_500_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_20Y * 3n / 4n), 33_250_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_20Y), 40_000_000n * UNIT);
-  assert.equal(totalVestedAt(TERM_20Y + 1n), 40_000_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_10Y / 2n), 14_425_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_10Y), 25_000_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_20Y * 3n / 4n), 31_750_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_20Y), 38_500_000n * UNIT);
+  assert.equal(totalVestedAt(TERM_20Y + 1n), 38_500_000n * UNIT);
 
-  // Per-role caps: 10M Grexie + 15M Eco + 6M Comm + 7M Sec + 2M Sponsored = 40M
+  // Per-role caps: 8.5M Grexie Dev + 15M Eco + 6M Comm + 7M Sec + 2M Sponsored = 38.5M (+ 500K Advisory + 1M Investor = 40M)
   assert.deepEqual(
     funds.map(f => f.cap),
-    [10_000_000n, 15_000_000n, 6_000_000n, 7_000_000n, 2_000_000n].map(x => x * UNIT)
+    [8_500_000n, 15_000_000n, 6_000_000n, 7_000_000n, 2_000_000n].map(x => x * UNIT)
   );
   assert.equal(funds[0].cap, BigInt(grexieManifest.allocation_fort) * UNIT);
   assert.equal(NETWORKS.maranaia.explorerPathPrefix, '/testnet-maranaia');
@@ -159,9 +180,9 @@ test('KoalaBear spend_pk lane validation and MIN_RELEASE_DUST floor', async () =
 
   const verified = await snapshot(pin, read);
   assert.equal(verified.rows.length, 5);
-  // At Year 5 (TERM_10Y / 2): Grexie = 5.5M, Pool 1 (15M/20y) = 4.875M,
+  // At Year 5 (TERM_10Y / 2): Grexie Dev = 4.675M, Pool 1 (15M/20y) = 4.875M,
   // Pool 2 (6M/20y) = 1.95M, Pool 3 (7M/20y) = 2.275M, Pool 4 (2M/20y) = 0.65M
-  assert.equal(verified.rows[0].due, 5_500_000n * UNIT - 1n);
+  assert.equal(verified.rows[0].due, 4_675_000n * UNIT - 1n);
   assert.equal(verified.rows[1].due, 4_875_000n * UNIT - 1n);
   assert.equal(verified.rows[2].due, 1_950_000n * UNIT - 1n);
   assert.equal(verified.rows[3].due, 2_275_000n * UNIT - 1n);
@@ -382,7 +403,7 @@ test('Honeypot encrypted relay, wrong network rejection, all 5 explicit calls an
     assert.ok(uri.startsWith('wc:' + sent.topic + '@2?'));
     proposal = unpack(key, sent);
     assert.deepEqual(proposal.requiredChains, ['fortitude:4134']);
-    assert.deepEqual(proposal.methods, ['fort_signTransaction']);
+    assert.deepEqual(proposal.methods, ['fort_signTransaction', 'fort_signMessage', 'fort_getTag40']);
   };
   global.fetch = async (url, opts) => {
     assert.ok(url.startsWith(wallet + '/api/wc/'));
@@ -628,17 +649,23 @@ test('decodeFort1Hex enforces full Bech32m checksum and rejects mixed case (DOCS
 
 test('Withdraw and Release to DAO are visible to Grexie Development, and Release to DAO also to DAO authority/voters', async () => {
   const dao = MARANAIA_NETWORK.daoContract;
-  const authTag = 'c9db4d5605168a31b777b023695c733bfd76782e1139e1392c65073beccbb60d';
-  const voterTag = '11'.repeat(32);
-  const randomTag = '22'.repeat(32);
+  const authRaw = 'c9db4d5605168a31b777b023695c733bfd76782e1139e1392c65073beccbb60d';
+  const voterRaw = '11'.repeat(32);
+  const randomRaw = '22'.repeat(32);
+  const authTag40Hex = Buffer.from(deriveTag40(authRaw, 4314, dao)).toString('hex');
+  const voterTag40Hex = Buffer.from(deriveTag40(voterRaw, 4314, dao)).toString('hex');
+  const randomTag40Hex = Buffer.from(deriveTag40(randomRaw, 4314, dao)).toString('hex');
+  const voterFt1 = formatTag40(voterRaw, 4314, dao);
+
+  assert.equal(SEL_EFFECTIVE_VOTING_POWER, 'ee3cc61a');
 
   const mockDaoRead = (path, body) => {
     assert.equal(path, 'call');
     assert.equal(body.to, dao);
-    if (body.data_hex === SEL_GRANT_AUTHORITY) return { output_hex: authTag };
+    if (body.data_hex === SEL_GRANT_AUTHORITY) return { output_hex: authTag40Hex };
     if (body.data_hex === SEL_BOOTSTRAP_MODE) return { output_hex: '01' };
-    if (body.data_hex === SEL_EFFECTIVE_VOTING_POWER + voterTag) return { output_hex: amount(10_000n) };
-    if (body.data_hex === SEL_EFFECTIVE_VOTING_POWER + randomTag) return { output_hex: amount(0n) };
+    if (body.data_hex === SEL_EFFECTIVE_VOTING_POWER + voterTag40Hex) return { output_hex: amount(10_000n) };
+    if (body.data_hex === SEL_EFFECTIVE_VOTING_POWER + randomTag40Hex) return { output_hex: amount(0n) };
     throw new Error('unexpected call ' + body.data_hex);
   };
 
@@ -649,7 +676,7 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
   const unrelatedSess = {
     account: 'fort1' + 'q'.repeat(58),
     shieldedRecipientHash: '00'.repeat(32),
-    contractTags: { [dao]: randomTag },
+    contractTags: { [dao]: randomRaw },
   };
   const unrelatedDao = await fetchDaoAccess(MARANAIA_NETWORK, unrelatedSess, mockDaoRead);
   assert.deepEqual(
@@ -662,7 +689,7 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
     account: 'fort1' + 'p'.repeat(58),
     shieldedDisplayId: maranaiaFunds[0].displayId,
     shieldedRecipientHash: maranaiaFunds[0].recipientHash,
-    contractTags: { [dao]: randomTag },
+    contractTags: { [dao]: randomRaw },
   };
   const grexieDao = await fetchDaoAccess(MARANAIA_NETWORK, grexieSess, mockDaoRead);
   assert.deepEqual(
@@ -674,7 +701,7 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
   const daoAuthSess = {
     account: 'fort1' + 'z'.repeat(58),
     shieldedRecipientHash: 'ff'.repeat(32),
-    contractTags: { [dao]: authTag },
+    contractTag40s: { [dao]: formatTag40(authRaw, 4314, dao) },
   };
   const daoAuth = await fetchDaoAccess(MARANAIA_NETWORK, daoAuthSess, mockDaoRead);
   assert.deepEqual(
@@ -682,11 +709,11 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
     [false, true, true, true, true]
   );
 
-  // 5. Active Grants DAO voter (effectiveVotingPower > 0): ONLY Roles 1-4 Release to DAO visible
+  // 5. Active Grants DAO voter (effectiveVotingPower(tag40) > 0): ONLY Roles 1-4 Release to DAO visible
   const voterSess = {
     account: 'fort1' + 'r'.repeat(58),
     shieldedRecipientHash: 'ee'.repeat(32),
-    contractTags: { [dao]: voterTag },
+    contractTag40s: { [dao]: voterFt1 },
   };
   const voterDao = await fetchDaoAccess(MARANAIA_NETWORK, voterSess, mockDaoRead);
   assert.deepEqual(
@@ -716,11 +743,18 @@ test('Withdraw and Release to DAO are visible to Grexie Development, and Release
   );
   assert.equal(pinnedDao.isGrantAuthority, true);
 
-  // 7. Grexie Development Treasury fallback matching (by displayId or pinned Maranaia DAO authority tag when recipientHash omitted)
+  // 7. Grexie Development Treasury fallback matching (by displayId, raw tag, or ft1... tag40)
   assert.equal(
     isGrexieTreasurySession({
       account: 'fort1' + 'q'.repeat(58),
       contractTags: { [dao]: GREXIE_MARANAIA_AUTHORITY_TAG },
+    }),
+    true
+  );
+  assert.equal(
+    isGrexieTreasurySession({
+      account: 'fort1' + 'q'.repeat(58),
+      contractTag40s: { [MARANAIA_ADVISORY_POOL]: MARANAIA_ADVISORY_ADMIN_TAG40 },
     }),
     true
   );
@@ -1070,4 +1104,410 @@ test('WALLET-003 & PRIVACY-001: vesting enforces strict script-src self, zero th
   assert.equal(scrubbed.properties.$current_url, 'https://vesting.fortitude.grexie.com/?tab=grexie');
   assert.equal(scrubbed.properties.wallet, '[redacted-address]');
   assert.equal(scrubbed.properties.email, '[redacted-email]');
+});
+
+
+test('GrexieVestingPool v0.9.4 tag40: Rust parity, verified pool/DAO ft1 vectors, 193B poolInfo, batch codecs, strict cross-pool/chain rejection, and deep-link generator', async () => {
+  const {
+    sha3_256,
+    SEL_POOL_INFO,
+    SEL_LIST_GRANTS,
+    SEL_TRANSFER_ADMIN,
+    SEL_ACCEPT_ADMIN,
+    SEL_ADD_BY_ADDRESS,
+    SEL_ADD_BY_TAG,
+    SEL_ADD_BATCH,
+    SEL_REMOVE_BENEFICIARY,
+    SEL_BIND_WALLET,
+    SEL_CLAIM_VESTED,
+    SEL_BIND_AND_CLAIM,
+    SEL_BOUND_TAG_OF,
+    decodePoolInfo,
+    decodeListGrants,
+    computeGrantVested,
+    parseBeneficiaryIdentifier,
+    parseSpreadsheetRows,
+    buildTag40RequestLink,
+    encodeAddByAddress,
+    encodeAddByTag,
+    encodeAddBeneficiariesBatch,
+    encodeClaimVested,
+    encodeBindAndClaimVested,
+    buildPoolBindMessage,
+    formatGrantsExport,
+    fetchBoundTag,
+    SEALED_ENVELOPE_BYTES,
+  } = await import('../public/pools.js');
+  const {
+    ADVISORY_POOL_CAP,
+    INVESTOR_POOL_CAP,
+    POOL_CLIFF_30D,
+    TERM_4Y,
+    TERM_180D,
+    MARANAIA_ADVISORY_POOL_HEX,
+    MARANAIA_INVESTOR_POOL_HEX,
+  } = await import('../public/chain.js');
+
+  // 0. Pin Maranaia Chain 4314 v0.9.4 canonical genesis hash, timestamp, and exact GrexieVestingPool selectors
+  assert.equal(MARANAIA_NETWORK.genesisHash, '9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec');
+  assert.equal(MARANAIA_NETWORK.genesisMs, 1798794000000);
+  assert.equal(SEL_TRANSFER_ADMIN, '25e34ebb');
+  assert.equal(SEL_ACCEPT_ADMIN, 'e162ada1');
+  assert.equal(SEL_ADD_BY_ADDRESS, 'cb36a1c2');
+  assert.equal(SEL_ADD_BY_TAG, '589076ad');
+  assert.equal(SEL_ADD_BATCH, 'd113cae2');
+  assert.equal(SEL_REMOVE_BENEFICIARY, '1fb4a634');
+  assert.equal(SEL_BIND_WALLET, '0a72d787');
+  assert.equal(SEL_CLAIM_VESTED, 'e4530fe0');
+  assert.equal(SEL_BIND_AND_CLAIM, '66fd7de5');
+  assert.equal(SEL_POOL_INFO, '7d02e6c7');
+  assert.equal(SEL_BOUND_TAG_OF, '527b66f8');
+  assert.equal(SEL_LIST_GRANTS, '7b132084');
+
+  // 1. Pure-JS FIPS 202 SHA3-256 matches Node OpenSSL bit-for-bit across empty, short, and multi-block inputs!
+  for (const input of [
+    '',
+    'fort:tag40:v1:',
+    'fort:pool:bind:v1:',
+    'a'.repeat(135),
+    'a'.repeat(136),
+    'a'.repeat(137),
+    'fort:4314:fip101:advisory:v1:',
+    'fort:4314:fip101:investor:v1:',
+    'fort:4134:fip101:advisory:v1:',
+    'fort:4134:fip101:investor:v1:',
+    'x'.repeat(500),
+  ]) {
+    const got = Buffer.from(sha3_256(input)).toString('hex');
+    const exp = createHash('sha3-256').update(input).digest('hex');
+    assert.equal(got, exp, `SHA3-256 mismatch for len=${input.length}`);
+  }
+  assert.equal(Buffer.from(sha3_256('fort:4314:fip101:advisory:v1:')).toString('hex'), MARANAIA_ADVISORY_POOL_HEX);
+  assert.equal(Buffer.from(sha3_256('fort:4314:fip101:investor:v1:')).toString('hex'), MARANAIA_INVESTOR_POOL_HEX);
+
+  // 2. Ground-truth Rust fort-crypto/src/tag40.rs parity across all 4 verified Pool addresses + DAO!
+  const verifiedAdminVectors = [
+    [4314, MARANAIA_ADVISORY_POOL, 'fort1gwf3n5e83anvjfshezm6emh8lvye54acydph3plw5q08v8q6gasqzww66g', MARANAIA_ADVISORY_ADMIN_TAG40, 'ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse', '789deb4f44f66363ffd4063cee76172af8a68f46cdf672572172db42616ca93b'],
+    [4314, MARANAIA_INVESTOR_POOL, 'fort12gnftuytx3x4ktqynkrmavq7chvpa3jpe7ceqwc0lssvcyre5d0s5arcxu', MARANAIA_INVESTOR_ADMIN_TAG40, 'ft1al93qwhnh1bds8r2crxpxftq9h9lr4twirbslp6rp8t1z05wi4y338yk7ij8hc', '6d252a3eae68c666ef4e0d242d326b4720c9da6554ca5f5caa881863d151513a'],
+    [4134, MAINNET_ADVISORY_POOL, 'fort1cv77rm0pape4vwwkzjusz9mxdk2hkmkgjzvaxzgqnrj2y8543pgs4l68x3', MAINNET_ADVISORY_ADMIN_TAG40, 'ft1onmnv9pehkvlny9h9iwp5nupbz35w4er24tdrznd68tdctcvxmznqkot08pl0l', 'fe1c5e06d433180f7d0bf256a7754673c6db415831550d73e53035188b27c012'],
+    [4134, MAINNET_INVESTOR_POOL, 'fort1ayt4g8ulcshgwjjwnm8r6az9ztjk5tsv8py2aaqz3967zk2j29us8rdghv', MAINNET_INVESTOR_ADMIN_TAG40, 'ft1fg1fpxwz4vue8wjhqoyyp5yogr5u0qb3a1wdtek2srp562qm149u4xupevoc21', '9f2ee95591c8bb5c1ed234218de94939cc9dd756eb7e3f4e480395417cd1df2e'],
+    [4314, MARANAIA_DAO_CONTRACT, 'fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h', GREXIE_MARANAIA_AUTHORITY_TAG40, 'ft15ledawwp179ydqloi8l1nprfk57qidevxc26saraespm0die6yt0z32cn04b9l', GREXIE_MARANAIA_AUTHORITY_TAG],
+  ];
+  for (const [cid, poolAddr, expectedAddr, constTag40, expectedTag40, rawHex] of verifiedAdminVectors) {
+    assert.equal(poolAddr, expectedAddr);
+    assert.equal(constTag40, expectedTag40);
+    assert.equal(formatTag40(rawHex, cid, poolAddr), expectedTag40);
+    const decoded = decodeTag40Base36(expectedTag40, cid, poolAddr);
+    assert.equal(Buffer.from(decoded.subarray(0, 32)).toString('hex'), rawHex);
+    assert.equal(encodeTag40Base36(decoded), expectedTag40);
+    // Case-insensitive uppercase decode accepted
+    assert.deepEqual(decodeTag40Base36(expectedTag40.toUpperCase(), cid, poolAddr), decoded);
+    // Wrong chain MUST fail
+    assert.throws(() => decodeTag40Base36(expectedTag40, cid === 4314 ? 4134 : 4314, poolAddr), /checksum mismatch/i);
+    // Single-character flip MUST fail
+    const flipped = expectedTag40.slice(0, 20) + (expectedTag40[20] === 'a' ? 'b' : 'a') + expectedTag40.slice(21);
+    assert.throws(() => decodeTag40Base36(flipped, cid, poolAddr), /checksum mismatch/i);
+  }
+  // Cross-pool verification MUST fail
+  assert.equal(verifyTag40NonZero(MARANAIA_ADVISORY_ADMIN_TAG40, 4314, MARANAIA_INVESTOR_POOL), false);
+  assert.equal(verifyTag40NonZero(MARANAIA_INVESTOR_ADMIN_TAG40, 4314, MARANAIA_ADVISORY_POOL), false);
+  // Zero sentinel & malformed zero rejection & 320-bit bounds
+  assert.equal(formatTag40('00'.repeat(32), 4314, MARANAIA_ADVISORY_POOL), TAG40_ZERO_STR);
+  assert.equal(TAG40_ZERO_STR, 'ft1' + '0'.repeat(62));
+  assert.equal(verifyTag40(new Uint8Array(40), 4314, MARANAIA_ADVISORY_POOL), true);
+  assert.equal(verifyTag40NonZero(new Uint8Array(40), 4314, MARANAIA_ADVISORY_POOL), false);
+  const badZero = new Uint8Array(40);
+  badZero[39] = 1;
+  assert.equal(verifyTag40(badZero, 4314, MARANAIA_ADVISORY_POOL), false);
+  const maxBytes = new Uint8Array(40).fill(0xff);
+  const maxStr = encodeTag40Base36(maxBytes);
+  assert.equal(maxStr.length, 65);
+  assert.deepEqual(decodeTag40Base36Unchecked(maxStr), maxBytes);
+  assert.throws(() => decodeTag40Base36Unchecked('ft1' + 'z'.repeat(62)), /overflows/i);
+  assert.throws(() => decodeTag40Base36Unchecked('ft1short'), /65 characters/i);
+  assert.throws(() => decodeTag40Base36Unchecked('ft1' + '!'.repeat(62)), /invalid base36/i);
+
+  // 3. 193-byte poolInfo() decoder + 40-byte boundTagOf() decoder + listGrants() ft1 rendering
+  const admin40 = decodeTag40Base36(MARANAIA_ADVISORY_ADMIN_TAG40, 4314, MARANAIA_ADVISORY_POOL);
+  const poolInfoBuf = Buffer.alloc(193);
+  let off = 0;
+  poolInfoBuf.writeBigUInt64LE(4314n, off); off += 8;
+  Buffer.from(MARANAIA_NETWORK.genesisHash, 'hex').copy(poolInfoBuf, off); off += 32;
+  Buffer.from(admin40).copy(poolInfoBuf, off); off += 40;
+  // pendingAdmin = zero sentinel [0; 40]
+  off += 40;
+  Buffer.from(amount(ADVISORY_POOL_CAP), 'hex').copy(poolInfoBuf, off); off += 16;
+  poolInfoBuf.writeBigUInt64LE(0n, off); off += 8;
+  poolInfoBuf.writeBigUInt64LE(TERM_4Y, off); off += 8;
+  poolInfoBuf[off++] = 1;
+  Buffer.from(amount(25_000n * UNIT), 'hex').copy(poolInfoBuf, off); off += 16;
+  Buffer.from(amount(0n), 'hex').copy(poolInfoBuf, off); off += 16;
+  poolInfoBuf.writeBigUInt64LE(1n, off); off += 8;
+  assert.equal(off, 193);
+
+  const decodedInfo = decodePoolInfo(poolInfoBuf.toString('hex'), MARANAIA_ADVISORY_POOL);
+  assert.equal(decodedInfo.chainId, 4314);
+  assert.equal(decodedInfo.adminTag40, MARANAIA_ADVISORY_ADMIN_TAG40);
+  assert.equal(decodedInfo.pendingAdminTag40, TAG40_ZERO_STR);
+  assert.equal(decodedInfo.unallocated, 475_000n * UNIT);
+  // Old 177-byte poolInfo or wrong-pool admin tag40 MUST reject
+  assert.throws(() => decodePoolInfo('00'.repeat(177), MARANAIA_ADVISORY_POOL));
+  assert.throws(() => decodePoolInfo(poolInfoBuf.toString('hex'), MARANAIA_INVESTOR_POOL));
+
+  // boundTagOf returns 40B tag40 (verifies checksum & rejects malformed zero)
+  const boundOk = await fetchBoundTag(
+    MARANAIA_ADVISORY_POOL,
+    'aa'.repeat(32),
+    () => ({ output_hex: Buffer.from(admin40).toString('hex') }),
+    null,
+    4314
+  );
+  assert.equal(boundOk.tag40, MARANAIA_ADVISORY_ADMIN_TAG40);
+  assert.equal(
+    await fetchBoundTag(MARANAIA_ADVISORY_POOL, 'aa'.repeat(32), () => ({ output_hex: '00'.repeat(40) }), null, 4314),
+    null
+  );
+  await assert.rejects(
+    fetchBoundTag(MARANAIA_ADVISORY_POOL, 'aa'.repeat(32), () => ({ output_hex: Buffer.from(badZero).toString('hex') }), null, 4314)
+  );
+  await assert.rejects(
+    fetchBoundTag(MARANAIA_INVESTOR_POOL, 'aa'.repeat(32), () => ({ output_hex: Buffer.from(admin40).toString('hex') }), null, 4314)
+  );
+
+  // listGrants decodes 32B raw into canonical ft1... tag40 for idKind === 1
+  const labelBytes = Buffer.from('Alice');
+  const recLen = 8 + 1 + 32 + 16 + 16 + 16 + 16 + 8 + 8 + 16 + 1 + 1 + labelBytes.length;
+  const lgPayload = Buffer.alloc(12 + recLen);
+  lgPayload.writeBigUInt64LE(1n, 0);
+  lgPayload.writeUInt32LE(1, 8);
+  let lp = 12;
+  lgPayload.writeBigUInt64LE(1n, lp); lp += 8;
+  lgPayload[lp++] = 1; // idKind = tag40
+  Buffer.from(admin40.subarray(0, 32)).copy(lgPayload, lp); lp += 32;
+  Buffer.from(amount(25_000n * UNIT), 'hex').copy(lgPayload, lp); lp += 16;
+  lp += 48; // claimed, vested, claimable = 0
+  lgPayload.writeBigUInt64LE(1798794000000n, lp); lp += 8;
+  lp += 8 + 16 + 1;
+  lgPayload[lp++] = labelBytes.length;
+  labelBytes.copy(lgPayload, lp);
+  const lgFramed = Buffer.concat([Buffer.from([lgPayload.length & 0xff, lgPayload.length >> 8]), lgPayload]);
+  const lgDecoded = decodeListGrants(lgFramed.toString('hex'), 4314, MARANAIA_ADVISORY_POOL);
+  assert.equal(lgDecoded.total, 1);
+  assert.equal(lgDecoded.grants[0].beneficiaryTag40, MARANAIA_ADVISORY_ADMIN_TAG40);
+  assert.equal(lgDecoded.grants[0].beneficiaryDisplay, MARANAIA_ADVISORY_ADMIN_TAG40);
+
+  // 4. Google Sheets TSV & CSV batch parsing + single identifier strict cross-pool & cross-chain rejection
+  const fortB = 'fort10ukha7h8v58fdj3fp4dyjglaqd9v5zq6ncxswyj8rraf8cvks6xs8lpw5d';
+  const tsv = [
+    'tag40\tamount\tlabel',
+    `${MARANAIA_ADVISORY_ADMIN_TAG40}\t5%\tAlice Advisor`,
+    `${fortB}\t12,500.5 FORT\tBob Advisor`,
+  ].join('\n');
+  const parsed = parseSpreadsheetRows(tsv, ADVISORY_POOL_CAP, 4314, MARANAIA_ADVISORY_POOL);
+  assert.equal(parsed.errors.length, 0);
+  assert.equal(parsed.rows.length, 2);
+  assert.equal(parsed.rows[0].idKind, 1);
+  assert.equal(parsed.rows[0].tag40, MARANAIA_ADVISORY_ADMIN_TAG40);
+  assert.equal(parsed.rows[0].allocation, 25_000n * UNIT); // 5% of 500,000 FORT
+  assert.equal(parsed.rows[0].label, 'Alice Advisor');
+  assert.equal(parsed.rows[1].idKind, 0);
+  assert.equal(parsed.rows[1].allocation, 12_500_500_000_000_000_000_000n);
+  assert.equal(parsed.totalAllocation, 37_500_500_000_000_000_000_000n);
+
+  // Single-add & batch encoders produce exact v0.9.4 selectors and 40B tag40 wire layout!
+  const addTagData = encodeAddByTag(MARANAIA_ADVISORY_ADMIN_TAG40, 25_000n * UNIT, 'Alice', 4314, MARANAIA_ADVISORY_POOL);
+  assert.equal(Buffer.from(addTagData.subarray(0, 4)).toString('hex'), '589076ad');
+  assert.equal(addTagData.length, 4 + 40 + 16 + 2 + 5);
+  assert.throws(() => encodeAddByTag(MARANAIA_INVESTOR_ADMIN_TAG40, 25_000n * UNIT, 'WrongPool', 4314, MARANAIA_ADVISORY_POOL));
+
+  const addAddrData = encodeAddByAddress(fortB, 25_000n * UNIT, 'Bob');
+  assert.equal(Buffer.from(addAddrData.subarray(0, 4)).toString('hex'), 'cb36a1c2');
+  assert.equal(addAddrData.length, 4 + 32 + 16 + 2 + 3);
+
+  const batchData = encodeAddBeneficiariesBatch(parsed.rows, 4314, MARANAIA_ADVISORY_POOL);
+  assert.equal(Buffer.from(batchData.subarray(0, 4)).toString('hex'), 'd113cae2'); // addBeneficiariesBatch(bytes)
+  // Row 0: idKind=1(1) + tag40(40) + alloc(16) + lblLen(1) + 13 = 71; Row 1: idKind=0(1) + addr(32) + alloc(16) + lblLen(1) + 11 = 61 -> packed=132B
+  assert.equal(batchData[4] | (batchData[5] << 8), 71 + 61);
+  assert.equal(batchData[6], 1); // idKind=1
+  assert.equal(batchData[6 + 71], 0); // idKind=0
+
+  // Wrong-pool, wrong-chain, bare legacy tag32, and zero sentinel MUST be rejected before signing with clear errors!
+  const wrongPoolRes = parseBeneficiaryIdentifier(MARANAIA_INVESTOR_ADMIN_TAG40, 4314, MARANAIA_ADVISORY_POOL);
+  assert.match(wrongPoolRes.error, /Wrong pool or chain.*Investor Pool/i);
+  const wrongChainRes = parseBeneficiaryIdentifier(MAINNET_ADVISORY_ADMIN_TAG40, 4314, MARANAIA_ADVISORY_POOL);
+  assert.match(wrongChainRes.error, /Wrong pool or chain.*Mainnet 4134/i);
+  const legacyHexRes = parseBeneficiaryIdentifier(GREXIE_MARANAIA_AUTHORITY_TAG, 4314, MARANAIA_ADVISORY_POOL);
+  assert.match(legacyHexRes.error, /tag32.*rejected.*ft1/i);
+  const zeroRes = parseBeneficiaryIdentifier(TAG40_ZERO_STR, 4314, MARANAIA_ADVISORY_POOL);
+  assert.match(zeroRes.error, /Zero tag40/i);
+
+  const badBatch = parseSpreadsheetRows(
+    [
+      `${MARANAIA_INVESTOR_ADMIN_TAG40}\t5%\tWrongPool`,
+      `${MAINNET_ADVISORY_ADMIN_TAG40}\t5%\tWrongChain`,
+      `${MARANAIA_ADVISORY_ADMIN_TAG40}\t150%\tTooHigh`,
+    ].join('\n'),
+    ADVISORY_POOL_CAP,
+    4314,
+    MARANAIA_ADVISORY_POOL
+  );
+  assert.equal(badBatch.rows.length, 0);
+  assert.equal(badBatch.errors.length, 3);
+
+  // 5. 1-click Honeypot tag40 deep-link request generator
+  const simpleLink = buildTag40RequestLink({
+    contract: MARANAIA_ADVISORY_POOL,
+    chainId: 4314,
+    label: 'Grexie Advisory Pool',
+  });
+  assert.equal(simpleLink.error, undefined);
+  const parsedUrl = new URL(simpleLink.url);
+  assert.equal(parsedUrl.origin, 'https://honeypot.grexie.com');
+  assert.equal(parsedUrl.searchParams.get('action'), 'request-tag40');
+  assert.equal(parsedUrl.searchParams.get('contract'), MARANAIA_ADVISORY_POOL);
+  assert.equal(parsedUrl.searchParams.get('chain'), '4314');
+  assert.equal(parsedUrl.searchParams.get('label'), 'Grexie Advisory Pool');
+  assert.equal(parsedUrl.searchParams.has('webhook'), false);
+  assert.equal(parsedUrl.searchParams.has('state'), false);
+
+  const fullLink = buildTag40RequestLink({
+    contract: MARANAIA_INVESTOR_POOL,
+    chainId: 4314,
+    label: 'Grexie Investor Pool',
+    webhook: 'https://ops.grexie.com/hooks/tag40',
+    state: 'investor-row-42',
+  });
+  assert.equal(fullLink.error, undefined);
+  const fullUrl = new URL(fullLink.url);
+  assert.equal(fullUrl.searchParams.get('webhook'), 'https://ops.grexie.com/hooks/tag40');
+  assert.equal(fullUrl.searchParams.get('state'), 'investor-row-42');
+
+  // Reject unsafe webhook URLs
+  assert.match(buildTag40RequestLink({ contract: MARANAIA_ADVISORY_POOL, chainId: 4314, label: 'Adv', webhook: 'http://evil.example/cb' }).error, /https/i);
+  assert.match(buildTag40RequestLink({ contract: MARANAIA_ADVISORY_POOL, chainId: 4314, label: 'Adv', webhook: 'javascript:alert(1)' }).error, /https/i);
+
+  // 6. Exact vesting math: Mainnet 30d cliff vs Maranaia 0d cliff, Advisory 4y vs Investor 180d, removed freeze
+  const t0 = 1_800_000_000_000;
+  const gAdv = { allocation: 100_000n * UNIT, startMs: t0, removed: false, frozenVested: 0n };
+  assert.equal(computeGrantVested(gAdv, POOL_CLIFF_30D, TERM_4Y, t0 + Number(POOL_CLIFF_30D) - 1), 0n);
+  assert.equal(
+    computeGrantVested(gAdv, POOL_CLIFF_30D, TERM_4Y, t0 + Number(POOL_CLIFF_30D)),
+    (100_000n * UNIT * POOL_CLIFF_30D) / TERM_4Y
+  );
+  assert.equal(computeGrantVested(gAdv, 0n, TERM_4Y, t0 + 3_600_000) > 0n, true); // Maranaia 0d cliff!
+  assert.equal(computeGrantVested(gAdv, POOL_CLIFF_30D, TERM_4Y, t0 + Number(TERM_4Y)), 100_000n * UNIT);
+  const gRemoved = { ...gAdv, removed: true, frozenVested: 25_000n * UNIT };
+  assert.equal(computeGrantVested(gRemoved, POOL_CLIFF_30D, TERM_4Y, t0 + Number(TERM_4Y)), 25_000n * UNIT);
+
+  const gInv = { allocation: 600_000n * UNIT, startMs: t0, removed: false, frozenVested: 0n };
+  assert.equal(computeGrantVested(gInv, POOL_CLIFF_30D, TERM_180D, t0 + Number(POOL_CLIFF_30D) - 1), 0n);
+  assert.equal(computeGrantVested(gInv, POOL_CLIFF_30D, TERM_180D, t0 + Number(POOL_CLIFF_30D)), 100_000n * UNIT);
+  assert.equal(computeGrantVested(gInv, POOL_CLIFF_30D, TERM_180D, t0 + Number(TERM_180D)), 600_000n * UNIT);
+
+  // 7. Payout slot offsets & bind message parity (raw 32B and ft1... tag40 produce identical bind digest)
+  const claim = encodeClaimVested(7, 1_000n * UNIT, 'fip101:advisory:claim:7');
+  assert.equal(claim.payoutSlots.length, 1);
+  assert.equal(claim.payoutSlots[0].byte_offset, 30);
+  assert.equal(claim.payoutSlots[0].encoding, 'fip115_sealed');
+  assert.equal(claim.data.length, 30 + SEALED_ENVELOPE_BYTES);
+
+  const bindClaim = encodeBindAndClaimVested(7, '11'.repeat(1952), '22'.repeat(3309), 1_000n * UNIT);
+  assert.equal(bindClaim.payoutSlots[0].byte_offset, 4 + 8 + 2 + 1952 + 2 + 3309 + 16 + 2);
+  assert.equal(bindClaim.data.length, bindClaim.payoutSlots[0].byte_offset + SEALED_ENVELOPE_BYTES);
+
+  const bindMsgRaw = buildPoolBindMessage(4314, 'aa'.repeat(32), MARANAIA_ADVISORY_POOL_HEX, '789deb4f44f66363ffd4063cee76172af8a68f46cdf672572172db42616ca93b', 'bb'.repeat(32));
+  const bindMsgFt1 = buildPoolBindMessage(4314, 'aa'.repeat(32), MARANAIA_ADVISORY_POOL_HEX, MARANAIA_ADVISORY_ADMIN_TAG40, 'bb'.repeat(32));
+  assert.match(bindMsgRaw, /^fort:pool:bind:v1:[a-f0-9]{64}$/);
+  assert.equal(bindMsgFt1, bindMsgRaw);
+
+  // 8. Export TSV / CSV formatting uses canonical ft1... tag40
+  const tsvOut = formatGrantsExport(
+    [{
+      id: 1, idKind: 1, beneficiaryId: '789deb4f44f66363ffd4063cee76172af8a68f46cdf672572172db42616ca93b',
+      beneficiaryTag40: MARANAIA_ADVISORY_ADMIN_TAG40, label: 'Alice',
+      allocation: 25_000n * UNIT, claimed: 0n, vestedNow: 1_000n * UNIT, claimableNow: 1_000n * UNIT,
+      startMs: t0, removedAtMs: 0, frozenVested: 0n, removed: false,
+    }],
+    { chainId: 4314, poolCap: ADVISORY_POOL_CAP },
+    'Grexie Advisory Pool',
+    'tsv',
+    4314,
+    MARANAIA_ADVISORY_POOL
+  );
+  assert.ok(tsvOut.includes('Grant ID\tPool\tID Type'));
+  assert.ok(tsvOut.includes('\ttag40\t' + MARANAIA_ADVISORY_ADMIN_TAG40 + '\t'));
+  assert.ok(tsvOut.includes('25000') && tsvOut.includes('5%'));
+  assert.equal(INVESTOR_POOL_CAP, 1_000_000n * UNIT);
+  assert.equal(encodeFort1FromHex(decodeFort1Hex(fortB)), fortB);
+});
+
+test('wallet.js: fort_getTag40 RPC method, fortitudeMeta.contractTag40s, rawTag32 fallback conversion, and wrong-pool rejection', async t => {
+  const old = global.fetch;
+  global.location = { origin: 'https://vesting.fortitude.grexie.com' };
+  t.after(() => { global.fetch = old; delete global.location; });
+
+  const mPin = { ...MARANAIA_NETWORK };
+  let sent, key, sessionTopic, sessionAes, proposal, getTagResp, getTagCalls = 0;
+  const wallet = 'https://honeypot.grexie.com';
+  const launch = link => {
+    const uri = new URLSearchParams(new URL(link).hash.slice(1)).get('wc');
+    key = Buffer.from(new URLSearchParams(uri.split('?')[1]).get('symKey'), 'hex');
+    proposal = unpack(key, sent);
+  };
+  global.fetch = async (url, opts) => {
+    const row = JSON.parse(opts.body);
+    if (url.endsWith('/publish')) {
+      sent = row;
+      if (sessionTopic && row.topic === sessionTopic) {
+        const body = unpack(sessionAes, row);
+        if (body.type === 'wc_session_request' && body.method === 'fort_getTag40') {
+          getTagCalls++;
+          const target = body.params?.[0]?.contract;
+          const result = target === MARANAIA_INVESTOR_POOL
+            ? { tag40: MARANAIA_INVESTOR_ADMIN_TAG40 }
+            : MARANAIA_ADVISORY_ADMIN_TAG40; // deliberately wrong tag when queried for DAO!
+          getTagResp = pack(sessionAes, row.topic, { type: 'wc_session_response', id: body.id, result }, String(50 + getTagCalls), 'tg-' + getTagCalls);
+        }
+      }
+      return Response.json({});
+    }
+    if (url.endsWith('/poll')) {
+      if (row.topic === hash(key)) {
+        const settled = await settleHybrid(proposal, row.topic);
+        sessionTopic = settled.sessionTopic;
+        sessionAes = settled.sessionAes;
+        return Response.json({
+          messages: [pack(key, row.topic, {
+            type: 'wc_session_settle', proposalId: proposal.id,
+            responderPublicKey: settled.responderPublicKey,
+            mlKemCiphertext: settled.mlKemCiphertext,
+            e2eKeySep: 'hkdf-v4',
+            accounts: ['fortitude:4314:' + maranaiaFunds[0].to], chains: ['fortitude:4314'],
+            walletMeta: { url: wallet },
+            fortitudeMeta: {
+              // Advisory provided as rawTag32 fallback -> must auto-derive canonical ft1...
+              contractTags: { [MARANAIA_ADVISORY_POOL]: '789deb4f44f66363ffd4063cee76172af8a68f46cdf672572172db42616ca93b' },
+              // Deliberately poisoned wrong-pool tag40 for DAO -> must be ignored!
+              contractTag40s: { [MARANAIA_DAO_CONTRACT]: MARANAIA_ADVISORY_ADMIN_TAG40 },
+            },
+          }, '10', 'settle-tag40')],
+        });
+      }
+      return Response.json({ messages: getTagResp ? [getTagResp] : [] });
+    }
+    return Response.json({});
+  };
+
+  const wc = await pair(launch, mPin, maranaiaFunds);
+  assert.equal(wc.contractTag40s[MARANAIA_ADVISORY_POOL], MARANAIA_ADVISORY_ADMIN_TAG40);
+  assert.equal(wc.contractTag40s[MARANAIA_DAO_CONTRACT], undefined, 'wrong-pool tag40 in fortitudeMeta must be dropped');
+  // Cached advisory tag40 returns without RPC roundtrip
+  assert.equal(await wc.getTag40(MARANAIA_ADVISORY_POOL), MARANAIA_ADVISORY_ADMIN_TAG40);
+  assert.equal(getTagCalls, 0);
+  // Missing investor tag40 fetches via fort_getTag40 and verifies checksum
+  assert.equal(await wc.getTag40(MARANAIA_INVESTOR_POOL), MARANAIA_INVESTOR_ADMIN_TAG40);
+  assert.equal(getTagCalls, 1);
+  // Wrong-pool tag40 returned by fort_getTag40 for DAO MUST fail closed!
+  await assert.rejects(wc.getTag40(MARANAIA_DAO_CONTRACT));
+  await wc.disconnect();
 });

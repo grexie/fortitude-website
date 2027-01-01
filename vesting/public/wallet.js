@@ -1,5 +1,17 @@
 // Honeypot's WalletConnect v2 hybrid post-quantum relay profile. All pairing state is ephemeral.
-import {NETWORK, funds, hex, unhex, digest, requireValid} from './chain.js';
+import {
+  NETWORK,
+  funds,
+  hex,
+  unhex,
+  digest,
+  requireValid,
+  deriveTag40,
+  verifyTag40NonZero,
+  encodeTag40Base36,
+  decodeTag40Base36,
+  formatTag40,
+} from './chain.js';
 import {
   mlKem1024Keygen,
   mlKem1024Decapsulate,
@@ -9,6 +21,8 @@ import {
 const wallet = 'https://honeypot.grexie.com';
 const defaultRpcUrl = 'https://rpc.mainnet.fortitude.grexie.com';
 const method = 'fort_signTransaction';
+const signMessageMethod = 'fort_signMessage';
+const getTag40Method = 'fort_getTag40';
 const utf8 = new TextEncoder();
 const random = n => crypto.getRandomValues(new Uint8Array(n));
 const id = () => hex(random(16));
@@ -220,7 +234,11 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
   const kemKeypair = mlKem1024Keygen();
   const proposerMlKemEk = hex(kemKeypair.publicKey);
   const proposalId = id();
-  const contractTagTargets = pin?.daoContract ? [pin.daoContract] : [];
+  const contractTagTargets = [
+    pin?.daoContract,
+    pin?.advisoryPoolContract,
+    pin?.investorPoolContract,
+  ].filter(Boolean);
   let encBytes = null;
   let topicBytes = null;
   let authBytes = null;
@@ -230,8 +248,8 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
   try {
     await publish(pairing,{type:'wc_session_propose',id:proposalId,proposerPublicKey,
       proposerMlKemAlg:'ml-kem-1024',proposerMlKemEk,e2eKeySep:'hkdf-v4',
-      proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 treasury releases',url:location.origin,icon:location.origin+'/logo.png'},
-      requiredChains:[chain],methods:[method],
+      proposer:{name:'Fortitude Vesting',description:'FIP-101 / FIP-116 treasury, advisory & investor vesting',url:location.origin,icon:location.origin+'/logo.png'},
+      requiredChains:[chain],methods:[method, signMessageMethod, getTag40Method],
       ...(contractTagTargets.length ? {contractTagTargets} : {})}, externalSignal);
     const uri = 'wc:'+pairing.topic+'@2?relay-protocol=irn&symKey='+hex(raw)+'&relay-data=honeypot';
     launch(wallet+'/#wc='+encodeURIComponent(uri));
@@ -246,18 +264,52 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
     const fortMeta = reply.fortitudeMeta && typeof reply.fortitudeMeta === 'object' ? reply.fortitudeMeta : null;
     const fortAddrRe = /^fort1[a-z0-9]{58}$/;
     const hex32Re = /^[a-f0-9]{64}$/i;
+    const hex40Re = /^[a-f0-9]{80}$/i;
     const shieldedDisplayId = typeof fortMeta?.shieldedDisplayId === 'string' && fortAddrRe.test(fortMeta.shieldedDisplayId)
       ? fortMeta.shieldedDisplayId
       : null;
     const shieldedRecipientHash = typeof fortMeta?.shieldedRecipientHash === 'string' && hex32Re.test(fortMeta.shieldedRecipientHash)
       ? fortMeta.shieldedRecipientHash.toLowerCase()
       : null;
+    const publicKeyHex = typeof fortMeta?.publicKeyHex === 'string' && /^[a-f0-9]{3904}$/i.test(fortMeta.publicKeyHex)
+      ? fortMeta.publicKeyHex.toLowerCase()
+      : null;
     const contractTags = {};
+    const contractTag40s = {};
+    const recordVerifiedTag = (contractAddr, val) => {
+      if (!fortAddrRe.test(contractAddr) || typeof val !== 'string') return;
+      const trimmed = val.trim();
+      if (trimmed.startsWith('ft1') || trimmed.startsWith('FT1')) {
+        try {
+          const bytes = decodeTag40Base36(trimmed, chainId, contractAddr);
+          if (verifyTag40NonZero(bytes, chainId, contractAddr)) {
+            contractTag40s[contractAddr] = encodeTag40Base36(bytes);
+            contractTags[contractAddr] = hex(bytes.subarray(0, 32));
+          }
+        } catch {}
+        return;
+      }
+      const clean = trimmed.replace(/^0x/i, '');
+      if (hex40Re.test(clean)) {
+        const bytes = unhex(clean, 40);
+        if (verifyTag40NonZero(bytes, chainId, contractAddr)) {
+          contractTag40s[contractAddr] = encodeTag40Base36(bytes);
+          contractTags[contractAddr] = hex(bytes.subarray(0, 32));
+        }
+      } else if (hex32Re.test(clean) && !/^0+$/.test(clean)) {
+        const rawHex = clean.toLowerCase();
+        contractTags[contractAddr] = rawHex;
+        contractTag40s[contractAddr] = formatTag40(rawHex, chainId, contractAddr);
+      }
+    };
     if (fortMeta?.contractTags && typeof fortMeta.contractTags === 'object') {
       for (const [k, v] of Object.entries(fortMeta.contractTags)) {
-        if (fortAddrRe.test(k) && typeof v === 'string' && hex32Re.test(v)) {
-          contractTags[k] = v.toLowerCase();
-        }
+        recordVerifiedTag(k, v);
+      }
+    }
+    if (fortMeta?.contractTag40s && typeof fortMeta.contractTag40s === 'object') {
+      for (const [k, v] of Object.entries(fortMeta.contractTag40s)) {
+        recordVerifiedTag(k, v);
       }
     }
 
@@ -322,9 +374,11 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
     return {
       chainId,
       account,
+      publicKeyHex,
       shieldedDisplayId,
       shieldedRecipientHash,
       contractTags,
+      contractTag40s,
       e2eSuite: 'x25519-mlkem1024',
       code:check.slice(0,4)+'-'+check.slice(4),
       disconnect() {
@@ -350,6 +404,93 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
         if (reply.error) throw new Error('Honeypot declined or could not complete the call.');
         requireValid(typeof reply.result === 'string' && /^(?:0x)?[a-f0-9]{64}$/i.test(reply.result));
         return reply.result.toLowerCase().replace(/^0x/,'');
+      },
+      async callContract({ to, data, gasLimit = 4000000, payoutSlots }) {
+        requireValid(active && Date.now() < expires && typeof to === 'string' && /^fort1[a-z0-9]{58}$/.test(to));
+        const dataArr = Array.from(data instanceof Uint8Array ? data : new Uint8Array(data));
+        requireValid(dataArr.length >= 4 && dataArr.length <= 65536);
+        const requestId = id();
+        const txParam = {
+          to,
+          data: dataArr,
+          value: '0',
+          gas_limit: gasLimit,
+          chain_id: chainId,
+          genesis_hash,
+          rpc_url: rpcUrl,
+          ...(Array.isArray(payoutSlots) && payoutSlots.length > 0 ? { payout_slots: payoutSlots } : {}),
+        };
+        await publish(session, { type: 'wc_session_request', id: requestId, chainId: chain, method, params: [txParam] }, sessionAbort.signal);
+        const reply = await receive(
+          session,
+          b => b.type === 'wc_session_response' && b.id === requestId,
+          () => { active = false; sessionAbort.abort(new Error('Honeypot disconnected.')); onDisconnect?.(); },
+          sessionAbort.signal
+        );
+        if (reply.error) throw new Error(reply.error?.message || 'Honeypot declined or could not complete the call.');
+        const txHash = typeof reply.result === 'string' ? reply.result : reply.result?.tx_hash;
+        requireValid(typeof txHash === 'string' && /^(?:0x)?[a-f0-9]{64}$/i.test(txHash));
+        return txHash.toLowerCase().replace(/^0x/, '');
+      },
+      async signMessage(message) {
+        requireValid(active && Date.now() < expires && typeof message === 'string' && message.length > 0);
+        const requestId = id();
+        await publish(
+          session,
+          { type: 'wc_session_request', id: requestId, chainId: chain, method: signMessageMethod, params: [message, account] },
+          sessionAbort.signal
+        );
+        const reply = await receive(
+          session,
+          b => b.type === 'wc_session_response' && b.id === requestId,
+          () => { active = false; sessionAbort.abort(new Error('Honeypot disconnected.')); onDisconnect?.(); },
+          sessionAbort.signal
+        );
+        if (reply.error) throw new Error(reply.error?.message || 'Honeypot declined the message signature.');
+        requireValid(typeof reply.result === 'string' && /^(?:0x)?[a-f0-9]{6618}$/i.test(reply.result));
+        return reply.result.toLowerCase().replace(/^0x/, '');
+      },
+      async getTag40(contractAddr) {
+        requireValid(active && Date.now() < expires && typeof contractAddr === 'string' && fortAddrRe.test(contractAddr));
+        if (contractTag40s[contractAddr]) return contractTag40s[contractAddr];
+        if (contractTags[contractAddr]) {
+          const derived = formatTag40(contractTags[contractAddr], chainId, contractAddr);
+          contractTag40s[contractAddr] = derived;
+          return derived;
+        }
+        const requestId = id();
+        await publish(
+          session,
+          {
+            type: 'wc_session_request',
+            id: requestId,
+            chainId: chain,
+            method: getTag40Method,
+            params: [{ contract: contractAddr, chain_id: chainId }],
+          },
+          sessionAbort.signal
+        );
+        const reply = await receive(
+          session,
+          b => b.type === 'wc_session_response' && b.id === requestId,
+          () => { active = false; sessionAbort.abort(new Error('Honeypot disconnected.')); onDisconnect?.(); },
+          sessionAbort.signal
+        );
+        if (reply.error) throw new Error(reply.error?.message || 'Honeypot declined the tag40 request.');
+        const res = reply.result;
+        const candidate = typeof res === 'string'
+          ? res
+          : (typeof res?.tag40 === 'string'
+            ? res.tag40
+            : (typeof res?.tag40Hex === 'string'
+              ? res.tag40Hex
+              : (typeof res?.rawTag32 === 'string'
+                ? res.rawTag32
+                : (typeof res?.raw_tag === 'string' ? res.raw_tag : null))));
+        requireValid(typeof candidate === 'string');
+        recordVerifiedTag(contractAddr, candidate);
+        requireValid(typeof contractTag40s[contractAddr] === 'string');
+        return contractTag40s[contractAddr];
       }
     };
   } finally {

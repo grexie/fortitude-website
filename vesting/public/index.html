@@ -100,27 +100,27 @@
       <div>
         <span>Grexie Treasury (10%)</span>
         <strong>10,000,000 <small>FORT</small></strong>
-        <p>Sole 10-year exception (1M genesis, 900k/yr)</p>
+        <p>8.5M Development (10y: 850K genesis, 765K/yr) · 1M Investor Pool (180d, irrevocable) · 500K Advisory Pool (4y, revocable unvested)</p>
       </div>
     </section>
 
     <section class="chart" aria-label="Vesting schedule">
       <div class="summary">
         <div class="kicker" id="display">Schedule preview</div>
-        <h2><span id="total">4,000,000</span> <small>FORT</small></h2>
-        <p id="explain">10% available at genesis (1M Grexie + 3M Grants DAO)</p>
+        <h2><span id="total">3,850,000</span> <small>FORT</small></h2>
+        <p id="explain">10% available at genesis (850K Grexie Dev + 3M Grants DAO; 1.5M in Advisory &amp; Investor pools)</p>
         <dl>
           <div>
             <dt>Time-locked</dt>
-            <dd id="locked">36,000,000</dd>
+            <dd id="locked">34,650,000</dd>
           </div>
           <div>
             <dt>Released on-chain</dt>
             <dd id="releasedTotal">—</dd>
           </div>
           <div>
-            <dt>Total vesting</dt>
-            <dd>40,000,000</dd>
+            <dt>Scheduled vesting</dt>
+            <dd>38,500,000</dd>
           </div>
         </dl>
       </div>
@@ -128,17 +128,17 @@
       <div class="curve">
         <div class="curve-label">
           <div class="curve-title-row">
-            <strong>Combined vested share (40M)</strong>
+            <strong>Combined scheduled vesting (38.5M)</strong>
             <button type="button" id="backToLive" class="live-reset-btn" hidden>Back to live</button>
           </div>
           <output id="percent" for="at">10%</output>
         </div>
         <!-- Piecewise-linear 20y trajectory inside proportional 560x220 viewBox:
-             Plot bounds: x in [44, 548] (504px), y in [16, 204] (188px)
-             Y0:   4.00M -> (44, 185.2)
-             Y10: 26.50M -> (296, 79.45) [Grexie 10y completes at 10M; DAO at 16.5M]
-             Y20: 40.00M -> (548, 16)    [DAO 20y completes at 30M] -->
-        <svg viewBox="0 0 560 220" role="img" aria-label="Piecewise-linear vesting from 4 million FORT at genesis to 26.5 million at year ten and 40 million at year twenty">
+             Plot bounds: x in [44, 548] (504px), y in [16, 204] (188px), scale 0..38.5M
+             Y0:   3.85M -> (44, 185.2)
+             Y10: 25.00M -> (296, 81.92) [Grexie Dev 10y completes at 8.5M; DAO at 16.5M]
+             Y20: 38.50M -> (548, 16)    [DAO 20y completes at 30M] -->
+        <svg viewBox="0 0 560 220" role="img" aria-label="Piecewise-linear vesting from 3.85 million FORT at genesis to 25 million at year ten and 38.5 million at year twenty">
           <defs>
             <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
               <stop stop-color="#4e2a9e" stop-opacity=".14"/>
@@ -150,19 +150,19 @@
             <path d="M44 16V204 M170 16V204 M296 16V204 M422 16V204 M548 16V204"/>
           </g>
           <g class="chart-axis" fill="#71717a" font-size="11" text-anchor="end">
-            <text x="32" y="20">40M</text>
-            <text x="32" y="67">30M</text>
-            <text x="32" y="114">20M</text>
-            <text x="32" y="161">10M</text>
+            <text x="32" y="20">38.5M</text>
+            <text x="32" y="67">28.9M</text>
+            <text x="32" y="114">19.3M</text>
+            <text x="32" y="161">9.6M</text>
             <text x="32" y="208">0</text>
           </g>
-          <!-- Grants DAO 20y (3M -> 30M: y=189.9 -> y=63) -->
-          <path d="M44 189.9L548 63" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
-          <!-- Grexie 10y (1M -> 10M at Y10, flat to Y20: y=199.3 -> y=157) -->
-          <path d="M44 199.3L296 157L548 157" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
-          <!-- Combined 40M piecewise fill & line -->
-          <path d="M44 185.2L296 79.45L548 16V204H44Z" fill="url(#fill)"/>
-          <path d="M44 185.2L296 79.45L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+          <!-- Grants DAO 20y (3M -> 30M: y=189.35 -> y=57.51) -->
+          <path d="M44 189.35L548 57.51" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity="0.65"/>
+          <!-- Grexie Dev 10y (850K -> 8.5M at Y10, flat to Y20: y=199.85 -> y=162.49) -->
+          <path d="M44 199.85L296 162.49L548 162.49" stroke="#71717a" stroke-width="1.6" stroke-dasharray="4 4" fill="none" opacity="0.75"/>
+          <!-- Combined 38.5M piecewise fill & line -->
+          <path d="M44 185.2L296 81.92L548 16V204H44Z" fill="url(#fill)"/>
+          <path d="M44 185.2L296 81.92L548 16" stroke="#4e2a9e" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
           <path id="guide" d="M44 185.2V204" stroke="#111113" stroke-width="1.25" stroke-dasharray="3 3"/>
           <circle id="marker" cx="44" cy="185.2" r="5.5" fill="#ffffff" stroke="#111113" stroke-width="2.5"/>
         </svg>
@@ -171,9 +171,9 @@
           <div class="ticks"><span>Genesis</span><span>Year 5</span><span>Year 10</span><span>Year 15</span><span>Year 20</span></div>
         </div>
         <div class="legend">
-          <span><i class="swatch combined"></i>Combined (40M)</span>
+          <span><i class="swatch combined"></i>Combined (38.5M)</span>
           <span><i class="swatch dao"></i>Grants DAO (30M · 20y)</span>
-          <span><i class="swatch grexie"></i>Grexie (10M · 10y)</span>
+          <span><i class="swatch grexie"></i>Grexie Dev (8.5M · 10y)</span>
         </div>
       </div>
     </section>
@@ -188,7 +188,22 @@
       <div id="rows"></div>
     </section>
 
-    <p class="fine">Ten percent of each pool unlocks at genesis (1M Grexie Development Treasury automatically released into Grexie's shielded wallet at Block 0 on genesis + 3M Fortitude Grants DAO: 1.5M Ecosystem, 600K Community Adoption, 700K Security &amp; Research, 200K Sponsored Transactions). The remaining 90% vests continuously over consensus block time: 10 years for Grexie Development Treasury (Role 0, direct shielded payout) and 20 years for the four ring-fenced Grants DAO pools (Roles 1–4). <code>FortitudeGrantsDAO</code> automatically claims any outstanding vested funds from Pools 1–4 via the native protocol-enforced <code>FORT101V</code> intercept whenever proposals are submitted or awarded—no manual Release click is required, while manual <code>release()</code> remains supported as an optional permissionless poke sharing the exact same on-chain <code>RELEASED</code> counter. Pool 4 (Sponsored Transactions) is non-extractable and restricted to DAO-approved FIP-103 fee sponsorship grants. Permissionless network rewards (60M FORT) are enabled on V13+ consensus (FIP-110 / FIP-112) and activate once storage providers register and settle Epoch 1.</p>
+    <section class="pools-section" id="grexiePools" aria-label="Grexie Advisory and Investor Pools">
+      <div class="heading">
+        <h2>Grexie Advisory &amp; Investor Pools (1.5M FORT)</h2>
+        <span class="pool-subhead">Immutable Block-0 custody · Native tag40 (ft1…) · 0% initial · Confidential withdrawals</span>
+      </div>
+
+      <div id="poolSummaryGrid" class="pool-summary-grid"></div>
+
+      <div id="walletIdentityBar" class="wallet-id-bar ph-no-capture" data-pii="true" hidden></div>
+
+      <div id="myPoolGrants" class="my-grants-panel ph-no-capture" data-pii="true" hidden></div>
+
+      <div id="adminPoolManager" class="admin-pool-panel ph-no-capture" data-pii="true" hidden></div>
+    </section>
+
+    <p class="fine">Ten percent of each time-locked treasury pool unlocks at genesis (850K Grexie Development Treasury automatically released into Grexie's shielded wallet at Block 0 on genesis + 3M Fortitude Grants DAO: 1.5M Ecosystem, 600K Community Adoption, 700K Security &amp; Research, 200K Sponsored Transactions). Fifteen percent of Grexie's 10M share (1.5M FORT) is physically ring-fenced at Block 0 in two immutable non-upgradable <code>GrexieVestingPool</code> custody contracts with zero admin drain: the <strong>Grexie Advisory Pool</strong> (500K FORT: 0% initial, 30-day cliff on Mainnet / 0-day cliff on Maranaia, 4-year linear vesting from each advisor's start date, revocable unvested only while permanently preserving vested FORT) and the <strong>Grexie Investor Pool</strong> (1M FORT: 0% initial, 30-day cliff on Mainnet / 0-day cliff on Maranaia, 180-day linear vesting, strictly irrevocable once added). The remaining 90% of Role 0 (7.65M) vests over 10 years and the remaining 90% of Pools 1–4 (27M) vests over 20 years. <code>FortitudeGrantsDAO</code> automatically claims outstanding vested funds from Pools 1–4 via <code>FORT101V</code> on proposal submit/award, while Pool 4 (Sponsored Transactions) is non-extractable and restricted to DAO-approved FIP-103 fee sponsorship grants. Permissionless network rewards (60M FORT) are enabled on V13+ consensus (FIP-110 / FIP-112).</p>
 
     <noscript>Enable JavaScript to inspect live on-chain vesting state or connect Honeypot.</noscript>
 

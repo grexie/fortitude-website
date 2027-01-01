@@ -1307,7 +1307,7 @@ fn render_blog_shell(
   <link rel="canonical" href="https://fortitude.grexie.com/{canonical_path}">
   <link rel="alternate" type="application/rss+xml" title="Fortitude Blog" href="https://fortitude.grexie.com/blog/rss.xml">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/reader.css?v=10">
+  <link rel="stylesheet" href="/reader.css?v=11">
   <script src="/console-guard.js"></script>
   <script defer src="/reader.js?v=4"></script>
   <script defer src="/posthog.js"></script>

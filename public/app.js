@@ -83,7 +83,7 @@
         { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
         { kem_alg: 2, kem_ct_bytes: 1568, ephemeral_tag: "0x" + randHex(4), ciphertext_bytes: 144, mac: "0x" + randHex(8) + "..." },
       ],
-      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.9.0 V17: 110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf at q=54; 100.39b proven / 104.75b conjectured Batch1024 union sum via in-circuit batch_pow + ood_pow + lookup_pow, zero trusted setup)",
+      witness_proof: "Plonky3 KoalaBear + Poseidon2 FRI ZK-STARK (v0.9.4 V17: 110.92 bits proven Johnson LDR / 114.97 bits conjectured single-leaf at q=54; 100.39b proven / 104.75b conjectured Batch1024 union sum via in-circuit batch_pow + ood_pow + lookup_pow, zero trusted setup)",
       sender_address: null,
       recipient_address: null,
       plaintext_amount: null,
@@ -133,6 +133,7 @@
       {
         "block-height()": 10482,
         "block-timestamp()": 1766102400300,
+        "caller-tag40()": isEphemeral ? "ft1... (ephemeral, chain+contract checksummed)" : "ft1... (contract-scoped tag40, verified by Solid VM)",
         "caller-tag()": isEphemeral ? "0x" + randHex(32) : staticScopedTag,
         "attached-value-commitment()": "0x" + randHex(32),
         "disclosed-value-le()": null,
@@ -325,7 +326,7 @@
     const native = assetField.value === "FORT_SHIELDED";
     targetField.placeholder = native
       ? "forts3:… shielded payment address (ML-KEM-1024)"
-      : "64-character tag32";
+      : "ft1… Base36 tag40 (65 chars) or 64-char hex raw tag";
     faucetBtnEl.textContent = native
       ? "Sign in with GitHub & claim 0.5 FORT"
       : "Sign in with GitHub & claim 10 tFRC20";
@@ -573,14 +574,16 @@
       return;
     }
     const validShielded = /^forts3:[A-Za-z0-9_-]{2140}$/.test(target);
+    const validTag40 = /^(?:ft1|FT1)[0-9a-zA-Z]{62}$/.test(target);
+    const validHexTag = /^(?:0x)?(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{80})$/.test(target);
     if (
       native
         ? !validShielded
-        : asset !== "FRC20" || !/^[0-9a-fA-F]{64}$/.test(target)
+        : asset !== "FRC20" || (!validTag40 && !validHexTag)
     ) {
       faucetOutEl.textContent = native
         ? "Enter the full 2,147-char FIP-118 ML-KEM-1024 forts3: shielded payment address from your wallet (legacy forts2:/forts1: addresses are rejected on Protocol V16+)."
-        : "Enter your 64-character hexadecimal tFRC20 holder tag.";
+        : "Enter your 65-character ft1… Base36 tag40 (or 80-char/64-char hex tag) for tFRC20.";
       return;
     }
     let parsedAuthUrl;

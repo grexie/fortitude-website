@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fortitude (FORT) v0.9.3 | Testnet Faucet &amp; Live Contracts</title>
+  <title>Fortitude (FORT) v0.9.4 | Testnet Faucet &amp; Live Contracts</title>
   <meta name="description" content="Claim 0.5 shielded FORT and 10 tFRC20 per 24h via GitHub login on Fortitude Maranaia Testnet (Chain 4314, Protocol V17 Multi-Operator BFT) and inspect Chain 4314 reference contract standards and prover provenance." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/engineering/faucet/" />
@@ -11,21 +11,21 @@
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
-  <meta property="og:title" content="Fortitude (FORT) v0.9.3 | Testnet Faucet &amp; Chain 4314 Reference Contracts" />
-  <meta property="og:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.9.0 Maranaia Chain 4314 (Protocol V17 BFT) and inspect Chain 4314 reference deployments and client prover provenance." />
+  <meta property="og:title" content="Fortitude (FORT) v0.9.4 | Testnet Faucet &amp; Chain 4314 Reference Contracts" />
+  <meta property="og:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.9.4 Maranaia Chain 4314 (Protocol V17 BFT) and inspect Chain 4314 reference deployments and client prover provenance." />
   <meta property="og:url" content="https://fortitude.grexie.com/engineering/faucet/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.9.0 Maranaia Chain 4314 faucet and contract deployments" />
+  <meta property="og:image:alt" content="Fortitude v0.9.4 Maranaia Chain 4314 faucet and contract deployments" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Fortitude (FORT) v0.9.3 | Testnet Faucet &amp; Chain 4314 Reference Contracts" />
-  <meta name="twitter:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.9.0 Maranaia Chain 4314 (Protocol V17 BFT) and inspect Chain 4314 reference deployments and client prover provenance." />
+  <meta name="twitter:title" content="Fortitude (FORT) v0.9.4 | Testnet Faucet &amp; Chain 4314 Reference Contracts" />
+  <meta name="twitter:description" content="Request 0.5 shielded FORT or 10 tFRC20 on Fortitude v0.9.4 Maranaia Chain 4314 (Protocol V17 BFT) and inspect Chain 4314 reference deployments and client prover provenance." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.9.0 Maranaia Chain 4314 faucet and contract deployments" />
-  <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
+  <meta name="twitter:image:alt" content="Fortitude v0.9.4 Maranaia Chain 4314 faucet and contract deployments" />
+  <link rel="stylesheet" href="/styles.2485a3f8510a.css" />
   <script src="/console-guard.js"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>
@@ -65,7 +65,7 @@
       <div class="page-breadcrumb">
         <a href="/">Home</a> <span>/</span> <a href="/engineering/">Engineering</a> <span>/</span> <span>Testnet Faucet</span>
       </div>
-      <div class="eyebrow">Fortitude v0.9.3 (Maranaia Chain 4314, Protocol V17)</div>
+      <div class="eyebrow">Fortitude v0.9.4 (Maranaia Chain 4314, Protocol V17)</div>
       <h1>Get shielded FORT or testnet FRC-20.</h1>
       <p>Request shielded native <code>FORT</code> (18 decimals, Protocol V17 Multi-Operator BFT KoalaBear + Poseidon2 shielded-only) or the testnet <strong>FRC-20</strong> token (<code>tFRC20</code>: <code>uint256</code>, SVG <code>iconUrl()</code>, FIP-4 <code>SHA3-256</code> selectors) from <code>rpc.testnet-maranaia.fortitude.grexie.com</code>, or launch the self-custodial wallet at <a href="https://honeypot.grexie.com" target="_blank" rel="noopener">honeypot.grexie.com</a>.</p>
     </div>
@@ -79,12 +79,12 @@
             <h3>Testnet Faucet &amp; Network Identity</h3>
             <span class="badge-pending" id="faucet-net-status">CHECKING RPC…</span>
           </div>
-          <p class="faucet-sub"><strong>Chain 4314 Maranaia Testnet (v0.9.0 · Protocol V17 BFT):</strong> Clean 4-validator multi-AZ BFT committee (<code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <code>ML-KEM-1024</code> P2P mesh (with hybrid <code>X25519MLKEM768</code> TLS 1.3 transport), hardened V17 FRI STARKs (<code>110.92</code> bits proven LDR / <code>114.97</code> bits conjectured single-leaf <code>FortV05KoalaAir</code> at <code>q = 54</code>; <code>100.39</code> bits proven / <code>104.75</code> bits conjectured <code>Batch1024</code> composite union sum), active <strong><code>FIP-115</code></strong> shielded contract custody (<code>1,813 B</code> <code>ML-KEM-1024</code> envelopes), <strong><code>FIP-117</code></strong> native deferred execution (Option 1 full burn on wallet/sponsor timers), transparent <strong><code>FORT101V</code></strong> DAO vesting auto-claim, creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> cloning, <strong><code>FIP-104</code></strong> certified <code>/supply</code>, and <strong><code>FIP-114</code> Level 2</strong> <code>FTL2ST02</code> programmable circuits (<code>MAX_L2_PROOF_BYTES = 262_144</code>).</p>
+          <p class="faucet-sub"><strong>Chain 4314 Maranaia Testnet (v0.9.4 · Protocol V17 BFT):</strong> Clean 4-validator multi-AZ BFT committee (<code>eu-west-2a/b/c</code>, strict <code>3</code>-of-<code>4</code> quorum, <code>certificates_complete: true</code> from Block 1) over an encrypted <code>ML-KEM-1024</code> P2P mesh (with hybrid <code>X25519MLKEM768</code> TLS 1.3 transport), hardened V17 FRI STARKs (<code>110.92</code> bits proven LDR / <code>114.97</code> bits conjectured single-leaf <code>FortV05KoalaAir</code> at <code>q = 54</code>; <code>100.39</code> bits proven / <code>104.75</code> bits conjectured <code>Batch1024</code> composite union sum), native contract+chain-checksummed <strong><code>tag40</code></strong> (<code>ft1…</code> Base36), active <strong><code>FIP-115</code></strong> shielded contract custody (<code>1,813 B</code> <code>ML-KEM-1024</code> envelopes), <strong><code>FIP-117</code></strong> native deferred execution (Option 1 full burn on wallet/sponsor timers), self-governed <strong><code>FIP-1967</code> <code>DaoUpgradeProxy</code></strong>, transparent <strong><code>FORT101V</code></strong> DAO vesting auto-claim, Block-0 immutable <strong>Grexie Advisory &amp; Investor Pools</strong>, creator-only <code>0x00000000</code> init &amp; <code>FORTCLN1</code> cloning, <strong><code>FIP-104</code></strong> certified <code>/supply</code>, and <strong><code>FIP-114</code> Level 2</strong> <code>FTL2ST02</code> programmable circuits (<code>MAX_L2_PROOF_BYTES = 262_144</code>).</p>
           <div class="faucet-form">
             <label class="f-label" for="faucet-asset">Testnet asset (Protocol V17 BFT, native FORT is shielded only)</label>
             <select id="faucet-asset" class="f-input">
               <option value="FORT_SHIELDED" selected>Shielded Native FORT (0.5 FORT, forts3:… (ML-KEM-1024))</option>
-              <option value="FRC20">FRC-20 Test Token: tFRC20 (10 tFRC20, pseudonymous 64-char hex tag32)</option>
+              <option value="FRC20">FRC-20 Test Token: tFRC20 (10 tFRC20, pseudonymous ft1… Base36 tag40)</option>
             </select>
 
             <p>Token tags are pseudonymous. Token amounts and call data are public. FORT requires a shielded address.</p>
@@ -103,17 +103,17 @@
             <h3 class="icon-heading"><img src="/tokens/tfrc20.svg" width="22" height="22" alt="tFRC20" />Reference tFRC20 Contract (FRC-20)</h3>
             <a class="wit-pill active" href="/specs/FRC-20.md" target="_blank" rel="noopener">Read FRC-20.md</a>
           </div>
-          <p class="faucet-sub"><strong>Live Maranaia Deployment:</strong> Deployed at <code>fort16pjddt6qg889d0cfch0mt4vhzn0ztzs0yt0g44wq44960fucq58sjp2lkz</code> (<code>26,139 B</code>, code hash <code>0fb40885728d8ec4…</code>, Block <code>1142</code>, <code>configureFaucet</code> Block <code>1148</code>); native <code>0.5 FORT</code> shielded drips are active on <code>GET /faucet/info</code> and on-chain <code>10 tFRC20</code> drips are active via <code>faucetDrip(tag32)</code>. Supports <code>uint256</code> (18 decimals), pseudonymous <code>tag32</code> balances (visible token calldata), SVG <code>iconUrl()</code>, <strong>FRC-165</strong> IDs <code>0xb03c3088</code> (<code>IFRC20</code>) &amp; <code>0xfd46568b</code> (<code>IFRC20Push</code>), and <strong>FIP-4</strong> selectors.</p>
+          <p class="faucet-sub"><strong>Live Maranaia Deployment (<code>v0.9.4</code> <code>tag40</code>):</strong> Deployed at <code>fort16pjddt6qg889d0cfch0mt4vhzn0ztzs0yt0g44wq44960fucq58sjp2lkz</code> (<code>26,139 B</code>, code hash <code>0fb40885728d8ec4…</code>); native <code>0.5 FORT</code> shielded drips are active on <code>GET /faucet/info</code> and on-chain <code>10 tFRC20</code> drips use <code>transfer(tag40,uint256)</code> (<code>0x0983a48d</code>) or <code>faucetDrip(tag40)</code> (<code>0xa731138a</code>). Supports <code>uint256</code> (18 decimals), contract+chain-checksummed pseudonymous <code>tag40</code> (<code>ft1…</code> Base36) balances (visible token calldata), SVG <code>iconUrl()</code>, <strong>FRC-165</strong> IDs <code>0x4b0d7034</code> (<code>IFRC20</code>) &amp; <code>0x5c766278</code> (<code>IFRC20Push</code>), and <strong>FIP-4</strong> selectors.</p>
           <ul class="crate-list">
             <li><code>0x07ba2a17 name(), 0x231782d8 symbol()</code><span>Canonical UTF-8 token name &amp; ticker symbol.</span></li>
             <li><code>0x5d1fb5f9 decimals(), 0x2ad397d8 iconUrl()</code><span>18 decimal places + SVG token icon URL (<code>/tokens/tfrc20.svg</code>).</span></li>
-            <li><code>0x1f1881f8 totalSupply(), 0x8dfff6ad balanceOf(tag32)</code><span>Checked <code>uint256</code> supply &amp; public <code>b:&lt;tag32&gt;</code> balance lookup.</span></li>
-            <li><code>0x3b1f033a transfer(tag32,uint256)</code><span>Debits <code>caller_tag()</code> and credits recipient <code>tag32</code> with exact conservation.</span></li>
-            <li><code>0x6572bdbb approve, 0x9078e1e9 allowance, 0xbfaf925b transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over pseudonymous 32-byte tags.</span></li>
-            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code> &amp; <code>0xb03c3088</code>).</span></li>
+            <li><code>0x1f1881f8 totalSupply(), 0x900a5b6b balanceOf(tag40)</code><span>Checked <code>uint256</code> supply &amp; public <code>b:&lt;raw_tag&gt;</code> balance lookup verified via <code>tag40</code>.</span></li>
+            <li><code>0x0983a48d transfer(tag40,uint256)</code><span>Debits <code>caller_tag40()</code> and credits checksum-verified recipient <code>tag40</code> (<code>ft1…</code>) with exact conservation.</span></li>
+            <li><code>0x3ae532dd approve, 0xc6a48dc1 allowance, 0x62bc3bd8 transferFrom</code><span>Full ERC-20 delegated <code>uint256</code> transfer semantics over contract+chain-checksummed 40-byte tags.</span></li>
+            <li><code>0x80ada41b supportsInterface(bytes4)</code><span>FRC-165 introspection (returns <code>true</code> for <code>0x80ada41b</code>, <code>0x4b0d7034</code> &amp; <code>0x5c766278</code>).</span></li>
           </ul>
           <div class="card-meta">
-            Forlica Compiler: <a href="/specs/FORLICA.md" target="_blank" rel="noopener" class="meta-link">forc &gt;= 0.9.0 (.for → .wasm/.solid)</a> |
+            Forlica Compiler: <a href="/specs/FORLICA.md" target="_blank" rel="noopener" class="meta-link">forc &gt;= 0.9.4 (.for → .wasm/.solid)</a> |
             SDK: <a href="https://github.com/grexie/libfortitude" target="_blank" rel="noopener" class="meta-link">libfortitude</a> (MIT)
           </div>
         </div>
@@ -126,12 +126,12 @@
             <h3>FIP-114 L2, FIP-115 Custody &amp; Reference Contracts (Chain 4314)</h3>
             <a class="wit-pill" href="/specs/FIXTURES.json" target="_blank" rel="noopener">FIXTURES.json</a>
           </div>
-          <p class="faucet-sub"><strong>Live Maranaia Deployments (<code>v0.9.3</code> · Protocol V17):</strong> The 5 genesis <code>FIP-101</code> vesting contracts, fresh <code>v0.9.3</code> <code>FortitudeGrantsDAO</code> (<code>fort1jtayf3yme06e4d58znjxgk0yk8znkullhpym23xfypd4jnyj78sq6u4ww7</code>), and all 9 reference contracts (<code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> binding, <code>262,144 B</code> / <code>256 KiB</code> proof cap, and updated <code>FRC-134</code>/<code>FRC-4634</code> v2 interface IDs) are live and verified on Chain <code>4314</code>.</p>
+          <p class="faucet-sub"><strong>Live Maranaia Deployments (<code>v0.9.4</code> · Protocol V17):</strong> The 5 genesis <code>FIP-101</code> vesting contracts, self-governed <code>FIP-1967</code> <code>DaoUpgradeProxy</code> for <code>FortitudeGrantsDAO</code> (<code>fort1y58r73t770q4scmjg5mr68p0gdes5qm9xvm8nwxk8cdfu7a6w4eq7a4f3h</code> → impl <code>fort1rfxt8h372nyfnrt8r80hx9r2t24qhvtjxmst2f5zzm8l0muzx8wq860xnh</code>), immutable Block-0 <code>GrexieAdvisoryPool</code> (<code>fort1gwf3n5e83anvjfshezm6emh8lvye54acydph3plw5q08v8q6gasqzww66g</code>, <code>500K FORT</code>) and <code>GrexieInvestorPool</code> (<code>fort12gnftuytx3x4ktqynkrmavq7chvpa3jpe7ceqwc0lssvcyre5d0s5arcxu</code>, <code>1M FORT</code>), and all 9 reference contracts (<code>tag40</code>, <code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> binding, <code>262,144 B</code> / <code>256 KiB</code> proof cap, and updated <code>FRC-134</code>/<code>FRC-4634</code> v2 interface IDs) are live and verified on Chain <code>4314</code>.</p>
           <ul class="crate-list">
             <li><a href="/specs/FRC-34.md" target="_blank" rel="noopener"><code>FRC-34 (0x8aca7b37)</code></a><span>Shielded-Map Fungible Token + private KV (<code>fort13lthfwl04lewakv70cx9j8a0q09avx0tf7c3hnx839q8e7gxdhwqakqksa</code>, <code>22,348 B</code>)</span></li>
             <li><a href="/specs/FRC-734.md" target="_blank" rel="noopener"><code>FRC-734 (0x08239655)</code></a><span>Shielded-Map NFT (<code>fort1fmwq0ggywkj4fsfr99757mhvwdk6pjypc5qq7xfcz7lmkdggxhcqjneqw2</code>, <code>16,782 B</code>)</span></li>
             <li><a href="/specs/FRC-3455.md" target="_blank" rel="noopener"><code>FRC-3455 (0x3460c4e6)</code></a><span>Atomic Multi-Class Batch Integer Standard (<code>fort1dknncz44s5ttc2qfxp9h3pypd33hek6u0xwx54u3kuh35vhzlf6svj0qj7</code>, <code>21,401 B</code>)</span></li>
-            <li><a href="/specs/FRC-2634.md" target="_blank" rel="noopener"><code>FRC-2634 (0xccd20671)</code></a><span>Deadline-Hiding Gasless Permit + Scoped/Revocable (<code>0x797eaa0c</code>, <code>0x32342f83</code>; <code>fort1gxw5jknk2xhtdapsdn6rxznlz8fuvwu2hyh8a2fu2ylg8smyh5gquz5v69</code>, <code>15,553 B</code>)</span></li>
+            <li><a href="/specs/FRC-2634.md" target="_blank" rel="noopener"><code>FRC-2634 (0xccd20671)</code></a><span>Deadline-Hiding Gasless Permit + Scoped/Revocable (<code>0x3d5937a6</code>, <code>0x32342f83</code>; <code>fort1gxw5jknk2xhtdapsdn6rxznlz8fuvwu2hyh8a2fu2ylg8smyh5gquz5v69</code>, <code>15,553 B</code>)</span></li>
             <li><a href="/specs/FRC-4634.md" target="_blank" rel="noopener"><code>FRC-4634 v2 (0xd01e70db)</code></a><span>Shielded Tokenized Vault with circuit-bound <code>minAssetsOut</code> (<code>fort1kq2dj647hq5ajrew37gjm9p769gu5khfjwtrmxywlq0c0wg4x5kqx3n2gr</code>, <code>24,669 B</code>)</span></li>
             <li><a href="/specs/FIP-115.md" target="_blank" rel="noopener"><code>FIP-115 Custody Vault</code></a><span>Host-enforced shielded custody + <code>ReservedBucket</code>s (<code>fort1kgfcfpsshch5qv855naprmjmgn0ccxujpqp0m94tj27xr4g8yarqdn6qwn</code>, <code>19,453 B</code>)</span></li>
             <li><a href="/specs/FRC-134.md" target="_blank" rel="noopener"><code>FRC-134 v2 (0xb198c790)</code></a><span>Decentralised settlement contract atop <code>FIP-115</code> custody with v2 veto digest (<code>fort1lzwuzjtu0dxly763c6jkc62q52q88c2z68scjcw8mpj4p37uwugq57ctdp</code>, <code>64,363 B</code>)</span></li>
@@ -144,11 +144,11 @@
             <h3>Client Prover &amp; Endpoint Provenance</h3>
             <a class="wit-pill" href="https://github.com/grexie/fortitude/releases" target="_blank" rel="noopener">Releases</a>
           </div>
-          <p class="faucet-sub">Every browser and CLI prover artifact is SHA-256 pinned in <code>specs/FIXTURES.json</code> and <code>libfortitude</code>. Prebuilt <code>v0.9.0</code> binaries (<code>linux-amd64</code>, <code>linux-arm64</code>, <code>darwin-arm64</code>) ship with <code>SHA256SUMS.txt</code>.</p>
+          <p class="faucet-sub">Every browser and CLI prover artifact is SHA-256 pinned in <code>specs/FIXTURES.json</code> and <code>libfortitude</code>. Prebuilt <code>v0.9.4</code> binaries (<code>linux-amd64</code>, <code>linux-arm64</code>, <code>darwin-arm64</code>) ship with <code>SHA256SUMS.txt</code>.</p>
           <ul class="crate-list">
             <li><code>Public Testnet RPC</code><span><code>https://rpc.testnet-maranaia.fortitude.grexie.com</code> (JSON-RPC 2.0, REST, WebSocket subscriptions, 40 RPS public / 500 RPS API key)</span></li>
             <li><code>Public P2P DNS Seeds</code><span><code>seed1.testnet-maranaia.fortitude.grexie.com:9665</code>, <code>seed.testnet-maranaia.fortitude.grexie.com:9665</code> (DoS-isolated <code>ML-KEM-1024</code> sentry serving validator-signed <code>FORTSS02</code>/<code>FORTSS01</code> snapshots &amp; <code>FORTAR02</code>/<code>FORTAR01</code> history)</span></li>
-            <li><code>Genesis Hash (Chain 4314)</code><span><code>d3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad</code></span></li>
+            <li><code>Genesis Hash (Chain 4314)</code><span><code>9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec</code></span></li>
             <li><code>fort_zk.wasm (L1 + L2 Wasm Prover)</code><span>Pinned V17 build (<code>q=54</code> / <code>FTL2ST02</code>, <code>overflow-checks=true</code>): <code>1,999,242 B</code>, SHA-256 <code>4c2f15c523508dffb59af3c3183c78d28ec56125d8eb0b1569d94ee49fc6c0ec</code></span></li>
             <li><code>KoalaBear Leaf Verifier ID</code><span>V17 ID: <code>2486bdae7c2066abe348abf729639fc2461f85000c3346f56e716f5d9befdf10</code> (V16 legacy: <code>4e1c8d81a1e2bca57c292b146f56ec4e57e3454b49bf7832f3e13890057aa728</code>)</span></li>
             <li><code>FIP-114 L2 Verifier &amp; Fuel</code><span><code>FTL2ST02</code> / <code>FTL2PF02</code> automatic <code>(chain_id, this.address)</code> binding, <code>256 KiB</code> cap, <code>65,000 + 15,000 * weight + 500/KiB</code></span></li>
@@ -189,6 +189,6 @@
     </div>
   </footer>
 
-  <script src="/app.6e7f50251077.js"></script>
+  <script src="/app.e804774a59c3.js"></script>
 </body>
 </html>

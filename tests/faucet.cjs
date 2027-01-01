@@ -67,13 +67,16 @@ async function run(mode) {
 
   const store = makeStorage();
   let search = "";
-  if (mode === "callback-fort" || mode === "callback-frc20" || mode === "callback-invalid" || mode === "callback-busy" || mode === "throttle-post") {
-    const isFrc20 = mode === "callback-frc20";
+  if (mode === "callback-fort" || mode === "callback-frc20" || mode === "callback-frc20-tag40" || mode === "callback-invalid" || mode === "callback-busy" || mode === "throttle-post") {
+    const isFrc20 = mode === "callback-frc20" || mode === "callback-frc20-tag40";
+    const frcTarget = mode === "callback-frc20-tag40"
+      ? "ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse"
+      : "11".repeat(32);
     store.setItem(
       "fort_faucet_oauth_eng_v1",
       JSON.stringify({
         asset: isFrc20 ? "FRC20" : "FORT_SHIELDED",
-        target: isFrc20 ? "11".repeat(32) : "forts3:" + "B".repeat(2140),
+        target: isFrc20 ? frcTarget : "forts3:" + "B".repeat(2140),
         state: "deadbeef00112233445566778899aabb",
         redirectUri: "https://fortitude.grexie.com/engineering/faucet/",
         ts: Date.now(),
@@ -210,11 +213,16 @@ async function run(mode) {
     assert.equal(body.redirect_uri, "https://fortitude.grexie.com/engineering/faucet/");
     assert.match(get("faucet-output").textContent, /Submitted to the testnet/);
     assert.equal(btn.disabled, false);
-  } else if (mode === "callback-frc20") {
+  } else if (mode === "callback-frc20" || mode === "callback-frc20-tag40") {
     assert.equal(calls.length, 3);
     const body = JSON.parse(calls[2][2]);
     assert.equal(body.asset, "FRC20");
-    assert.equal(body.owner_tag_hex, "11".repeat(32));
+    assert.equal(
+      body.owner_tag_hex,
+      mode === "callback-frc20-tag40"
+        ? "ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse"
+        : "11".repeat(32)
+    );
     assert.equal(body.github_code, "gh_oauth_code_123456");
     assert.match(get("faucet-output").textContent, /Submitted to the testnet/);
   } else if (mode === "callback-invalid" || mode === "callback-busy") {
@@ -258,6 +266,8 @@ async function run(mode) {
       ["FRC20", "x".repeat(64)],
       ["FRC20", "11".repeat(31)],
       ["FRC20", "fort1public"],
+      ["FRC20", "ft1short"],
+      ["FRC20", "ft1" + "!".repeat(62)],
       ["FORT_SHIELDED", "forts1private"],
       ["FORT_SHIELDED", "forts2:" + "B".repeat(1627)],
       ["FORT_SHIELDED", "forts1:" + "A".repeat(1622)],
@@ -266,8 +276,18 @@ async function run(mode) {
       get("faucet-asset").value = asset;
       get("faucet-target").value = target;
       await btn.click();
-      assert.equal(assignedUrl, null, "invalid or legacy forts1:/forts2: targets must never redirect");
+      assert.equal(assignedUrl, null, "invalid or legacy targets must never redirect");
     }
+
+    // Valid ft1... Base36 tag40 initiates GitHub OAuth redirect for FRC20
+    const sampleFt1 = "ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse";
+    get("faucet-asset").value = "FRC20";
+    get("faucet-target").value = sampleFt1;
+    await btn.click();
+    assert(assignedUrl && assignedUrl.startsWith("https://github.com/login/oauth/authorize?"), "valid ft1... tag40 must redirect to GitHub OAuth");
+    assert.equal(JSON.parse(store.getItem("fort_faucet_oauth_eng_v1")).target, sampleFt1);
+    assignedUrl = null;
+    btn.disabled = false;
 
     // Valid forts3: initiates GitHub OAuth authorize redirect with CSRF state in sessionStorage
     get("faucet-asset").value = "FORT_SHIELDED";
@@ -298,6 +318,7 @@ async function run(mode) {
     "fortOnly",
     "callback-fort",
     "callback-frc20",
+    "callback-frc20-tag40",
     "callback-invalid",
     "callback-busy",
     "callback-cancelled",

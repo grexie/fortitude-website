@@ -148,18 +148,49 @@ assert(!fs.readFileSync(path.join(webRoot, "blog", "README.txt"), "utf8").includ
 
 for (const number of [20, 721, 1155]) {
   const txt = fs.readFileSync(path.join(pubDir, "specs", "FRC-" + number + ".md"), "utf8");
-  assert(/pseudonymous/i.test(txt) && txt.includes("`tag32`"), `FRC-${number}.md must document pseudonymous tag32`);
+  assert(txt.includes("`tag40`") && txt.includes("ft1..."), `FRC-${number}.md must document native tag40 (ft1...)`);
 }
+assert(
+  fs.readFileSync(path.join(pubDir, "specs", "FRC-20.md"), "utf8").includes("0x4b0d7034") &&
+  fs.readFileSync(path.join(pubDir, "specs", "FRC-20.md"), "utf8").includes("0x0983a48d"),
+  "FRC-20.md must document v0.9.4 tag40 interface ID 0x4b0d7034 and transfer selector 0x0983a48d"
+);
+assert(
+  engPages.faucet.includes("0x4b0d7034") &&
+  engPages.faucet.includes("0x0983a48d") &&
+  engPages.faucet.includes("tag40") &&
+  engPages.faucet.includes("DaoUpgradeProxy") &&
+  engPages.faucet.includes("GrexieAdvisoryPool") &&
+  engPages.faucet.includes("GrexieInvestorPool") &&
+  !engPages.faucet.includes("0xb03c3088") &&
+  !engPages.faucet.includes("0x3b1f033a"),
+  "engineering/faucet/index.html must use v0.9.4 tag40 selectors (0x4b0d7034 / 0x0983a48d), DaoUpgradeProxy, and Grexie pools"
+);
+assert(
+  engPages.standards.includes("0x4b0d7034") &&
+  engPages.standards.includes("tag40") &&
+  engPages.standards.includes("DaoUpgradeProxy") &&
+  engPages.standards.includes("GrexieAdvisoryPool") &&
+  engPages.standards.includes("GrexieInvestorPool") &&
+  !engPages.standards.includes("0xb03c3088"),
+  "engineering/standards/index.html must use v0.9.4 tag40 interface IDs, DaoUpgradeProxy, and Grexie pools"
+);
+assert(
+  !engPages.overview.includes("3b1f033a") && engPages.overview.includes("0983a48d"),
+  "engineering/index.html CLI call example must use v0.9.4 transfer(tag40,uint256) selector 0983a48d"
+);
 assert(fs.readFileSync(path.join(pubDir, "specs", "FIP-111.md"), "utf8").includes("fort:fip111:appeal:v3:"));
 assert(fip1559.includes("FIP-103") && fip1559.includes("strict single-payer invariant"), "FIP-1559 must document reconciled FIP-103 single-payer invariant");
 
-// 4. Canonical 5-pool 40M FORT DAO v2 FIP-101 manifest verification (MONETARY-012, DOCS-009)
+// 4. Canonical 7-pool 40M FORT DAO v2 + Grexie Advisory/Investor FIP-101 manifest verification (MONETARY-012, DOCS-009)
 const treasuries = JSON.parse(fs.readFileSync(path.join(pubDir, "specs", "FIP-101-treasuries.json"), "utf8"));
 assert.equal(treasuries.schedule_version, "fip101-dao-v2");
 assert.equal(treasuries.total_allocation_fort, 40_000_000);
 assert.deepEqual(Object.keys(treasuries.pools).sort(), [
   "community_adoption",
   "ecosystem_grants",
+  "grexie_advisory_pool",
+  "grexie_investor_pool",
   "grexie_treasury",
   "security_research",
   "sponsored_transactions",
@@ -167,7 +198,9 @@ assert.deepEqual(Object.keys(treasuries.pools).sort(), [
 const poolSum = Object.values(treasuries.pools).reduce((a, p) => a + p.allocation_fort, 0);
 assert.equal(poolSum, 40_000_000);
 const grexiePin = treasuries.pools.grexie_treasury;
-assert.equal(grexiePin.allocation_fort, 10_000_000);
+assert.equal(grexiePin.allocation_fort, 8_500_000);
+assert.equal(treasuries.pools.grexie_advisory_pool.allocation_fort, 500_000);
+assert.equal(treasuries.pools.grexie_investor_pool.allocation_fort, 1_000_000);
 assert.equal(grexiePin.vesting_years, 10);
 assert.equal(
   crypto.createHash("sha3-256").update(grexiePin.address).digest("hex"),
@@ -200,8 +233,14 @@ assert(
   fixtures.version === release.version || String(fixtures.active_network.note || "").includes(ver),
   "FIXTURES.json must reference current release version"
 );
+assert.equal(fixtures.frc165_interface_ids.IFRC20, "0x4b0d7034");
+assert.equal(fixtures.fip4_selectors["transfer(tag40,uint256)"], "0x0983a48d");
 assert.equal(fixtures.frc165_interface_ids.IFRC134Settlement_v2, "0xb198c790");
 assert.equal(fixtures.frc165_interface_ids.IFRC4634_v2, "0xd01e70db");
+assert.equal(fixtures.active_network.genesis_hash, "9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec");
+assert.equal(fixtures.active_network.live_grants_dao?.proxy_standard, "FIP-1967");
+assert.equal(fixtures.active_network.live_advisory_pool?.admin_tag40, "ft1bpbohigc6fh1t8wd9njfrlaao6lpcky4k1w04xnlsmymqbb3pup75k0j7swsse");
+assert.equal(fixtures.active_network.live_investor_pool?.admin_tag40, "ft1al93qwhnh1bds8r2crxpxftq9h9lr4twirbslp6rp8t1z05wi4y338yk7ij8hc");
 assert(fs.existsSync(path.join(pubDir, "FIR1.md")), "FIR1.md must be published");
 
 // Flat /wit/*.wit must stay byte-identical to /wit/deps/<pkg>/*.wit (DOCS-009)
@@ -215,7 +254,8 @@ for (const [flat, nested] of [
     `WIT drift between public/${flat} and public/${nested}`
   );
 }
-assert(fs.readFileSync(path.join(pubDir, "wit/chain-ctx.wit"), "utf8").includes("call-contract"));
+const chainCtxWit = fs.readFileSync(path.join(pubDir, "wit/chain-ctx.wit"), "utf8");
+assert(chainCtxWit.includes("call-contract") && chainCtxWit.includes("caller-tag40") && chainCtxWit.includes("verify-tag40"));
 assert(fs.readFileSync(path.join(pubDir, "wit/chain-state.wit"), "utf8").includes("tload"));
 
 // Forlica & SKILL.md doc-lint checks
@@ -271,18 +311,21 @@ assert(fip107.includes("zero qualifying field hours"));
 assert(fs.readFileSync(path.join(pubDir, "specs/FIP-108.md"), "utf8").includes("a5904e708d6274b074028ae63ac18d69d8f59709c18a835b71a8870263ca410c"));
 assert(fs.readFileSync(path.join(pubDir, "specs/FIP-111.md"), "utf8").includes("Pruning remains disabled"));
 
-// W4-M6 checks: DOCS-002 / Codex FRC-01 / DOCS-005 / BENCH-001..002 / Codex DOCS-01 / Grok NETWORK-001
-const newAdminHash = "d3ea96d20030ba39d0af8a32b6e37ed7feca0c63b565992120583c6669002aad";
+// W4-M6 & v0.9.4 checks: canonical Maranaia Chain 4314 genesis hash & tag40 parity
+const newGenesisHash = "9052935d74fd616017059ba7fc7b0806faef44e462da5f7f3a28db51668460ec";
 const rpcGettingStarted = fs.readFileSync(path.join(pubDir, "rpc/getting-started.md"), "utf8");
 const deferredDoc = fs.readFileSync(path.join(forlicaDir, "deferred-execution.md"), "utf8");
 const secDoc = fs.readFileSync(path.join(forlicaDir, "security-and-auditing.md"), "utf8");
+const vestingChainJs = fs.readFileSync(path.join(webRoot, "vesting/public/chain.js"), "utf8");
 for (const [label, text] of [
+  ["FORTITUDE.md", brief],
   ["SKILL.md", skillMd],
   ["engineering/faucet/index.html", engPages.faucet],
   ["rpc/getting-started.md", rpcGettingStarted],
+  ["vesting/public/chain.js", vestingChainJs],
 ]) {
-  assert(text.includes(newAdminHash), `${label} must use updated admin hash ${newAdminHash}`);
-  assert(!text.includes("79c5bed5"), `${label} must not contain stale 79c5bed5 admin hash`);
+  assert(text.includes(newGenesisHash), `${label} must use v0.9.4 Maranaia genesis hash ${newGenesisHash}`);
+  assert(!text.includes("79c5bed5") && !text.includes("fa972c8c"), `${label} must not contain stale genesis hash`);
 }
 for (const [label, text] of [
   ["SKILL.md", skillMd],
