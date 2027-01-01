@@ -119,6 +119,24 @@ assert(!/\banonymous (holder|tag32|tFRC20|64-char)/i.test(faucetBlock));
 assert(engPages.architecture.includes("Local archive tests.") && engPages.architecture.includes("observation mode"));
 assert(engPages.architecture.includes("Raw archive pruning remains disabled"));
 assert(engPages.architecture.includes("KoalaSdrSealAir") && engPages.architecture.includes("FTSEAL03"));
+assert(
+  engPages.architecture.includes("q=54") &&
+  engPages.architecture.includes("q=65") &&
+  engPages.architecture.includes("lookup_proof_of_work_bits"),
+  "architecture page must document Protocol V17 FRI parameters (q=54 leaf / q=65 recursive + lookup_proof_of_work_bits)"
+);
+assert(
+  !skillMd.includes("github-gist-v1") &&
+  !skillMd.includes("gist_url") &&
+  !skillMd.includes("gh gist create") &&
+  skillMd.includes("github-oauth-v1") &&
+  skillMd.includes("github_device_start"),
+  "SKILL.md must document live github-oauth-v1 (web login + device flow), not retired GitHub Gist flow"
+);
+assert(
+  !/github gist|public gist/i.test(homeHtml) && /sign in with github/i.test(homeHtml),
+  "public/index.html must document live GitHub OAuth faucet login, not retired GitHub Gist flow"
+);
 assert(engPages.privacy.includes("110.92") && engPages.privacy.includes("100.39"));
 assert(engPages.standards.includes("15M/6M/7M/2M") && engPages.standards.includes("FORT101V") && !engPages.standards.includes("15M/5M/5M/5M"));
 assert(fip101.includes("FORT101V"), "FIP-101.md must document FORT101V transparent DAO vesting auto-claim");
@@ -319,7 +337,11 @@ const posthogJs = fs.readFileSync(path.join(pubDir, "posthog.js"), "utf8");
 const vestingPosthogJs = fs.readFileSync(path.join(webRoot, "vesting/public/posthog.js"), "utf8");
 assert.equal(posthogJs, vestingPosthogJs, "public/posthog.js and vesting/public/posthog.js must match");
 assert(posthogJs.includes("disable_session_recording: true"), "posthog.js must disable session recording");
+assert(posthogJs.includes("disable_external_dependency_loading: true"), "posthog.js must disable external dependency loading");
 assert(posthogJs.includes("disable_surveys: true"), "posthog.js must disable surveys");
+assert(posthogJs.includes("enable_recording_console_log: false"), "posthog.js must disable recording console logs");
+assert(posthogJs.includes('maskTextSelector: "*"'), "posthog.js must default maskTextSelector to '*'");
+assert(posthogJs.includes("recordConsoleLogs: false"), "posthog.js must default recordConsoleLogs to false");
 assert(posthogJs.includes("mask_all_text: true"), "posthog.js must mask all text");
 assert(posthogJs.includes("mask_all_element_attributes: true"), "posthog.js must mask all element attributes");
 assert(posthogJs.includes("mask_personal_data_properties: true"), "posthog.js must mask personal data properties");
@@ -337,18 +359,25 @@ for (const envPath of [".env.example", "vesting/.env.example"]) {
     `${envPath} must define empty PostHog env placeholders`
   );
 }
-for (const [label, csp] of [
-  ["DEFAULT_CSP", defaultCsp],
-  ["VESTING_CSP", fs.readFileSync(path.join(webRoot, "vesting/src/lib.rs"), "utf8").match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || ""],
-]) {
-  assert(csp.includes("style-src 'self' https://hello.grexie.com;"), `${label} must allow https://hello.grexie.com in style-src`);
-  assert(csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"), `${label} must allow https://p.grexie.com and https://hello.grexie.com in script-src`);
-  assert(csp.includes("https://p.grexie.com"), `${label} must allow https://p.grexie.com in connect-src`);
-  assert(csp.includes("https://hello.grexie.com") && csp.includes("wss://hello.grexie.com"), `${label} must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src`);
-  assert(csp.includes("worker-src 'self' blob:;"), `${label} must allow worker-src 'self' blob: for opt-in replay worker`);
-  assert(!csp.includes("us.i.posthog.com") && !csp.includes("us-assets.i.posthog.com"), `${label} must not reference direct PostHog hosts`);
-  assert(!csp.includes("unsafe-inline") && !csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), `${label} must not allow unsafe-inline or blob: in script-src`);
-}
+const vestingCsp = fs.readFileSync(path.join(webRoot, "vesting/src/lib.rs"), "utf8").match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || "";
+assert(defaultCsp.includes("style-src 'self' https://hello.grexie.com;"), "DEFAULT_CSP must allow https://hello.grexie.com in style-src");
+assert(defaultCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"), "DEFAULT_CSP must allow https://p.grexie.com and https://hello.grexie.com in script-src");
+assert(defaultCsp.includes("https://p.grexie.com"), "DEFAULT_CSP must allow https://p.grexie.com in connect-src");
+assert(defaultCsp.includes("https://hello.grexie.com") && defaultCsp.includes("wss://hello.grexie.com"), "DEFAULT_CSP must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src");
+assert(defaultCsp.includes("worker-src 'self' blob:;"), "DEFAULT_CSP must allow worker-src 'self' blob: for opt-in replay worker");
+assert(!defaultCsp.includes("us.i.posthog.com") && !defaultCsp.includes("us-assets.i.posthog.com"), "DEFAULT_CSP must not reference direct PostHog hosts");
+assert(!defaultCsp.includes("unsafe-inline") && !defaultCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), "DEFAULT_CSP must not allow unsafe-inline or blob: in script-src");
+
+// WALLET-003: vesting keeps hello.grexie.com support.js (user override), removes p.grexie.com from script-src and blob: from worker-src
+assert(vestingCsp.includes("style-src 'self' https://hello.grexie.com;"), "VESTING_CSP must allow https://hello.grexie.com in style-src");
+assert(vestingCsp.includes("script-src 'self' https://hello.grexie.com;"), "VESTING_CSP must allow only 'self' and https://hello.grexie.com in script-src");
+assert(!vestingCsp.includes("script-src 'self' https://p.grexie.com"), "VESTING_CSP must NOT allow https://p.grexie.com in script-src");
+assert(vestingCsp.includes("https://p.grexie.com"), "VESTING_CSP may keep https://p.grexie.com in connect-src");
+assert(vestingCsp.includes("https://hello.grexie.com") && vestingCsp.includes("wss://hello.grexie.com"), "VESTING_CSP must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src");
+assert(vestingCsp.includes("worker-src 'self';") && !vestingCsp.includes("blob:"), "VESTING_CSP must disallow blob: workers");
+assert(!vestingCsp.includes("us.i.posthog.com") && !vestingCsp.includes("us-assets.i.posthog.com") && !vestingCsp.includes("unsafe-inline"), "VESTING_CSP must stay strict");
+const vestingIndexHtml = fs.readFileSync(path.join(webRoot, "vesting/public/index.html"), "utf8");
+assert(vestingIndexHtml.includes('<meta name="posthog-disable-replay" content="true">'), "vesting/public/index.html must include posthog-disable-replay meta");
 const consoleGuardJs = fs.readFileSync(path.join(pubDir, "console-guard.js"), "utf8");
 assert.equal(consoleGuardJs, fs.readFileSync(path.join(webRoot, "vesting/public/console-guard.js"), "utf8"), "console-guard.js must match between main site and vesting");
 for (const [label, html] of [
@@ -474,7 +503,9 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
   assert.equal(initCfg.ui_host, "https://us.posthog.com");
   assert.equal(initCfg.defaults, "2026-08-30");
   assert.equal(initCfg.disable_session_recording, true);
+  assert.equal(initCfg.disable_external_dependency_loading, true);
   assert.equal(initCfg.disable_surveys, true);
+  assert.equal(initCfg.enable_recording_console_log, false);
   assert.equal(initCfg.capture_performance?.web_vitals, true);
   assert.equal(initCfg.person_profiles, "identified_only");
   assert.equal(typeof initCfg.person_profiles, "string");
@@ -486,7 +517,8 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
   const sr = initCfg.session_recording;
   assert.equal(sr.maskAllInputs, true);
   assert(sr.blockSelector.includes(".ph-no-capture") && sr.blockSelector.includes("[data-pii]") && sr.blockSelector.includes("[data-qr]"));
-  assert.equal(sr.maskTextSelector, ".ph-mask, [data-pii-text]");
+  assert.equal(sr.maskTextSelector, "*");
+  assert.equal(sr.recordConsoleLogs, false);
   assert.equal(sr.recordHeaders, false);
   assert.equal(sr.recordBody, false);
   assert.equal(sr.recordCrossOriginIframes, false);
@@ -557,31 +589,59 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
   assert(!/alice@example\.com|192\.168\.1\.42|2001:0db8|forts3:|wc:topic|tok_abc|eyJhbGci|phc_AbCd|0xffffff/i.test(p.note), `secret leaked in scrubbed note: ${p.note}`);
 
   // Outbound click and support chat open custom events (category only, no URL/PII)
+  // Also verifies DOCS-004: loading reader.js BEFORE posthog.js must NOT block outbound_click or support_chat_open
+  // and must NOT double-open GrexieSupport on [contact] clicks!
   const captured = [];
-  const docHandlers = {};
+  const docClickHandlers = [];
   const winHandlers = {};
   const appended2 = [];
+  let openNewChatCalls = 0;
   const win2 = {
     location: { href: "https://fortitude.grexie.com/?utm_source=aads&utm_campaign=test1", hostname: "fortitude.grexie.com", pathname: "/" },
     addEventListener: (ev, fn) => { winHandlers[ev] = fn; },
-    GrexieSupport: { openNewChat: () => { if (winHandlers["grexie-support:open"]) winHandlers["grexie-support:open"](); } },
+    GrexieSupport: {
+      openNewChat: () => {
+        openNewChatCalls++;
+        if (winHandlers["grexie-support:open"]) winHandlers["grexie-support:open"]();
+      },
+    },
     posthog: {
       init: () => {},
       capture: (ev, props, opts) => captured.push({ ev, props, opts }),
     },
   };
   const doc2 = {
+    documentElement: { scrollHeight: 1000 },
     querySelector: (sel) => {
       if (sel.includes("posthog-token")) return { getAttribute: () => "phc_test_token_12345678901234567890" };
       if (sel.includes("posthog-host")) return { getAttribute: () => "https://p.grexie.com" };
       return null;
     },
-    addEventListener: (ev, fn) => { docHandlers[ev] = fn; },
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    addEventListener: (ev, fn) => { if (ev === "click") docClickHandlers.push(fn); },
     createElement: () => ({ listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } }),
     head: { appendChild: (el) => appended2.push(el) },
   };
-  vm.runInNewContext(posthogJs, { document: doc2, window: win2, URL, URLSearchParams, Date });
+  const sharedSandbox = {
+    document: doc2,
+    window: win2,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    addEventListener() {},
+    requestAnimationFrame() {},
+    innerHeight: 800,
+    scrollY: 0,
+    URL,
+    URLSearchParams,
+    Date,
+  };
+  // Load reader.js FIRST, then posthog.js (exact script order on /specs/, /forlica/, /rpc/, /blog/)
+  vm.runInNewContext(readerJs, sharedSandbox);
+  vm.runInNewContext(posthogJs, sharedSandbox);
   appended2[0].listeners.load();
+  const dispatchClick = (evObj) => {
+    for (const h of docClickHandlers) h(evObj);
+  };
   for (const [href, expected] of [
     ["https://fortscan.grexie.com/tx/0xabc", "fortscan"],
     ["https://honeypot.grexie.com/", "honeypot"],
@@ -590,7 +650,7 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
     ["/engineering/faucet/", "faucet"],
     ["https://github.com/grexie/fortitude", "github"],
   ]) {
-    docHandlers.click({
+    dispatchClick({
       target: {
         closest: (sel) => (sel === "a[href]" ? { getAttribute: () => href } : null),
       },
@@ -602,14 +662,37 @@ for (const needId of ['id="tx-input"', 'id="tx-message"', 'id="tx-details"', 'id
     assert.equal(last.opts?.transport, "sendBeacon");
   }
   const beforeChat = captured.length;
-  docHandlers.click({
+  dispatchClick({
     target: {
       closest: (sel) => (sel.includes("data-grexie-support-action") ? {} : null),
     },
     preventDefault() {},
   });
+  assert.equal(openNewChatCalls, 1, "GrexieSupport.openNewChat must be invoked exactly once when both reader.js and posthog.js are loaded");
   assert.equal(captured.length, beforeChat + 1, "support_chat_open must fire once (deduped across click + open event)");
   assert.equal(captured[captured.length - 1].ev, "support_chat_open");
+
+  // WALLET-003: vesting host or posthog-disable-replay meta disables replay bridge & external PostHog script loading
+  for (const [desc, host, hasMeta] of [
+    ["vesting hostname", "vesting.fortitude.grexie.com", false],
+    ["posthog-disable-replay meta", "preview.example.com", true],
+  ]) {
+    const vestAppended = [];
+    const vestWin = { location: { hostname: host, href: `https://${host}/`, pathname: "/" } };
+    const vestDoc = {
+      querySelector: (sel) => {
+        if (hasMeta && sel.includes("posthog-disable-replay")) return { getAttribute: () => "true" };
+        if (sel.includes("posthog-token")) return { getAttribute: () => "phc_vesting_blocked_123" };
+        if (sel.includes("posthog-host")) return { getAttribute: () => "https://p.grexie.com" };
+        return null;
+      },
+      createElement: () => ({ addEventListener() {} }),
+      head: { appendChild: (el) => vestAppended.push(el) },
+    };
+    vm.runInNewContext(posthogJs, { document: vestDoc, window: vestWin, URL, URLSearchParams });
+    assert.equal(vestWin.__grexieSupportReplay, undefined, `${desc} must disable window.__grexieSupportReplay`);
+    assert.equal(vestAppended.length, 0, `${desc} must not load external PostHog array.js script`);
+  }
 }
 
 console.log(`claims.cjs PASS (${ver}, chain=${chain}, proto=${proto}, script=${m[1]}, style=${style[1]}, fip106=${fip106Hash.slice(0, 12)})`);

@@ -270,7 +270,7 @@
                 <td>Private shielded transfers (Classical)</td>
               </tr>
               <tr class="is-fort">
-                <td><strong>Fortitude</strong> <span class="sub">v0.9.0, Protocol V17</span></td>
+                <td><strong>Fortitude</strong> <span class="sub">v0.9.3, Protocol V17</span></td>
                 <td><strong>1,113 TPS burst</strong> <span class="sub">historical v0.8.3 29s pre-sealed WAN test; v0.9.0 hardened WAN TBD</span></td>
                 <td><strong>~3.9 to 5.6 KB</strong> <span class="sub">batched archive target w/ FIP-118 ML-KEM-1024 (+960 B/tx); leaf mode larger</span></td>
                 <td><strong>~3.9 to 5.6 GB / day</strong> <span class="sub">batched archive design target</span></td>
@@ -338,7 +338,7 @@
           <li>
             <div class="step-index">02</div>
             <h3>Get test FORT</h3>
-            <p>Paste your shielded address into the testnet faucet and verify with a one-time GitHub gist to receive 0.5 test FORT.</p>
+            <p>Paste your shielded address into the testnet faucet and sign in with GitHub to receive 0.5 test FORT.</p>
             <a class="text-link" href="/engineering/faucet/">Open Faucet</a>
           </li>
           <li>
@@ -368,8 +368,8 @@
             <p>Each verified GitHub account can claim 0.5 test FORT every 24 hours across all wallets.</p>
           </details>
           <details>
-            <summary>Why does the faucet ask for a GitHub gist?</summary>
-            <p>GitHub verification prevents automated faucet abuse. You post a one-time challenge code in a public gist so the faucet can rate-limit repeat claims. Because public gists are visible on GitHub, publishing a claim gist links your GitHub handle to the submitted testnet address—use a dedicated testnet wallet and delete the gist after claiming.</p>
+            <summary>Why does the faucet ask me to sign in with GitHub?</summary>
+            <p>GitHub OAuth login prevents automated faucet abuse by rate-limiting claims to once per 24 hours per GitHub account. Signing in requests no write scopes and posts nothing to your GitHub account—the faucet verifies only your public numeric GitHub user ID (stored solely as a keyed hash) and immediately revokes the single-use login token after verification. Terminal and agent workflows can also use GitHub Device Flow.</p>
           </details>
           <details>
             <summary>Does everything stay private?</summary>

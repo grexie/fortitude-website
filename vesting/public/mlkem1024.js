@@ -371,7 +371,11 @@ function kpkeKeygen(d) {
 }
 
 function kpkeEncrypt(ekPke, m, r) {
-  const tHat = Array.from({ length: K }, (_, i) => byteDecode(12, ekPke, i * 384));
+  const tHat = Array.from({ length: K }, (_, i) => {
+    const poly = byteDecode12Strict(ekPke, i * 384);
+    if (poly === null) throw new Error('Invalid ML-KEM-1024 encapsulation key coefficient');
+    return poly;
+  });
   const rho = ekPke.subarray(K * 384, K * 384 + 32);
   let nonce = 0;
   const A = Array.from({ length: K }, (_, i) =>
@@ -400,7 +404,11 @@ function kpkeDecrypt(dkPke, c) {
     decompressPoly(DU, byteDecode(DU, c, i * c1PartLen))
   );
   const v = decompressPoly(DV, byteDecode(DV, c, K * c1PartLen));
-  const sHat = Array.from({ length: K }, (_, i) => byteDecode(12, dkPke, i * 384));
+  const sHat = Array.from({ length: K }, (_, i) => {
+    const poly = byteDecode12Strict(dkPke, i * 384);
+    if (poly === null) throw new Error('Invalid ML-KEM-1024 decapsulation key coefficient');
+    return poly;
+  });
   let acc = new Int32Array(N);
   for (let i = 0; i < K; i++) acc = addPoly(acc, multiplyNtts(sHat[i], ntt(u[i])));
   const w = subPoly(v, invNtt(acc));
@@ -472,6 +480,25 @@ export function mlKem1024Decapsulate(ct, dk) {
   const ekPke = dk.subarray(1536, 3104);
   const h = dk.subarray(3104, 3136);
   const z = dk.subarray(3136, 3168);
+
+  // FIPS 203 Section 7.3 decapsulation input validation:
+  // 1) All 12-bit deserialized coefficients in dkPke and ekPke must be strictly < Q (3329).
+  for (let i = 0; i < K; i++) {
+    if (byteDecode12Strict(dkPke, i * 384) === null) {
+      throw new Error('Invalid ML-KEM-1024 decapsulation key: non-canonical dkPke');
+    }
+  }
+  if (!isValidMlKem1024Ek(ekPke)) {
+    throw new Error('Invalid ML-KEM-1024 decapsulation key: non-canonical ekPke');
+  }
+  // 2) Embedded public key hash h must match H(ekPke) = SHA3-256(ekPke) in constant time.
+  const expectedH = sha3_256(ekPke);
+  let hDiff = 0;
+  for (let i = 0; i < 32; i++) hDiff |= h[i] ^ expectedH[i];
+  expectedH.fill(0);
+  if (hDiff !== 0) {
+    throw new Error('Invalid ML-KEM-1024 decapsulation key: embedded hash mismatch');
+  }
 
   const mPrime = kpkeDecrypt(dkPke, ct);
   const krPrime = sha3_512(concat(mPrime, h));

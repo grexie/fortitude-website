@@ -36,7 +36,11 @@ import {
   totalVestedAt,
 } from '../public/chain.js';
 import {pair} from '../public/wallet.js';
-import {mlKem1024Encapsulate} from '../public/mlkem1024.js';
+import {
+  mlKem1024Keygen,
+  mlKem1024Encapsulate,
+  mlKem1024Decapsulate,
+} from '../public/mlkem1024.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../../public/specs/FIP-101-treasuries.json', import.meta.url)));
 const grexieManifest = manifest.pools?.grexie_treasury ?? manifest.grexie_treasury;
@@ -859,15 +863,57 @@ test('WALLET-007: replayed ciphertext with sk="~~~~" cannot poison afterSk, disc
   assert.equal(release2Aborted, true);
 });
 
-test('WALLET-008: networkEpoch guard in view.js prevents mid-flight pair/release cross-network race', () => {
+test('WALLET-005: ML-KEM-1024 decapsulate enforces FIPS 203 §7.3 H(ekPke)==h & modulus < 3329 and wallet.js removes dead v2-hkdf', () => {
+  const walletSrc = readFileSync(new URL('../public/wallet.js', import.meta.url), 'utf8');
+  assert.ok(!walletSrc.includes('v2-hkdf'), 'dead unused v2-hkdf branch must be removed from wallet.js');
+  assert.ok(walletSrc.includes('honeypot:wc:e2e:pq-v3') && walletSrc.includes('honeypot:wc:relay-auth:v1'));
+
+  const kp = mlKem1024Keygen();
+  const { cipherText, sharedSecret } = mlKem1024Encapsulate(kp.publicKey);
+  const decapped = mlKem1024Decapsulate(cipherText, kp.secretKey);
+  assert.deepEqual(decapped, sharedSecret);
+
+  // Flip 1 byte of embedded hash h (dk[3104..3136]) -> MUST throw per FIPS 203 §7.3
+  const badHashDk = kp.secretKey.slice();
+  badHashDk[3104] ^= 0x01;
+  assert.throws(
+    () => mlKem1024Decapsulate(cipherText, badHashDk),
+    /embedded hash mismatch/i
+  );
+
+  // Non-canonical 12-bit coefficient (>= 3329) in dkPke -> MUST throw
+  const badDkPke = kp.secretKey.slice();
+  badDkPke[0] = 0xff;
+  badDkPke[1] |= 0x0f; // coeff 0 = 0xfff = 4095 >= 3329
+  assert.throws(
+    () => mlKem1024Decapsulate(cipherText, badDkPke),
+    /non-canonical dkPke/i
+  );
+
+  // Non-canonical 12-bit coefficient (>= 3329) in ekPke (even with recomputed SHA3-256 hash) -> MUST throw
+  const badEkPke = kp.secretKey.slice();
+  badEkPke[1536] = 0xff;
+  badEkPke[1537] |= 0x0f; // coeff 0 of ekPke = 4095 >= 3329
+  const recomputedH = createHash('sha3-256').update(badEkPke.subarray(1536, 3104)).digest();
+  badEkPke.set(recomputedH, 3104);
+  assert.throws(
+    () => mlKem1024Decapsulate(cipherText, badEkPke),
+    /non-canonical ekPke/i
+  );
+});
+
+test('WALLET-008 & DOCS-004: networkEpoch and monotonic selectionGen guards in view.js prevent mid-flight pair/release/disconnect races', () => {
   const viewSrc = readFileSync(new URL('../public/view.js', import.meta.url), 'utf8');
   assert.match(viewSrc, /let\s+networkEpoch\s*=\s*0/);
+  assert.match(viewSrc, /let\s+selectionGen\s*=\s*0/);
+  assert.match(viewSrc, /\+\+selectionGen/);
+  assert.match(viewSrc, /selectionGen\s*!==\s*myGen/);
   assert.match(viewSrc, /\+\+networkEpoch/);
   assert.match(viewSrc, /networkEpoch\s*!==\s*myEpoch/);
   assert.match(viewSrc, /networkEpoch\s*!==\s*expectedEpoch/);
 });
 
-test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in replay bridge, console PII guard, CSP, and unconfigured no-op', () => {
+test('WALLET-003 & PRIVACY-001: vesting disables PostHog replay & external PostHog scripts while keeping support.js and strict CSP', () => {
   const phSrc = readFileSync(new URL('../public/posthog.js', import.meta.url), 'utf8');
   const cgSrc = readFileSync(new URL('../public/console-guard.js', import.meta.url), 'utf8');
   const htmlSrc = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -875,6 +921,7 @@ test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in r
   const libSrc = readFileSync(new URL('../src/lib.rs', import.meta.url), 'utf8');
   const csp = libSrc.match(/^const VESTING_CSP: &str = "([^"]+)";$/m)?.[1] || '';
 
+  assert.ok(htmlSrc.includes('<meta name="posthog-disable-replay" content="true">'));
   assert.ok(htmlSrc.includes('<script src="/console-guard.js"></script>'));
   assert.ok(htmlSrc.includes('<script defer src="/posthog.js"></script>'));
   assert.ok(htmlSrc.includes('<script defer src="https://hello.grexie.com/support.js"></script>'));
@@ -884,13 +931,17 @@ test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in r
   }
   assert.ok(viewSrc.includes('ph-no-capture') && viewSrc.includes('data-pii'));
   assert.ok(csp.includes("style-src 'self' https://hello.grexie.com;"));
-  assert.ok(csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"));
+  assert.ok(csp.includes("script-src 'self' https://hello.grexie.com;"));
+  assert.ok(!csp.includes("script-src 'self' https://p.grexie.com"));
   assert.ok(csp.includes('https://p.grexie.com'));
   assert.ok(csp.includes('https://hello.grexie.com') && csp.includes('wss://hello.grexie.com'));
-  assert.ok(csp.includes("worker-src 'self' blob:;"));
+  assert.ok(csp.includes("worker-src 'self';") && !csp.includes('blob:'));
   assert.ok(!csp.includes('us.i.posthog.com') && !csp.includes('us-assets.i.posthog.com'));
-  assert.ok(!csp.includes('unsafe-inline') && !csp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"));
+  assert.ok(!csp.includes('unsafe-inline'));
   assert.ok(phSrc.includes('disable_session_recording: true'));
+  assert.ok(phSrc.includes('disable_external_dependency_loading: true'));
+  assert.ok(phSrc.includes('maskTextSelector: "*"'));
+  assert.ok(phSrc.includes('recordConsoleLogs: false'));
   assert.ok(phSrc.includes('disable_surveys: true'));
   assert.ok(phSrc.includes('mask_all_text: true'));
   assert.ok(phSrc.includes('mask_all_element_attributes: true'));
@@ -910,34 +961,47 @@ test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in r
   assert.equal(logged[0][1].wallet, '[redacted]');
   assert.equal(logged[0][1].uri, '[redacted]');
 
-  let appended = [];
-  const winUnset = {};
-  vm.runInNewContext(phSrc, {
-    document: { querySelector: () => null, createElement: () => ({}), head: { appendChild: (el) => appended.push(el) } },
-    window: winUnset,
-    URL,
-    URLSearchParams,
-  });
-  assert.equal(appended.length, 0);
-  assert.equal(Object.isFrozen(winUnset.__grexieSupportReplay), true);
-  assert.equal(winUnset.__grexieSupportReplay.optInSessionReplay().supported, false);
+  // On vesting (both hostname `vesting.*` and `<meta name="posthog-disable-replay" content="true">`):
+  // external PostHog script loading and `window.__grexieSupportReplay` MUST be disabled!
+  for (const [host, hasMeta] of [
+    ['vesting.fortitude.grexie.com', true],
+    ['vesting.fortitude.grexie.com', false],
+    ['localhost', true],
+  ]) {
+    const vestAppended = [];
+    const vestWin = { location: { hostname: host, href: `https://${host}/`, pathname: '/' } };
+    const vestDoc = {
+      querySelector: (sel) => {
+        if (hasMeta && sel.includes('posthog-disable-replay')) return { getAttribute: () => 'true' };
+        if (sel.includes('posthog-token')) return { getAttribute: () => 'phc_vesting_test_1' };
+        if (sel.includes('posthog-host')) return { getAttribute: () => 'https://p.grexie.com' };
+        return null;
+      },
+      createElement: () => ({ addEventListener() {} }),
+      head: { appendChild: (el) => vestAppended.push(el) },
+    };
+    vm.runInNewContext(phSrc, { document: vestDoc, window: vestWin, URL, URLSearchParams });
+    assert.equal(vestAppended.length, 0, `vesting (${host}, meta=${hasMeta}) must not inject external PostHog script`);
+    assert.equal(vestWin.__grexieSupportReplay, undefined, `vesting (${host}, meta=${hasMeta}) must disable __grexieSupportReplay`);
+  }
 
-  appended = [];
+  // On non-vesting hosts without disable-replay meta, shared posthog.js keeps hardened privacy defaults
+  const appended = [];
   let initCfg = null;
-  let started = false;
   const win = {
+    location: { hostname: 'fortitude.grexie.com', href: 'https://fortitude.grexie.com/', pathname: '/' },
     posthog: {
       init: (_t, cfg) => { initCfg = cfg; },
-      startSessionRecording: () => { started = true; },
-      stopSessionRecording: () => { started = false; },
-      sessionRecordingStarted: () => started,
-      get_session_id: () => 'vest_sess_1',
-      get_session_replay_url: () => 'https://us.posthog.com/project/1/replay/vest_sess_1',
+      startSessionRecording: () => {},
+      stopSessionRecording: () => {},
+      sessionRecordingStarted: () => false,
+      get_session_id: () => 'main_sess_1',
+      get_session_replay_url: () => 'https://us.posthog.com/project/1/replay/main_sess_1',
     },
   };
   const docSet = {
     querySelector: (sel) => {
-      if (sel.includes('posthog-token')) return { getAttribute: () => 'phc_vesting_test_1' };
+      if (sel.includes('posthog-token')) return { getAttribute: () => 'phc_main_test_1' };
       if (sel.includes('posthog-ui-host')) return { getAttribute: () => 'https://us.posthog.com' };
       if (sel.includes('posthog-host')) return { getAttribute: () => 'https://p.grexie.com' };
       return null;
@@ -952,18 +1016,18 @@ test('PostHog Web Analytics on vesting enforces strict privacy options, opt-in r
   assert.equal(initCfg.api_host, 'https://p.grexie.com');
   assert.equal(initCfg.ui_host, 'https://us.posthog.com');
   assert.equal(initCfg.disable_session_recording, true);
+  assert.equal(initCfg.disable_external_dependency_loading, true);
+  assert.equal(initCfg.enable_recording_console_log, false);
   assert.equal(initCfg.disable_surveys, true);
   assert.equal(initCfg.mask_all_text, true);
   assert.equal(initCfg.mask_all_element_attributes, true);
   assert.equal(initCfg.mask_personal_data_properties, true);
   assert.equal(initCfg.session_recording.maskAllInputs, true);
+  assert.equal(initCfg.session_recording.maskTextSelector, '*');
+  assert.equal(initCfg.session_recording.recordConsoleLogs, false);
   assert.equal(initCfg.session_recording.recordHeaders, false);
   assert.equal(initCfg.session_recording.recordBody, false);
   assert.equal(initCfg.session_recording.recordCrossOriginIframes, false);
-  assert.equal(win.__grexieSupportReplay.optInSessionReplay().active, true);
-  assert.equal(win.__grexieSupportReplay.getReplayUrl(), 'https://us.posthog.com/project/1/replay/vest_sess_1');
-  win.__grexieSupportReplay.optOutSessionReplay();
-  assert.equal(win.__grexieSupportReplay.isSessionReplayActive(), false);
   const scrubbed = initCfg.before_send({
     event: '$pageview',
     properties: {

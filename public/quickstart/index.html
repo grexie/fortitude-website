@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Deploy your first shielded contract in 5 minutes | Fortitude</title>
-  <meta name="description" content="Install Fortitude v0.9.2, create a shielded wallet, get test FORT with GitHub login, compile and deploy a PrivateCounter contract in Forlica on Maranaia testnet (chain 4314), and inspect it on Fortscan." />
+  <meta name="description" content="Install Fortitude v0.9.3, create a shielded wallet, get test FORT with GitHub login, compile and deploy a PrivateCounter contract in Forlica on Maranaia testnet (chain 4314), and inspect it on Fortscan." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="canonical" href="https://fortitude.grexie.com/quickstart" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <meta property="og:site_name" content="Fortitude" />
   <meta property="og:title" content="Deploy your first shielded contract in 5 minutes | Fortitude" />
-  <meta property="og:description" content="Step-by-step quickstart to install Fortitude v0.9.2, deploy PrivateCounter in Forlica on Maranaia testnet (chain 4314), and send zero-knowledge shielded calls." />
+  <meta property="og:description" content="Step-by-step quickstart to install Fortitude v0.9.3, deploy PrivateCounter in Forlica on Maranaia testnet (chain 4314), and send zero-knowledge shielded calls." />
   <meta property="og:url" content="https://fortitude.grexie.com/quickstart" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://fortitude.grexie.com/og-image.jpg" />
@@ -22,7 +22,7 @@
   <meta property="og:image:alt" content="Fortitude 5-minute shielded contract quickstart on Maranaia testnet" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Deploy your first shielded contract in 5 minutes | Fortitude" />
-  <meta name="twitter:description" content="Install Fortitude v0.9.2, deploy PrivateCounter in Forlica on Maranaia testnet (chain 4314), and send shielded calls in about 5 minutes." />
+  <meta name="twitter:description" content="Install Fortitude v0.9.3, deploy PrivateCounter in Forlica on Maranaia testnet (chain 4314), and send shielded calls in about 5 minutes." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
   <link rel="stylesheet" href="/styles.0f873469f8ae.css" />
   <link rel="stylesheet" href="/quickstart.css" />
@@ -59,7 +59,7 @@
         <p class="qs-intro">Fortitude is an open-source, post-quantum private blockchain. Its smart contracts are written in Forlica, which has zero-knowledge proofs built into the language. In this guide you install the tools, create a wallet, deploy a small private counter on the Maranaia testnet, and update it without revealing who you are or what the counter holds. Every command is ready to copy.</p>
         <ul class="qs-badges" aria-label="Quickstart environment">
           <li>Maranaia testnet, chain 4314</li>
-          <li>Node v0.9.2</li>
+          <li>Node v0.9.3</li>
           <li>About 5 minutes</li>
           <li>Test FORT has no cash value</li>
         </ul>
@@ -132,7 +132,7 @@
           </div>
           <button class="qs-done-toggle" type="button" data-step-toggle="1" aria-pressed="false">Mark done</button>
         </div>
-        <p>Download the signed <code>v0.9.2</code> release binaries (<code>fort</code> and <code>forc</code>) and verify the checksum for your platform.</p>
+        <p>Download the signed <code>v0.9.3</code> release binaries (<code>fort</code> and <code>forc</code>) and verify the checksum for your platform.</p>
 
         <div class="qs-tabs" role="tablist" aria-label="Platform">
           <button class="qs-tab is-active" type="button" role="tab" aria-selected="true" data-platform-tab="linux-amd64">Linux x86_64</button>
@@ -148,11 +148,11 @@
             </div>
           </div>
           <pre><code id="qs-install-code">mkdir -p fortitude-quickstart &amp;&amp; cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/fortitude-v0.9.2-linux-amd64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-linux-amd64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
 grep linux-amd64 SHA256SUMS.txt | sha256sum -c
-tar xzf fortitude-v0.9.2-linux-amd64.tar.gz
-export PATH="$PWD/fortitude-v0.9.2-linux-amd64:$PATH"
+tar xzf fortitude-v0.9.3-linux-amd64.tar.gz
+export PATH="$PWD/fortitude-v0.9.3-linux-amd64:$PATH"
 fort --version &amp;&amp; forc --version</code></pre>
         </div>
 
@@ -171,9 +171,9 @@ npm install libfortitude@0.9.1</code></pre>
 
         <div class="qs-expected">
           <div class="qs-expected-head">Expected output</div>
-          <pre><code id="qs-install-expected">fortitude-v0.9.2-linux-amd64.tar.gz: OK
-fort 0.9.2
-forc 0.9.2</code></pre>
+          <pre><code id="qs-install-expected">fortitude-v0.9.3-linux-amd64.tar.gz: OK
+fort 0.9.3
+forc 0.9.3</code></pre>
         </div>
       </section>
 
@@ -462,7 +462,7 @@ Wrote 2 FIP-114 Level 2 circuit(s) -&gt; PrivateCounter.circuits.json</code></pr
   "tx_hash": "1c88b899..."
 }
 Contract address: fort1lp9s3uraep3at6crufywzynar5j0sp9vpmq8tcqun9ewk4hhhmcshvxmpk
-Fortscan URL:     https://fortscan.grexie.com/contract/fort1lp9s3...</code></pre>
+Fortscan URL:     https://fortscan.grexie.com/testnet-maranaia/contract/fort1lp9s3...</code></pre>
         </div>
       </section>
 
@@ -1007,7 +1007,7 @@ l2 proof bytes 160898 prove ms 1489</code></pre>
         <details class="qs-details">
           <summary>Something went wrong?</summary>
           <ul>
-            <li><code>insufficient shielded fee: ... &lt; base fee floor ...</code>: omit <code>--fee</code> so <code>fort</code> v0.9.2 computes the FIP-100 floor automatically, or pass a fee at or above the printed floor.</li>
+            <li><code>insufficient shielded fee: ... &lt; base fee floor ...</code>: omit <code>--fee</code> so <code>fort</code> v0.9.3 computes the FIP-100 floor automatically, or pass a fee at or above the printed floor.</li>
             <li><code>Reverted("unknown FIP-4 function selector")</code>: check that <code>--payload-file</code> points to the <code>.bin</code> file written by the scripts (or a <code>0x</code>-prefixed hex file).</li>
             <li><code>shielded note double-spend (nullifier already spent)</code> or <code>wallet does not own note leaf N</code>: wait a few seconds for the previous transaction to confirm, then run <code>fort scan</code> again for your new change note's <code>leaf=</code> index.</li>
             <li>Faucet login error or cooldown: each GitHub account can claim once per 24 hours. Sign in again with GitHub above or on <a href="/engineering/faucet/" data-qs-outbound="faucet">/engineering/faucet/</a>.</li>
@@ -1060,7 +1060,7 @@ l2 proof bytes 160898 prove ms 1489</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <img src="/logo.png" alt="Fortitude" width="24" height="24" />
-        <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314, tested on v0.9.2)</span>
+        <span><strong>Fortitude</strong> (Maranaia Testnet, Chain 4314, tested on v0.9.3)</span>
       </div>
       <div class="footer-links">
         <a href="/quickstart">Quickstart</a>

@@ -86,15 +86,19 @@ for (const table of document.querySelectorAll("article table")) {
 }
 
 // Open Grexie Support in a fresh chat scoped to the current page for `[contact]` / replaced email triggers.
-if (!window.__grexieSupportContactWired) {
-  window.__grexieSupportContactWired = true;
+// Uses a distinct flag from `posthog.js` (`__fortPosthogSupportWired` / `__fortOutboundClickWired`) so
+// `reader.js` never blocks analytics wiring, while `event.__grexieSupportHandled` prevents double-opening (`DOCS-004`).
+if (!window.__fortReaderContactWired) {
+  window.__fortReaderContactWired = true;
   document.addEventListener("click", (event) => {
     const trigger =
       event.target && typeof event.target.closest === "function"
         ? event.target.closest('[data-grexie-support-action="new-chat"]')
         : null;
     if (!trigger) return;
-    event.preventDefault();
+    if (typeof event.preventDefault === "function") event.preventDefault();
+    if (event.__grexieSupportHandled) return;
+    event.__grexieSupportHandled = true;
     const api = window.GrexieSupport;
     if (api && typeof api.openNewChat === "function") {
       api.openNewChat();

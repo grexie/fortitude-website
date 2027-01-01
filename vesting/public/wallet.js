@@ -20,18 +20,6 @@ const aes = raw => crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt',
 async function sha256Bytes(bytes) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 }
-async function deriveChannelAesKey(raw, profile = 'v1-compat') {
-  if (profile === 'v2-hkdf') {
-    const base = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits(
-      {name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:utf8.encode('honeypot:wc:aes-gcm:v2')},
-      base,
-      256
-    );
-    return aes(new Uint8Array(bits));
-  }
-  return aes(raw);
-}
 function isValidCursor(sk) {
   return typeof sk === 'string' && CURSOR_RE.test(sk);
 }
@@ -205,9 +193,12 @@ async function receive(chan, matches, onDelete, signal) {
   }
   throw new Error('Honeypot timed out. Check wallet activity before retrying.');
 }
-async function channel(bytes, profile = 'v1-compat') {
+// Matches Honeypot `wcCrypto.ts` wire protocol: AES-256-GCM key (`bytes`),
+// opaque relay topic (`SHA-256(bytes)`), and domain-separated relay auth
+// (`HKDF-SHA256(bytes, 0^32, "honeypot:wc:relay-auth:v1")`).
+async function channel(bytes) {
   return {
-    key: await deriveChannelAesKey(bytes, profile),
+    key: await aes(bytes),
     topic: await digest(bytes),
     auth: await deriveRelayAuth(bytes),
     afterSk: undefined,
@@ -223,7 +214,7 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
   const chain = 'fortitude:' + chainId;
   const rpcUrl = (pin?.rpcOrigin || defaultRpcUrl).replace(/\/+$/, '');
   const accountRe = new RegExp('^fortitude:' + chainId + ':fort1[a-z0-9]{58}$');
-  const raw = random(32), pairing = await channel(raw, 'v1-compat');
+  const raw = random(32), pairing = await channel(raw);
   const exchange = await crypto.subtle.generateKey('X25519',false,['deriveBits']);
   const proposerPublicKey = hex(new Uint8Array(await crypto.subtle.exportKey('raw',exchange.publicKey)));
   const kemKeypair = mlKem1024Keygen();
@@ -302,7 +293,7 @@ export async function pair(launch, pin = NETWORK, roster = funds, { onDisconnect
     sessionBytes = new Uint8Array(await crypto.subtle.deriveBits({
       name:'HKDF',hash:'SHA-256',salt:transcriptSalt,info:utf8.encode('honeypot:wc:e2e:pq-v3')
     },base,256));
-    const session = await channel(sessionBytes, 'v1-compat');
+    const session = await channel(sessionBytes);
     const check = (await digest(utf8.encode('safety:'+session.topic))).slice(0,8).toUpperCase();
     const expires = Date.now()+900000;
     const sessionAbort = new AbortController();

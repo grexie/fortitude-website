@@ -20,6 +20,7 @@ const protoVer = `V${release.protocol_version}`;
 const chainId = String(release.chain_id);
 const checkOnly = process.argv.includes("--check");
 const forceFortSync = process.argv.includes("--sync-fort");
+const localOnly = process.argv.includes("--local-only");
 const semverPattern = String.raw`v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?`;
 
 const FIP106_PINNED_SHA256 =
@@ -146,9 +147,15 @@ for (const rel of engRelPaths) {
   });
 }
 
-// Additional page-specific checks on overview, privacy, architecture, tx, skill, manifests, and homepage
+// Additional page-specific checks on overview, privacy, faucet, architecture, tx, skill, specs, manifests, and homepage
 syncTextFile("engineering/index.html", (src) => {
   let out = src;
+  out = replaceRequired(
+    out,
+    "overview hero-badge",
+    new RegExp(`(<div class="hero-badge[^"]*">[\\s\\S]*?<span>)${semverPattern}`),
+    `$1${ver}`
+  );
   out = replaceRequired(
     out,
     "overview win-title",
@@ -169,6 +176,50 @@ syncTextFile("engineering/index.html", (src) => {
   );
   return out;
 });
+
+syncTextFile("engineering/faucet/index.html", (src) =>
+  replaceRequired(
+    src,
+    "faucet eyebrow",
+    new RegExp(`<div class="eyebrow">Fortitude ${semverPattern} \\(Maranaia Chain \\d+, Protocol V\\d+\\)<\\/div>`),
+    `<div class="eyebrow">Fortitude ${ver} (Maranaia Chain ${chainId}, Protocol ${protoVer})</div>`
+  )
+);
+
+syncTextFile("FORTITUDE.md", (src) =>
+  replaceRequired(
+    src,
+    "FORTITUDE.md Release line",
+    new RegExp(`^\\*\\*Release:\\*\\* \\*\\*\`${semverPattern}\`\\*\\*`, "m"),
+    `**Release:** **\`${ver}\`**`
+  )
+);
+
+syncTextFile("specs/README.md", (src) => {
+  let out = src;
+  out = replaceRequired(
+    out,
+    "specs/README.md active heading",
+    new RegExp(`^## Core Protocol Standards \\(FIPs — \`${semverPattern}\` / Protocol V\\d+ BFT\\)$`, "m"),
+    `## Core Protocol Standards (FIPs — \`${ver}\` / Protocol ${protoVer} BFT)`
+  );
+  out = replaceRequired(
+    out,
+    "specs/README.md implementation posture",
+    new RegExp(`^> \\*\\*Implementation Posture \\(\`${semverPattern}\` / Protocol V\\d+\\):\\*\\* (\`FIP-100\`–\`FIP-118\` and \`FRC-134\`/\`FRC-135\` reflect \\*\\*\`)${semverPattern}(\` \\(Protocol V\\d+\\)\\*\\*)`, "m"),
+    `> **Implementation Posture (\`${ver}\` / Protocol ${protoVer}):** $1${ver}\` (Protocol ${protoVer})**`
+  );
+  return out;
+});
+
+syncTextFile("specs/FIXTURES.json", (src) =>
+  replaceRequired(
+    src,
+    "specs/FIXTURES.json version",
+    /"version": "\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?"/,
+    `"version": "${release.version}"`
+  )
+);
 
 syncTextFile("engineering/privacy/index.html", (src) =>
   replaceRequired(
@@ -278,26 +329,43 @@ syncRootFile("docker-compose.yml", (src) =>
   )
 );
 
-// 3. Sync Markdown docs, JSON manifests, and WIT contract interfaces byte-for-byte from grexie/fort
-//    when fort/release.json matches release.json (or --sync-fort is explicitly passed).
+// 3. Sync / verify Markdown docs, JSON manifests, and WIT contract interfaces byte-for-byte
+//    from grexie/fort. Fail closed on version or file drift whenever a fort checkout is present
+//    (or explicitly requested via FORT_SOURCE_DIR / --sync-fort); never silently skip (`DOCS-003`).
 const fortReleasePath = path.join(fortRoot, "release.json");
-const fortRelease = fs.existsSync(fortReleasePath)
-  ? JSON.parse(fs.readFileSync(fortReleasePath, "utf8"))
-  : null;
-const fortMatchesRelease = fortRelease && fortRelease.version === release.version;
-if (fs.existsSync(fortRoot) && (forceFortSync || fortMatchesRelease)) {
-  const filePairs = [
+const fortExplicit = Boolean(process.env.FORT_SOURCE_DIR) || forceFortSync;
+const fortPresent = fs.existsSync(fortRoot) && fs.existsSync(path.join(fortRoot, "specs"));
+if (fortExplicit && !fortPresent) {
+  throw new Error(`sync-release.cjs: required fort checkout not found at ${fortRoot}`);
+}
+if (!localOnly && (fortExplicit || fortPresent)) {
+  if (!fs.existsSync(fortReleasePath)) {
+    throw new Error(`sync-release.cjs: missing required ${fortReleasePath}`);
+  }
+  const fortRelease = JSON.parse(fs.readFileSync(fortReleasePath, "utf8"));
+  if (fortRelease.version !== release.version) {
+    if (checkOnly || !forceFortSync) {
+      console.error(
+        `DRIFT: fort/release.json (${fortRelease.version}) != fortitude-website/release.json (${release.version}); pass --sync-fort only when intentionally syncing across versions`
+      );
+      drift++;
+    }
+  }
+  const specsDir = path.join(fortRoot, "specs");
+  const requiredFiles = [
     ["FORTITUDE.md", "FORTITUDE.md"],
     ["FIR1.md", "FIR1.md"],
     ["SECURITY.md", "SECURITY.md"],
     ["deploy/release/RELEASE_SIGNING_KEY.pub", "specs/RELEASE_SIGNING_KEY.pub"],
+    ["specs/FIXTURES.json", "specs/FIXTURES.json"],
+    ["specs/FIP-101-treasuries.json", "specs/FIP-101-treasuries.json"],
+    ["specs/FIP-106-inputs.json", "specs/FIP-106-inputs.json"],
+  ];
+  const filePairs = [
+    ...requiredFiles,
     ...fs
-      .readdirSync(path.join(fortRoot, "specs"))
-      .filter(
-        (f) =>
-          f.endsWith(".md") ||
-          ["FIXTURES.json", "FIP-101-treasuries.json", "FIP-106-inputs.json"].includes(f)
-      )
+      .readdirSync(specsDir)
+      .filter((f) => f.endsWith(".md"))
       .sort()
       .map((f) => [path.join("specs", f), path.join("specs", f)]),
   ];
@@ -305,38 +373,46 @@ if (fs.existsSync(fortRoot) && (forceFortSync || fortMatchesRelease)) {
   // Sync WIT files preserving BOTH canonical `wit/deps/<pkg>/<file>.wit`
   // AND flattened `wit/<file>.wit` HTTP viewer routes.
   const witRoot = path.join(fortRoot, "wit");
-  if (fs.existsSync(witRoot)) {
-    const collectWit = (dir) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          collectWit(full);
-        } else if (entry.isFile() && entry.name.endsWith(".wit")) {
-          const relSrc = path.relative(fortRoot, full);
-          const flatDst = path.join("wit", entry.name);
-          filePairs.push([relSrc, flatDst]);
-          if (relSrc !== flatDst) {
-            filePairs.push([relSrc, relSrc]);
-          }
+  if (!fs.existsSync(witRoot)) {
+    throw new Error(`sync-release.cjs: missing required WIT directory at ${witRoot}`);
+  }
+  const collectWit = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        collectWit(full);
+      } else if (entry.isFile() && entry.name.endsWith(".wit")) {
+        const relSrc = path.relative(fortRoot, full);
+        const flatDst = path.join("wit", entry.name);
+        filePairs.push([relSrc, flatDst]);
+        if (relSrc !== flatDst) {
+          filePairs.push([relSrc, relSrc]);
         }
       }
-    };
-    collectWit(witRoot);
-  }
+    }
+  };
+  collectWit(witRoot);
 
-  for (const [srcRel, dstRel] of filePairs) {
-    const src = path.join(fortRoot, srcRel);
-    const dst = path.join(pubDir, dstRel);
-    const srcBuf = fs.readFileSync(src);
-    const dstBuf = fs.existsSync(dst) ? fs.readFileSync(dst) : null;
-    if (!dstBuf || sha256(srcBuf) !== sha256(dstBuf)) {
-      if (checkOnly) {
-        console.error(`DRIFT: public/${dstRel} differs from fort/${srcRel}`);
+  if (fortRelease.version === release.version || forceFortSync || checkOnly) {
+    for (const [srcRel, dstRel] of filePairs) {
+      const src = path.join(fortRoot, srcRel);
+      if (!fs.existsSync(src)) {
+        console.error(`DRIFT: missing required source file fort/${srcRel}`);
         drift++;
-      } else {
-        fs.mkdirSync(path.dirname(dst), { recursive: true });
-        fs.writeFileSync(dst, srcBuf);
-        console.log(`Synced public/${dstRel} <- fort/${srcRel}`);
+        continue;
+      }
+      const dst = path.join(pubDir, dstRel);
+      const srcBuf = fs.readFileSync(src);
+      const dstBuf = fs.existsSync(dst) ? fs.readFileSync(dst) : null;
+      if (!dstBuf || sha256(srcBuf) !== sha256(dstBuf)) {
+        if (checkOnly) {
+          console.error(`DRIFT: public/${dstRel} differs from fort/${srcRel}`);
+          drift++;
+        } else {
+          fs.mkdirSync(path.dirname(dst), { recursive: true });
+          fs.writeFileSync(dst, srcBuf);
+          console.log(`Synced public/${dstRel} <- fort/${srcRel}`);
+        }
       }
     }
   }

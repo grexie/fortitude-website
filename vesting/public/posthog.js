@@ -352,9 +352,35 @@
     return null;
   }
 
+  function isReplayDisabled() {
+    try {
+      if (
+        typeof window !== "undefined" &&
+        window.location &&
+        typeof window.location.hostname === "string" &&
+        window.location.hostname.toLowerCase().startsWith("vesting.")
+      ) {
+        return true;
+      }
+    } catch (_) {}
+    try {
+      if (
+        typeof document !== "undefined" &&
+        typeof document.querySelector === "function" &&
+        document.querySelector('meta[name="posthog-disable-replay"][content="true"]')
+      ) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  const replayDisabled = isReplayDisabled();
+
   function applyOptIn(ph) {
+    if (replayDisabled) return;
     if (typeof ph.set_config === "function") {
-      ph.set_config({ enable_recording_console_log: true });
+      ph.set_config({ enable_recording_console_log: false });
     }
     if (typeof ph.startSessionRecording === "function") {
       ph.startSessionRecording({
@@ -368,7 +394,7 @@
 
   const supportReplayBridge = Object.freeze({
     optInSessionReplay() {
-      if (!analyticsConfigured) {
+      if (replayDisabled || !analyticsConfigured) {
         return { supported: false, active: false, sessionId: null, replayUrl: null };
       }
       pendingReplayOptIn = true;
@@ -398,7 +424,7 @@
       }
     },
     isSessionReplayActive() {
-      if (!analyticsConfigured) return false;
+      if (replayDisabled || !analyticsConfigured) return false;
       const ph = typeof window !== "undefined" ? window.posthog : undefined;
       if (ph && typeof ph.sessionRecordingStarted === "function" && ph.sessionRecordingStarted()) {
         return true;
@@ -407,13 +433,13 @@
     },
     getSessionId() {
       const ph = typeof window !== "undefined" ? window.posthog : undefined;
-      return analyticsConfigured && posthogReady && ph && typeof ph.get_session_id === "function"
+      return !replayDisabled && analyticsConfigured && posthogReady && ph && typeof ph.get_session_id === "function"
         ? (ph.get_session_id() ?? null)
         : null;
     },
     getReplayUrl() {
       const ph = typeof window !== "undefined" ? window.posthog : undefined;
-      if (!analyticsConfigured || !posthogReady || !ph) return null;
+      if (replayDisabled || !analyticsConfigured || !posthogReady || !ph) return null;
       if (typeof ph.get_session_replay_url === "function") {
         const url = ph.get_session_replay_url({ withTimestamp: true });
         if (url && /^https:\/\//i.test(url)) return url;
@@ -439,24 +465,25 @@
   });
 
   if (typeof window !== "undefined") {
-    window.__grexieSupportReplay = supportReplayBridge;
+    if (!replayDisabled) {
+      window.__grexieSupportReplay = supportReplayBridge;
+    }
     window.__fortAnalytics = fortAnalyticsBridge;
-    if (
-      typeof document !== "undefined" &&
-      typeof document.addEventListener === "function" &&
-      !window.__grexieSupportContactWired
-    ) {
-      window.__grexieSupportContactWired = true;
-      document.addEventListener("click", (event) => {
-        const trigger =
-          event.target && typeof event.target.closest === "function"
-            ? event.target.closest('[data-grexie-support-action="new-chat"]')
-            : null;
-        if (trigger) {
-          event.preventDefault();
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      if (!window.__fortPosthogSupportWired) {
+        window.__fortPosthogSupportWired = true;
+        document.addEventListener("click", (event) => {
+          const trigger =
+            event.target && typeof event.target.closest === "function"
+              ? event.target.closest('[data-grexie-support-action="new-chat"]')
+              : null;
+          if (!trigger) return;
+          if (typeof event.preventDefault === "function") event.preventDefault();
           const supportPage =
             typeof trigger.getAttribute === "function" ? trigger.getAttribute("data-support-page") : null;
           captureSupportChatOpen(supportPage ? { page: supportPage } : {});
+          if (event.__grexieSupportHandled) return;
+          event.__grexieSupportHandled = true;
           const api = window.GrexieSupport;
           if (api && typeof api.openNewChat === "function") {
             api.openNewChat();
@@ -465,19 +492,23 @@
           } else if (typeof window.open === "function") {
             window.open("https://hello.grexie.com", "_blank", "noopener,noreferrer");
           }
-          return;
-        }
-        const anchor =
-          event.target && typeof event.target.closest === "function"
-            ? event.target.closest("a[href]")
-            : null;
-        if (anchor && typeof anchor.getAttribute === "function") {
-          const target = classifyOutboundTarget(anchor.getAttribute("href"));
-          if (target) {
-            captureCustomEvent("outbound_click", { target }, { transport: "sendBeacon" });
+        });
+      }
+      if (!window.__fortOutboundClickWired) {
+        window.__fortOutboundClickWired = true;
+        document.addEventListener("click", (event) => {
+          const anchor =
+            event.target && typeof event.target.closest === "function"
+              ? event.target.closest("a[href]")
+              : null;
+          if (anchor && typeof anchor.getAttribute === "function") {
+            const target = classifyOutboundTarget(anchor.getAttribute("href"));
+            if (target) {
+              captureCustomEvent("outbound_click", { target }, { transport: "sendBeacon" });
+            }
           }
-        }
-      });
+        });
+      }
     }
     if (typeof window.addEventListener === "function" && !window.__fortSupportOpenWired) {
       window.__fortSupportOpenWired = true;
@@ -488,6 +519,7 @@
   }
 
   if (typeof document === "undefined") return;
+  if (replayDisabled) return;
   const tokenMeta = document.querySelector('meta[name="posthog-token"]');
   const hostMeta = document.querySelector('meta[name="posthog-host"]');
   const uiHostMeta = document.querySelector('meta[name="posthog-ui-host"]');
@@ -513,7 +545,9 @@
         api_host: posthogHost,
         defaults: "2026-08-30",
         disable_session_recording: true,
+        disable_external_dependency_loading: true,
         disable_surveys: true,
+        enable_recording_console_log: false,
         capture_performance: { web_vitals: true },
         person_profiles: "identified_only",
         mask_all_text: true,
@@ -523,7 +557,8 @@
         session_recording: {
           maskAllInputs: true,
           blockSelector: '.ph-no-capture, [data-ph-no-capture], [data-pii], input[type="file"], canvas[data-qr], [data-qr]',
-          maskTextSelector: ".ph-mask, [data-pii-text]",
+          maskTextSelector: "*",
+          recordConsoleLogs: false,
           recordHeaders: false,
           recordBody: false,
           recordCrossOriginIframes: false,

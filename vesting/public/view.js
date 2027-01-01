@@ -32,6 +32,8 @@ function setNetMenuOpen(open) {
 }
 
 let activeNetKey = 'maranaia';
+let desiredNetKey = 'maranaia';
+let selectionGen = 0;
 let networkEpoch = 0;
 let pairAbort = null;
 let head = null;
@@ -407,7 +409,10 @@ function attachStream() {
 }
 
 async function selectNetwork(key) {
-  if (!NETWORKS[key] || key === activeNetKey) return;
+  if (!NETWORKS[key]) return;
+  if (key === activeNetKey && key === desiredNetKey) return;
+  desiredNetKey = key;
+  const myGen = ++selectionGen;
   const myEpoch = ++networkEpoch;
   if (dialog.open) dialog.close();
   if (pairAbort) {
@@ -421,8 +426,9 @@ async function selectNetwork(key) {
     session = null;
     daoAccess = null;
     await old.disconnect();
-    if (networkEpoch !== myEpoch) return;
+    if (selectionGen !== myGen || networkEpoch !== myEpoch) return;
   }
+  if (selectionGen !== myGen || networkEpoch !== myEpoch) return;
   activeNetKey = key;
   head = null;
   daoAccess = null;

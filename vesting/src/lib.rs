@@ -31,13 +31,20 @@ impl<const N: usize> BumpAlloc<N> {
 
 unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let base = (*self.heap.get()).as_ptr() as usize;
+        // Use raw pointer cast directly (never materialize `&[u8; N]` / `&mut [u8; N]`)
+        // to avoid Stacked Borrows / Tree Borrows aliasing UB across live allocations (`DOCS-002`).
+        let base_ptr = self.heap.get().cast::<u8>();
+        let base = base_ptr as usize;
         let off = &mut *self.offset.get();
         let align = layout.align().max(16);
+        let mask = align - 1;
         let Some(cur_addr) = base.checked_add(*off) else {
             return core::ptr::null_mut();
         };
-        let aligned_addr = (cur_addr + align - 1) & !(align - 1);
+        let Some(rounded) = cur_addr.checked_add(mask) else {
+            return core::ptr::null_mut();
+        };
+        let aligned_addr = rounded & !mask;
         let start = aligned_addr - base;
         let Some(end) = start.checked_add(layout.size()) else {
             return core::ptr::null_mut();
@@ -46,7 +53,7 @@ unsafe impl<const N: usize> GlobalAlloc for BumpAlloc<N> {
             return core::ptr::null_mut();
         }
         *off = end;
-        (*self.heap.get()).as_mut_ptr().add(start)
+        base_ptr.add(start)
     }
 
     unsafe fn dealloc(&self, _ptr: *mut u8, _layout: Layout) {}
@@ -106,7 +113,7 @@ struct Vesting;
 wasi::http::proxy::export!(Vesting);
 
 const MAX_REQUEST_PATH_BYTES: usize = 4096;
-const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' https://hello.grexie.com; script-src 'self' https://p.grexie.com https://hello.grexie.com; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com https://p.grexie.com https://hello.grexie.com wss://hello.grexie.com; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const VESTING_CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' https://hello.grexie.com; script-src 'self' https://hello.grexie.com; connect-src 'self' https://honeypot.grexie.com wss://honeypot.grexie.com https://rpc.mainnet.fortitude.grexie.com wss://rpc.mainnet.fortitude.grexie.com https://rpc.testnet-maranaia.fortitude.grexie.com wss://rpc.testnet-maranaia.fortitude.grexie.com https://p.grexie.com https://hello.grexie.com wss://hello.grexie.com; worker-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 impl wasi::exports::http::incoming_handler::Guest for Vesting {
     fn handle(request: IncomingRequest, response_out: ResponseOutparam) {
@@ -413,17 +420,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vesting_csp_allows_posthog_without_unsafe_inline_or_blob() {
+    fn vesting_csp_allows_support_and_blocks_posthog_scripts_and_blob_workers() {
         assert!(VESTING_CSP.contains("style-src 'self' https://hello.grexie.com;"));
-        assert!(VESTING_CSP.contains("script-src 'self' https://p.grexie.com https://hello.grexie.com;"));
+        assert!(VESTING_CSP.contains("script-src 'self' https://hello.grexie.com;"));
+        assert!(!VESTING_CSP.contains("script-src 'self' https://p.grexie.com"));
         assert!(VESTING_CSP.contains("https://p.grexie.com"));
         assert!(VESTING_CSP.contains("https://hello.grexie.com"));
         assert!(VESTING_CSP.contains("wss://hello.grexie.com"));
-        assert!(VESTING_CSP.contains("worker-src 'self' blob:;"));
+        assert!(VESTING_CSP.contains("worker-src 'self';"));
+        assert!(!VESTING_CSP.contains("blob:"));
         assert!(!VESTING_CSP.contains("us.i.posthog.com"));
         assert!(!VESTING_CSP.contains("us-assets.i.posthog.com"));
         assert!(!VESTING_CSP.contains("unsafe-inline"));
-        assert!(!VESTING_CSP.contains("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"));
     }
 
     #[test]
@@ -476,6 +484,26 @@ mod tests {
                     );
                 }
             }
+
+            // DOCS-002: concurrent live allocations do not alias and overflow alignment returns null
+            TEST_ALLOC.reset();
+            let l1 = Layout::from_size_align(64, 16).unwrap();
+            let l2 = Layout::from_size_align(64, 32).unwrap();
+            let p1 = TEST_ALLOC.alloc(l1);
+            let p2 = TEST_ALLOC.alloc(l2);
+            assert!(!p1.is_null() && !p2.is_null());
+            core::ptr::write_bytes(p1, 0xAA, 64);
+            core::ptr::write_bytes(p2, 0x55, 64);
+            assert_eq!(*p1.add(0), 0xAA);
+            assert_eq!(*p1.add(63), 0xAA);
+            assert_eq!(*p2.add(0), 0x55);
+            assert_eq!(*p2.add(63), 0x55);
+
+            // Huge size / alignment returns null cleanly without arithmetic overflow
+            let huge_size = Layout::from_size_align((isize::MAX as usize) - 32, 16).unwrap();
+            assert!(TEST_ALLOC.alloc(huge_size).is_null());
+            let huge_align = Layout::from_size_align(16, 1usize << (usize::BITS - 2)).unwrap();
+            assert!(TEST_ALLOC.alloc(huge_align).is_null());
         }
     }
 }

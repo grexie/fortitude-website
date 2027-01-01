@@ -88,6 +88,8 @@ async function run(mode) {
       JSON.stringify({ asset: "FORT_SHIELDED", target: "forts3:" + "B".repeat(2140), state: "expected", ts: Date.now() })
     );
     search = "?code=gh_oauth_code_123456&state=wrong";
+  } else if (mode === "callback-code-no-state") {
+    search = "?code=gh_oauth_code_orphan_999&utm_source=x";
   }
 
   const location = {
@@ -139,6 +141,8 @@ async function run(mode) {
             fortOnly: { frc20_enabled: false, frc20_drip_amount: null },
             shortWindow: { github_account_cooldown_seconds: 86399 },
             gistLegacy: { verification: "github-gist-v1", github_oauth_client_id: undefined },
+            maliciousAuthUrl: { github_oauth_authorize_url: "https://evil.example/login/oauth/authorize" },
+            badPathAuthUrl: { github_oauth_authorize_url: "https://github.com/evil/phish" },
           }[mode] || {}),
         }),
       };
@@ -223,6 +227,17 @@ async function run(mode) {
   } else if (mode === "callback-bad-state") {
     assert.equal(calls.length, 2);
     assert.match(get("faucet-output").textContent, /mismatch|expired/);
+  } else if (mode === "callback-code-no-state") {
+    assert.equal(calls.length, 2);
+    assert.equal(replacedUrl, "/engineering/faucet/?utm_source=x", "orphan ?code without state MUST still be scrubbed via history.replaceState");
+    assert.match(get("faucet-output").textContent, /state was missing/i);
+  } else if (mode === "maliciousAuthUrl" || mode === "badPathAuthUrl") {
+    assert.equal(btn.disabled, false);
+    get("faucet-asset").value = "FORT_SHIELDED";
+    get("faucet-target").value = "forts3:" + "B".repeat(2140);
+    await btn.click();
+    assert.equal(assignedUrl, null, `${mode}: untrusted github_oauth_authorize_url must NEVER trigger redirect`);
+    assert.match(get("faucet-output").textContent, /untrusted/i);
   } else if (mode === "fortOnly") {
     assert.equal(badge.textContent, "LIVE · Chain 4314 · V17 Shielded · #25 · 25 certs");
     assert.equal(btn.disabled, false);
@@ -287,6 +302,9 @@ async function run(mode) {
     "callback-busy",
     "callback-cancelled",
     "callback-bad-state",
+    "callback-code-no-state",
+    "maliciousAuthUrl",
+    "badPathAuthUrl",
     "oldFort",
     "oldToken",
     "shortWindow",

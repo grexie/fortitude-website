@@ -704,15 +704,23 @@ fn is_valid_numeric_entity(after_amp: &str) -> bool {
     }
 }
 
-/// Pre-validates LaTeX spans before invoking `latex2mathml 0.2.3` (`DOCS-003`):
-/// - length cap (<= 4,096 bytes)
+const MAX_LATEX_BYTES: usize = 1024;
+
+/// Pre-validates LaTeX spans before invoking `latex2mathml 0.2.3` (`DOCS-001` / `DOCS-003`):
+/// - length cap (<= 1,024 bytes)
 /// - nesting depth cap (<= 32 levels across `{...}`, `\left...\right`, `\begin...\end`)
-/// - matrix cell / row cap (<= 48 `&` or `\\` tokens) to prevent O(N^2) string growth
-/// - `\middle` delimiter allow-list so `latex2mathml` never hits `unimplemented!()`
+/// - total recursive operator/macro cap (<= 32 across `^`, `_`, `\sqrt`, `\frac`, `\binom`,
+///   `\overset`, `\underset`, accents, style macros, `\begin`, `\middle`, etc.)
+/// - bounded token count inside `\begin{...}` environments (<= 128 tokens) & matrix separator cap
+///   (<= 48 `&` or `\\`) to prevent O(N^2) matrix string reallocation even with zero separators
+/// - exact-boundary `\middle` delimiter allow-list (excluding `\vert`/`\Vert`, prefix collisions
+///   like `\middle\langlefoo`, and trailing primes like `\middle\|'`) so `latex2mathml` never hits
+///   `unimplemented!()`
 fn is_safe_latex(latex: &str) -> bool {
-    const MAX_LATEX_BYTES: usize = 4096;
     const MAX_NESTING_DEPTH: usize = 32;
+    const MAX_RECURSIVE_OPS: usize = 32;
     const MAX_MATRIX_SEPS: usize = 48;
+    const MAX_ENV_TOKENS: usize = 128;
 
     if latex.len() > MAX_LATEX_BYTES {
         return false;
@@ -722,9 +730,21 @@ fn is_safe_latex(latex: &str) -> bool {
     let mut brace_depth = 0usize;
     let mut left_depth = 0usize;
     let mut env_depth = 0usize;
+    let mut recursive_ops = 0usize;
     let mut matrix_seps = 0usize;
+    let mut env_tokens = 0usize;
 
     while i < bytes.len() {
+        if bytes[i].is_ascii_whitespace() {
+            i += 1;
+            continue;
+        }
+        if env_depth > 0 {
+            env_tokens += 1;
+            if env_tokens > MAX_ENV_TOKENS {
+                return false;
+            }
+        }
         match bytes[i] {
             b'{' => {
                 brace_depth += 1;
@@ -735,6 +755,15 @@ fn is_safe_latex(latex: &str) -> bool {
             }
             b'}' => {
                 brace_depth = brace_depth.saturating_sub(1);
+                i += 1;
+            }
+            b'^' | b'_' => {
+                recursive_ops += 1;
+                if recursive_ops > MAX_RECURSIVE_OPS
+                    || brace_depth + left_depth + env_depth + recursive_ops > MAX_NESTING_DEPTH * 2
+                {
+                    return false;
+                }
                 i += 1;
             }
             b'&' => {
@@ -775,14 +804,34 @@ fn is_safe_latex(latex: &str) -> bool {
                         }
                         "begin" => {
                             env_depth += 1;
-                            if brace_depth + left_depth + env_depth > MAX_NESTING_DEPTH {
+                            recursive_ops += 1;
+                            if brace_depth + left_depth + env_depth > MAX_NESTING_DEPTH
+                                || recursive_ops > MAX_RECURSIVE_OPS
+                            {
                                 return false;
                             }
                         }
                         "end" => {
                             env_depth = env_depth.saturating_sub(1);
                         }
+                        "sqrt" | "frac" | "binom" | "tbinom" | "dbinom" | "overset"
+                        | "underset" | "overbrace" | "underbrace" | "overparen" | "underparen"
+                        | "overbracket" | "underbracket" | "slashed" | "dot" | "ddot" | "bar"
+                        | "hat" | "check" | "breve" | "acute" | "grave" | "tilde" | "vec"
+                        | "overline" | "underline" | "widehat" | "widetilde"
+                        | "overrightarrow" | "overleftarrow" | "mathrm" | "textit" | "mathit"
+                        | "textbf" | "mathbf" | "bm" | "symbf" | "mathbb" | "mathfrak"
+                        | "mathscr" | "mathsf" | "texttt" | "boldsymbol" => {
+                            recursive_ops += 1;
+                            if recursive_ops > MAX_RECURSIVE_OPS {
+                                return false;
+                            }
+                        }
                         "middle" => {
+                            recursive_ops += 1;
+                            if recursive_ops > MAX_RECURSIVE_OPS {
+                                return false;
+                            }
                             let mut j = i;
                             while j < bytes.len() && bytes[j].is_ascii_whitespace() {
                                 j += 1;
@@ -790,21 +839,42 @@ fn is_safe_latex(latex: &str) -> bool {
                             if j >= bytes.len() {
                                 return false;
                             }
-                            let next_is_safe_delim = if matches!(bytes[j], b'|' | b'/' | b'(' | b')' | b'[' | b']') {
-                                !matches!(bytes.get(j + 1), Some(b'\''))
+                            let after_delim = if matches!(
+                                bytes[j],
+                                b'|' | b'/' | b'(' | b')' | b'[' | b']'
+                            ) {
+                                j + 1
                             } else if bytes[j] == b'\\' {
-                                let after_bs = &latex[j + 1..];
-                                after_bs.starts_with('|')
-                                    || after_bs.starts_with('{')
-                                    || after_bs.starts_with('}')
-                                    || after_bs.starts_with("vert")
-                                    || after_bs.starts_with("Vert")
-                                    || after_bs.starts_with("langle")
-                                    || after_bs.starts_with("rangle")
+                                let next = j + 1;
+                                if next >= bytes.len() {
+                                    return false;
+                                }
+                                if matches!(bytes[next], b'|' | b'{' | b'}') {
+                                    next + 1
+                                } else if bytes[next].is_ascii_alphabetic() {
+                                    let d_start = next;
+                                    let mut d_end = next;
+                                    while d_end < bytes.len() && bytes[d_end].is_ascii_alphabetic()
+                                    {
+                                        d_end += 1;
+                                    }
+                                    let delim_cmd = &latex[d_start..d_end];
+                                    if matches!(delim_cmd, "langle" | "rangle") {
+                                        d_end
+                                    } else {
+                                        return false;
+                                    }
+                                } else {
+                                    return false;
+                                }
                             } else {
-                                false
+                                return false;
                             };
-                            if !next_is_safe_delim {
+                            let mut k = after_delim;
+                            while k < bytes.len() && bytes[k].is_ascii_whitespace() {
+                                k += 1;
+                            }
+                            if matches!(bytes.get(k), Some(b'\'')) {
                                 return false;
                             }
                         }
@@ -825,6 +895,10 @@ fn is_safe_latex(latex: &str) -> bool {
 }
 
 pub(crate) fn render_mathml(raw_latex: &str, display: bool) -> String {
+    // Cap raw expression length upfront before performing sentinel normalization.
+    if raw_latex.len() > MAX_LATEX_BYTES {
+        return format!("<code>{}</code>", escape(raw_latex));
+    }
     // Normalize common LaTeX numeric/text escapes (`{,}`, `\,`, `\_`) so `latex2mathml` renders
     // crisp native MathML across all FIP/FRC specifications with zero client-side JavaScript.
     // `latex2mathml` treats `_` as a subscript operator even inside `\text{...}`, so protect
@@ -1395,6 +1469,72 @@ mod tests {
 
         let langle_out = render_mathml(r"\langle x \rangle", false);
         assert!(!langle_out.contains("&lang;") && !langle_out.contains("&rang;"), "XML-invalid named entity leaked: {langle_out}");
+    }
+
+    #[test]
+    fn docs001_latex2mathml_panic_traps_recursion_and_matrix_dos_are_blocked() {
+        let start = std::time::Instant::now();
+
+        // 1. Disallowed \middle delimiters, prefix collisions, and trailing primes
+        for bad_middle in [
+            r"\left( a \middle\vert b \right)",
+            r"\left( a \middle\Vert b \right)",
+            r"\left( a \middle\langlefoo b \right)",
+            r"\left( a \middle\ranglebar b \right)",
+            r"\left( a \middle\|' b \right)",
+            r"\left( a \middle\| ' b \right)",
+            r"\left( a \middle|' b \right)",
+            r"\left( a \middle\langle' b \right)",
+        ] {
+            let out = render_mathml(bad_middle, false);
+            assert!(
+                out.starts_with("<code>"),
+                "unsafe \\middle input must fall back to <code> without panicking: {bad_middle} -> {out}"
+            );
+        }
+
+        // Safe exact-boundary \middle delimiters still render native MathML
+        for ok_middle in [
+            r"\left( a \middle| b \right)",
+            r"\left( a \middle\| b \right)",
+            r"\left( a \middle\langle b \right)",
+        ] {
+            let out = render_mathml(ok_middle, false);
+            assert!(
+                out.contains("<math"),
+                "safe \\middle input must still render MathML: {ok_middle} -> {out}"
+            );
+        }
+
+        // 2. Unbounded operator/macro recursion (both >1024 B and <1024 B inputs)
+        let sqrt_500 = format!("{}x", r"\sqrt".repeat(500));
+        assert!(render_mathml(&sqrt_500, false).starts_with("<code>"));
+        let sqrt_40 = format!("{}x", r"\sqrt".repeat(40));
+        assert!(sqrt_40.len() < 1024);
+        assert!(render_mathml(&sqrt_40, false).starts_with("<code>"));
+        let frac_40 = format!("{}a", r"\frac".repeat(40));
+        assert!(render_mathml(&frac_40, false).starts_with("<code>"));
+        let caret_40 = format!("x{}", "^x".repeat(40));
+        assert!(render_mathml(&caret_40, false).starts_with("<code>"));
+        let sub_40 = format!("x{}", "_x".repeat(40));
+        assert!(render_mathml(&sub_40, false).starts_with("<code>"));
+
+        // 3. O(N^2) matrix DoS with zero `&` / `\\` separators (both 4000 tokens and <1024B 200 tokens)
+        let mat_4000 = format!(r"\begin{{matrix}}{}\end{{matrix}}", "a ".repeat(4000));
+        assert!(render_mathml(&mat_4000, true).starts_with("<code>"));
+        let mat_200 = format!(r"\begin{{matrix}}{}\end{{matrix}}", "a ".repeat(200));
+        assert!(mat_200.len() < 1024);
+        assert!(render_mathml(&mat_200, true).starts_with("<code>"));
+
+        // Legitimate small matrix still renders cleanly
+        let mat_ok = r"\begin{matrix} a & b \\ c & d \end{matrix}";
+        assert!(render_mathml(mat_ok, true).contains("<mtable"));
+
+        assert!(
+            start.elapsed() < std::time::Duration::from_secs(2),
+            "DOCS-001 tests took too long: {:?}",
+            start.elapsed()
+        );
     }
 
     #[test]

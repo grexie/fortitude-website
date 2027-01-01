@@ -38,10 +38,10 @@ jobs:
             .
             vesting
 
-      - name: Test and check fortitude-website (host + wasm32-wasip2)
+      - name: Test and build fortitude-website (host + wasm32-wasip2)
         run: |
           cargo test --locked
-          cargo check --locked --target wasm32-wasip2 --release
+          cargo build --locked --target wasm32-wasip2 --release
 
       - name: Test and check vesting portal (host + wasm32-wasip2 + Node)
         working-directory: vesting
@@ -50,7 +50,26 @@ jobs:
           cargo check --locked --target wasm32-wasip2 --release
           node tests/vesting.mjs
 
-      - name: Run claims and faucet verification tests
+      - name: Run release sync, claims, faucet, and quickstart verification tests
         run: |
+          node scripts/sync-release.cjs --check
           node tests/claims.cjs
           node tests/faucet.cjs
+          node tests/quickstart.cjs
+
+      - name: Install Wasmtime and run live HTTP reader and home tests
+        run: |
+          curl -fsSL https://wasmtime.dev/install.sh | bash
+          export PATH="$HOME/.wasmtime/bin:$PATH"
+          mkdir -p /tmp/empty-blog
+          wasmtime serve -S cli=y --addr 127.0.0.1:8080 --dir /tmp/empty-blog::/blog target/wasm32-wasip2/release/fortitude_website.wasm &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true; wait $SRV_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.25
+          done
+          node tests/reader.cjs http://127.0.0.1:8080
+          node tests/home.cjs http://127.0.0.1:8080

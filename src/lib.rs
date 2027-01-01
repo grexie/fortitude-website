@@ -620,10 +620,11 @@ fn handle_blog_subpath(rest: &str, query: &str, is_head: bool, out: ResponseOutp
     }
 
     // 1. Canonical blog post route: `/blog/<slug>/`
+    // Direct O(1) `<slug>.md` read (+ optional O(1) `index.json` sidebar); never scans the full directory on cache miss (`DOCS-002`).
     if let Some(slug) = rest.strip_suffix('/') {
-        if !slug.contains('/') && blog::is_valid_slug(slug) && blog::post_exists(slug) {
-            let posts = blog::list_posts();
-            if let Some(html) = blog::render_blog_post_html(slug, &posts) {
+        if !slug.contains('/') && blog::is_valid_slug(slug) {
+            let sidebar_posts = blog::load_manifest_posts().unwrap_or_default();
+            if let Some(html) = blog::render_blog_post_html(slug, &sidebar_posts) {
                 send_response(
                     out,
                     200,
@@ -932,7 +933,7 @@ fn wit_index_html() -> String {
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/reader.css?v=9">
+  <link rel="stylesheet" href="/reader.css?v=10">
   <script src="/console-guard.js"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>

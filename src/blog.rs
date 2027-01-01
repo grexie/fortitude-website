@@ -28,6 +28,8 @@ const MAX_POST_BYTES: usize = 512 * 1024;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_INDEX_BYTES: usize = 256 * 1024;
 const MAX_SCAN_POSTS: usize = 200;
+const MAX_DIR_ENTRIES: usize = 512;
+const MAX_SCAN_TOTAL_BYTES: usize = 8 * 1024 * 1024;
 const MAX_RSS_ITEMS: usize = 20;
 const MAX_RSS_ITEM_HTML_BYTES: usize = 128 * 1024;
 const MAX_RSS_TOTAL_CONTENT_BYTES: usize = 1_536 * 1024;
@@ -671,19 +673,30 @@ pub fn post_exists(slug: &str) -> bool {
         .is_some_and(|m| m.is_file() && (m.len() as usize) <= MAX_POST_BYTES)
 }
 
+/// Loads cached post metadata strictly from `<blog_root>/index.json` in O(1) without ever
+/// falling back to a directory scan (`DOCS-002`). Used by `/blog/<slug>/` so cache misses do a
+/// direct `<slug>.md` read instead of scanning the entire directory.
+pub fn load_manifest_posts() -> Option<Vec<BlogPostMeta>> {
+    load_index_manifest(&blog_root())
+}
+
 /// Lists all valid published blog posts from the mounted S3 bucket, sorted newest-first by `date`.
 /// Uses `<blog_root>/index.json` when available to avoid N+1 S3 reads.
 pub fn list_posts() -> Vec<BlogPostMeta> {
-    let root = blog_root();
-    if let Some(manifest) = load_index_manifest(&root) {
+    list_posts_from_dir(&blog_root())
+}
+
+fn list_posts_from_dir(root: &str) -> Vec<BlogPostMeta> {
+    if let Some(manifest) = load_index_manifest(root) {
         return manifest;
     }
-    let Ok(entries) = fs::read_dir(&root) else {
+    let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
     };
     let mut posts = Vec::new();
-    for entry in entries.flatten() {
-        if posts.len() >= MAX_SCAN_POSTS {
+    let mut total_bytes_read = 0usize;
+    for entry in entries.take(MAX_DIR_ENTRIES).flatten() {
+        if posts.len() >= MAX_SCAN_POSTS || total_bytes_read >= MAX_SCAN_TOTAL_BYTES {
             break;
         }
         let Ok(name) = entry.file_name().into_string() else {
@@ -698,10 +711,12 @@ pub fn list_posts() -> Vec<BlogPostMeta> {
         if !is_valid_slug(slug) {
             continue;
         }
-        let full = Path::new(&root).join(&name);
-        let Some(source) = read_bounded_string(&full, MAX_POST_BYTES) else {
+        let remaining = MAX_SCAN_TOTAL_BYTES.saturating_sub(total_bytes_read);
+        let full = Path::new(root).join(&name);
+        let Some(source) = read_bounded_string(&full, MAX_POST_BYTES.min(remaining)) else {
             continue;
         };
+        total_bytes_read = total_bytes_read.saturating_add(source.len());
         let (meta, _) = parse_post_meta_and_body(slug, &source);
         posts.push(meta);
     }
@@ -882,10 +897,18 @@ pub fn render_blog_index_html(posts: &[BlogPostMeta]) -> String {
 /// Renders a single blog post (`/blog/<slug>/`) strictly as HTML with left-sidebar title TOC,
 /// syntax-highlighted code snippets, native MathML, and S3-backed images.
 pub fn render_blog_post_html(slug: &str, all_posts: &[BlogPostMeta]) -> Option<String> {
+    render_blog_post_html_from_dir(&blog_root(), slug, all_posts)
+}
+
+fn render_blog_post_html_from_dir(
+    root: &str,
+    slug: &str,
+    all_posts: &[BlogPostMeta],
+) -> Option<String> {
     if !is_valid_slug(slug) {
         return None;
     }
-    let full = Path::new(&blog_root()).join(format!("{slug}.md"));
+    let full = Path::new(root).join(format!("{slug}.md"));
     let source = read_bounded_string(&full, MAX_POST_BYTES)?;
     let (fm, raw_body) = parse_frontmatter(&source);
     let title = fm.title.unwrap_or_else(|| title_from_slug(slug));
@@ -1286,7 +1309,7 @@ fn render_blog_shell(
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/reader.css?v=10">
   <script src="/console-guard.js"></script>
-  <script defer src="/reader.js?v=3"></script>
+  <script defer src="/reader.js?v=4"></script>
   <script defer src="/posthog.js"></script>
   <script defer src="https://hello.grexie.com/support.js"></script>
 </head>
@@ -1444,9 +1467,38 @@ fn format_rfc2822_date(raw: &str) -> Option<String> {
     ))
 }
 
+fn absolutize_tag_root_relative_attrs(tag: &str) -> String {
+    let mut out = String::with_capacity(tag.len() + 32);
+    let bytes = tag.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let prev_is_ws = i > 0 && bytes[i - 1].is_ascii_whitespace();
+        let matched = if prev_is_ws && tag[i..].starts_with(r#"href="/"#) {
+            Some((r#"href="/"#, r#"href="https://fortitude.grexie.com/"#))
+        } else if prev_is_ws && tag[i..].starts_with(r#"src="/"#) {
+            Some((r#"src="/"#, r#"src="https://fortitude.grexie.com/"#))
+        } else {
+            None
+        };
+        if let Some((prefix, replacement)) = matched {
+            let after_slash = i + prefix.len();
+            // Do not rewrite protocol-relative URLs like `href="//..."`.
+            if bytes.get(after_slash) != Some(&b'/') {
+                out.push_str(replacement);
+                i = after_slash;
+                continue;
+            }
+        }
+        let ch = tag[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 fn absolutize_rss_html(html: String) -> String {
-    // Rewrite relative src="/blog/..." and href="/..." attributes only inside HTML tags
-    // outside `<pre>...</pre>` and `<code>...</code>` so code snippets are never mutated (`DOCS-003`).
+    // Rewrite root-relative src="/..." and href="/..." attributes only inside HTML tags
+    // outside `<pre>...</pre>` and `<code>...</code>` so code snippets are never mutated (`DOCS-003`/`DOCS-005`).
     let mut out = String::with_capacity(html.len() + 64);
     let mut i = 0usize;
     let bytes = html.as_bytes();
@@ -1482,13 +1534,7 @@ fn absolutize_rss_html(html: String) -> String {
                 pre_depth = pre_depth.saturating_sub(1);
                 out.push_str(tag);
             } else if code_depth == 0 && pre_depth == 0 {
-                let rewritten = tag
-                    .replace(r#"src="/blog/"#, r#"src="https://fortitude.grexie.com/blog/"#)
-                    .replace(r#"href="/blog/"#, r#"href="https://fortitude.grexie.com/blog/"#)
-                    .replace(r#"href="/specs/"#, r#"href="https://fortitude.grexie.com/specs/"#)
-                    .replace(r#"href="/forlica/"#, r#"href="https://fortitude.grexie.com/forlica/"#)
-                    .replace(r#"href="/rpc/"#, r#"href="https://fortitude.grexie.com/rpc/"#);
-                out.push_str(&rewritten);
+                out.push_str(&absolutize_tag_root_relative_attrs(tag));
             } else {
                 out.push_str(tag);
             }
@@ -1612,8 +1658,9 @@ fn render_blog_rss_xml_from_dir(root: &str) -> String {
     };
     let mut top: Vec<(BlogPostMeta, String)> = Vec::new();
     let mut scanned = 0usize;
-    for entry in entries.flatten() {
-        if scanned >= MAX_SCAN_POSTS {
+    let mut total_bytes_read = 0usize;
+    for entry in entries.take(MAX_DIR_ENTRIES).flatten() {
+        if scanned >= MAX_SCAN_POSTS || total_bytes_read >= MAX_SCAN_TOTAL_BYTES {
             break;
         }
         let Ok(name) = entry.file_name().into_string() else {
@@ -1628,10 +1675,12 @@ fn render_blog_rss_xml_from_dir(root: &str) -> String {
         if !is_valid_slug(slug) {
             continue;
         }
+        let remaining = MAX_SCAN_TOTAL_BYTES.saturating_sub(total_bytes_read);
         let full = Path::new(root).join(&name);
-        let Some(source) = read_bounded_string(&full, MAX_POST_BYTES) else {
+        let Some(source) = read_bounded_string(&full, MAX_POST_BYTES.min(remaining)) else {
             continue;
         };
+        total_bytes_read = total_bytes_read.saturating_add(source.len());
         scanned += 1;
         let (meta, body_clean) = parse_post_meta_and_body(slug, &source);
         top.push((meta, body_clean.to_string()));
@@ -1818,12 +1867,80 @@ mod tests {
         assert!(!rss.bytes().any(|b| b < 0x20 && !matches!(b, b'\t' | b'\n' | b'\r')));
 
         let abs = absolutize_rss_html(
-            r#"<p><a href="/blog/a/">A</a> and <code>href="/blog/b/"</code> and <pre><code>src="/blog/c.png"</code></pre></p>"#.to_string(),
+            r##"<p><a href="/blog/a/">A</a> <a href="/quickstart">QS</a> <a href="/engineering/faucet/">Faucet</a> <a href="/tx/0xabc">Tx</a> <a href="/specs/FIP-100.md">Spec</a> <a href="https://example.com/x">Ext</a> <a href="//cdn.example/x">Proto</a> <a href="#top">Top</a> <img src="/blog/img.png" alt="x"> and <code>href="/quickstart"</code> and <pre><code>src="/blog/c.png"</code></pre></p>"##.to_string(),
         );
         assert!(abs.contains(r#"href="https://fortitude.grexie.com/blog/a/""#));
-        assert!(abs.contains(r#"<code>href="/blog/b/"</code>"#));
+        assert!(abs.contains(r#"href="https://fortitude.grexie.com/quickstart""#));
+        assert!(abs.contains(r#"href="https://fortitude.grexie.com/engineering/faucet/""#));
+        assert!(abs.contains(r#"href="https://fortitude.grexie.com/tx/0xabc""#));
+        assert!(abs.contains(r#"href="https://fortitude.grexie.com/specs/FIP-100.md""#));
+        assert!(abs.contains(r#"src="https://fortitude.grexie.com/blog/img.png""#));
+        assert!(abs.contains(r#"href="https://example.com/x""#));
+        assert!(abs.contains(r#"href="//cdn.example/x""#));
+        assert!(abs.contains(r##"href="#top""##));
+        assert!(abs.contains(r#"<code>href="/quickstart"</code>"#));
         assert!(abs.contains(r#"<pre><code>src="/blog/c.png"</code></pre>"#));
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn docs001_and_docs002_blog_math_and_bounded_vfs_lookup() {
+        // DOCS-001 via blog markdown pipeline
+        let payloads = [
+            r"$\left( a \middle\vert b \right)$",
+            r"$\left( a \middle\Vert b \right)$",
+            r"$\left( a \middle\langlefoo b \right)$",
+            r"$\left( a \middle\|' b \right)$",
+        ];
+        for p in payloads {
+            let (html, _) = render_blog_markdown(p);
+            assert!(html.contains("<code>"), "unsafe blog math did not fall back: {p} -> {html}");
+        }
+        let huge_sqrt = format!("${}x$", r"\sqrt".repeat(500));
+        let (sqrt_html, _) = render_blog_markdown(&huge_sqrt);
+        assert!(sqrt_html.contains("<code>"));
+        let huge_mat = format!("$$\n\\begin{{matrix}}{}\\end{{matrix}}\n$$", "a ".repeat(4000));
+        let (mat_html, _) = render_blog_markdown(&huge_mat);
+        assert!(mat_html.contains("<code>"));
+
+        // DOCS-002: bounded read_dir entry cap, total scan bytes cap, and O(1) direct slug render
+        let dir = std::env::temp_dir().join(format!("fort_blog_docs002_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        for i in 0..700 {
+            fs::write(dir.join(format!("junk-{i:04}.txt")), "x").unwrap();
+        }
+        fs::write(
+            dir.join("target-post.md"),
+            "---\ntitle: Direct Lookup\ndate: 2026-06-01\n---\n\nHello direct O(1) post.\n",
+        )
+        .unwrap();
+        // Direct render succeeds in O(1) even with no index.json and 700 junk files
+        let rendered = render_blog_post_html_from_dir(dir.to_str().unwrap(), "target-post", &[])
+            .expect("direct post render must succeed without index.json");
+        assert!(rendered.contains("Direct Lookup") && rendered.contains("Hello direct O(1) post."));
+
+        // Directory scan respects MAX_DIR_ENTRIES and MAX_SCAN_TOTAL_BYTES cleanly
+        let list_dir = std::env::temp_dir().join(format!("fort_blog_docs002_bytes_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&list_dir);
+        fs::create_dir_all(&list_dir).unwrap();
+        let big_body = "x".repeat(450 * 1024);
+        for i in 0..30 {
+            fs::write(
+                list_dir.join(format!("big-{i:02}.md")),
+                format!("---\ntitle: Big {i}\ndate: 2026-06-01\n---\n\n{big_body}\n"),
+            )
+            .unwrap();
+        }
+        let posts = list_posts_from_dir(list_dir.to_str().unwrap());
+        assert!(
+            posts.len() <= (MAX_SCAN_TOTAL_BYTES / (450 * 1024)) + 1,
+            "list_posts_from_dir must enforce MAX_SCAN_TOTAL_BYTES budget, got {} posts",
+            posts.len()
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&list_dir);
     }
 }

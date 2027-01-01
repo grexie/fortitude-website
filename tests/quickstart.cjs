@@ -52,8 +52,10 @@ const updateMatch = qsHtml.match(/<code id="qs-update-src-code">([\s\S]*?)<\/cod
 assert(updateMatch && unescapeHtml(updateMatch[1]) === updateSrc, "inline update-counter.mjs must match downloadable file");
 
 // AC #1, #8, #10: Network version, links, PostHog, support button, no key pasting
-assert(qsHtml.includes("v0.9.2") && qsHtml.includes("4314"), "must state tested version v0.9.2 and chain 4314");
-assert(qsJs.includes("fortitude-v0.9.2-darwin-arm64.tar.gz"), "quickstart.js must point to v0.9.2 release tarballs");
+assert(qsHtml.includes("v0.9.3") && qsHtml.includes("4314"), "must state tested version v0.9.3 and chain 4314");
+assert(qsJs.includes("fortitude-v0.9.3-darwin-arm64.tar.gz"), "quickstart.js must point to v0.9.3 release tarballs");
+assert(qsHtml.includes("https://fortscan.grexie.com/testnet-maranaia/contract/"), "quickstart Fortscan contract URL must include /testnet-maranaia/");
+assert(!qsHtml.includes("https://fortscan.grexie.com/contract/"), "quickstart must not have Fortscan contract URL missing /testnet-maranaia/");
 assert(qsHtml.includes('src="/posthog.js"'), "must load /posthog.js");
 assert(qsHtml.includes('href="/engineering/faucet/"'), "must link to faucet page");
 assert(qsHtml.includes('href="/forlica/getting-started.md"'), "must link to Forlica docs");
@@ -173,7 +175,10 @@ assert(fs.readFileSync(path.join(__dirname, "..", "build.rs"), "utf8").includes(
       if (sel === "[data-platform-tab]") return [macTab];
       return [];
     },
-    addEventListener: (ev, fn) => { docHandlers[ev] = fn; },
+    addEventListener: (ev, fn) => {
+      if (!docHandlers[ev]) docHandlers[ev] = [];
+      docHandlers[ev].push(fn);
+    },
     createElement: () => ({ listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } }),
     head: { appendChild: (el) => appendedScripts.push(el) },
   };
@@ -255,10 +260,12 @@ assert(fs.readFileSync(path.join(__dirname, "..", "build.rs"), "utf8").includes(
   assert(completeEv && completeEv.props.steps_copied >= 1 && typeof completeEv.props.seconds_since_view === "number");
 
   // Support chat open from /quickstart includes page: "quickstart"
-  docHandlers.click({
-    target: { closest: (sel) => (sel.includes("data-grexie-support-action") ? { getAttribute: () => "quickstart" } : null) },
-    preventDefault() {},
-  });
+  for (const h of docHandlers.click || []) {
+    h({
+      target: { closest: (sel) => (sel.includes("data-grexie-support-action") ? { getAttribute: () => "quickstart" } : null) },
+      preventDefault() {},
+    });
+  }
   assert(captured.some((c) => c.ev === "support_chat_open" && c.props.page === "quickstart"));
 
   // Step 3 inline GitHub OAuth redirect
@@ -272,7 +279,76 @@ assert(fs.readFileSync(path.join(__dirname, "..", "build.rs"), "utf8").includes(
   assert(!allSerialized.includes(sampleContract), "contract address must never be sent to PostHog");
   assert(!allSerialized.includes("forts3:"), "wallet address must never be sent to PostHog");
 
-  console.log("quickstart.cjs PASS (all 10 acceptance criteria verified)");
+  // WALLET-003 / PRIVACY-001: quickstart rejects untrusted github_oauth_authorize_url and scrubs orphan ?code without state
+  let orphanReplacedUrl = null;
+  let evilAssignedUrl = null;
+  const qsEls2 = {
+    "qs-faucet-status": makeEl("qs-faucet-status"),
+    "qs-faucet-address": makeEl("qs-faucet-address"),
+    "qs-faucet-btn": makeEl("qs-faucet-btn"),
+    "qs-faucet-output": makeEl("qs-faucet-output"),
+  };
+  const winEvil = {
+    location: {
+      origin: "https://fortitude.grexie.com",
+      hostname: "fortitude.grexie.com",
+      pathname: "/quickstart",
+      search: "?code=orphan_code_no_state&utm_source=aads",
+      href: "https://fortitude.grexie.com/quickstart?code=orphan_code_no_state&utm_source=aads",
+      assign: (u) => { evilAssignedUrl = u; },
+    },
+    history: { replaceState: (_s, _t, u) => { orphanReplacedUrl = u; } },
+    open() {},
+    addEventListener() {},
+  };
+  const docEvil = {
+    referrer: "",
+    getElementById: (id) => qsEls2[id] || null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+  };
+  const fetchEvil = async (url) => {
+    const p = new URL(url).pathname;
+    if (p === "/status") {
+      return { ok: true, json: async () => ({ chain_id: 4314, protocol_version: 17, shielded_only: true, finalized_height: 1700 }) };
+    }
+    if (p === "/faucet/info") {
+      return {
+        ok: true,
+        json: async () => ({
+          enabled: true,
+          chain_id: 4314,
+          verification: "github-oauth-v1",
+          github_oauth_client_id: "Ov23liQsTest",
+          github_oauth_authorize_url: "https://evil.example/login/oauth/authorize",
+        }),
+      };
+    }
+    throw new Error("unexpected fetch " + p);
+  };
+  vm.runInNewContext(qsJs, {
+    window: winEvil,
+    document: docEvil,
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    navigator: {},
+    crypto: { getRandomValues: (a) => a },
+    fetch: fetchEvil,
+    setTimeout,
+    URL,
+    URLSearchParams,
+    Date,
+    console: { error() {} },
+  });
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(orphanReplacedUrl, "/quickstart?utm_source=aads#step-3", "orphan ?code without state must be scrubbed via history.replaceState");
+  qsEls2["qs-faucet-address"].value = "forts3:" + "A".repeat(2140);
+  await qsEls2["qs-faucet-btn"].trigger("click");
+  assert.equal(evilAssignedUrl, null, "untrusted github_oauth_authorize_url must NEVER be navigated to");
+  assert.match(qsEls2["qs-faucet-output"].textContent, /untrusted/i);
+
+  console.log("quickstart.cjs PASS (all 10 acceptance criteria + OAuth redirect/scrub security verified)");
 })().catch((err) => {
   console.error(err);
   process.exitCode = 1;

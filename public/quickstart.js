@@ -162,41 +162,41 @@
     "linux-amd64": {
       label: "bash (Linux x86_64)",
       cmd: `mkdir -p fortitude-quickstart && cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/fortitude-v0.9.2-linux-amd64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-linux-amd64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
 grep linux-amd64 SHA256SUMS.txt | sha256sum -c
-tar xzf fortitude-v0.9.2-linux-amd64.tar.gz
-export PATH="$PWD/fortitude-v0.9.2-linux-amd64:$PATH"
+tar xzf fortitude-v0.9.3-linux-amd64.tar.gz
+export PATH="$PWD/fortitude-v0.9.3-linux-amd64:$PATH"
 fort --version && forc --version`,
-      expected: `fortitude-v0.9.2-linux-amd64.tar.gz: OK
-fort 0.9.2
-forc 0.9.2`,
+      expected: `fortitude-v0.9.3-linux-amd64.tar.gz: OK
+fort 0.9.3
+forc 0.9.3`,
     },
     "linux-arm64": {
       label: "bash (Linux arm64)",
       cmd: `mkdir -p fortitude-quickstart && cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/fortitude-v0.9.2-linux-arm64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-linux-arm64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
 grep linux-arm64 SHA256SUMS.txt | sha256sum -c
-tar xzf fortitude-v0.9.2-linux-arm64.tar.gz
-export PATH="$PWD/fortitude-v0.9.2-linux-arm64:$PATH"
+tar xzf fortitude-v0.9.3-linux-arm64.tar.gz
+export PATH="$PWD/fortitude-v0.9.3-linux-arm64:$PATH"
 fort --version && forc --version`,
-      expected: `fortitude-v0.9.2-linux-arm64.tar.gz: OK
-fort 0.9.2
-forc 0.9.2`,
+      expected: `fortitude-v0.9.3-linux-arm64.tar.gz: OK
+fort 0.9.3
+forc 0.9.3`,
     },
     "darwin-arm64": {
       label: "zsh (macOS Apple silicon)",
       cmd: `mkdir -p fortitude-quickstart && cd fortitude-quickstart
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/fortitude-v0.9.2-darwin-arm64.tar.gz
-curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.2/SHA256SUMS.txt
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/fortitude-v0.9.3-darwin-arm64.tar.gz
+curl -LO https://github.com/grexie/fortitude/releases/download/v0.9.3/SHA256SUMS.txt
 grep darwin-arm64 SHA256SUMS.txt | shasum -a 256 -c
-tar xzf fortitude-v0.9.2-darwin-arm64.tar.gz
-export PATH="$PWD/fortitude-v0.9.2-darwin-arm64:$PATH"
+tar xzf fortitude-v0.9.3-darwin-arm64.tar.gz
+export PATH="$PWD/fortitude-v0.9.3-darwin-arm64:$PATH"
 fort --version && forc --version`,
-      expected: `fortitude-v0.9.2-darwin-arm64.tar.gz: OK
-fort 0.9.2
-forc 0.9.2`,
+      expected: `fortitude-v0.9.3-darwin-arm64.tar.gz: OK
+fort 0.9.3
+forc 0.9.3`,
     },
   };
 
@@ -404,8 +404,11 @@ forc 0.9.2`,
     const oauthState = params.get("state");
     const oauthError = params.get("error");
 
-    if (oauthError) {
+    if (oauthError || oauthCode || oauthState) {
       cleanOAuthParamsFromUrl();
+    }
+
+    if (oauthError) {
       try {
         sessionStorage.removeItem(OAUTH_STORAGE_KEY);
       } catch (_) {}
@@ -413,8 +416,12 @@ forc 0.9.2`,
     }
 
     let pendingOAuth = null;
-    if (oauthCode && oauthState) {
-      cleanOAuthParamsFromUrl();
+    if (oauthCode && !oauthState && !oauthError) {
+      try {
+        sessionStorage.removeItem(OAUTH_STORAGE_KEY);
+      } catch (_) {}
+      faucetOut.textContent = "GitHub login state was missing. Click the button to try again.";
+    } else if (oauthCode && oauthState) {
       try {
         const raw = sessionStorage.getItem(OAUTH_STORAGE_KEY);
         sessionStorage.removeItem(OAUTH_STORAGE_KEY);
@@ -493,6 +500,22 @@ forc 0.9.2`,
         faucetOut.textContent = "Paste your full 2,147-character forts3: shielded receiving address from step 2.";
         return;
       }
+      let parsedAuthUrl;
+      try {
+        parsedAuthUrl = new URL(faucetConfig.github_oauth_authorize_url || "https://github.com/login/oauth/authorize");
+      } catch (_) {
+        faucetOut.textContent = "Invalid GitHub OAuth authorize URL from faucet RPC.";
+        return;
+      }
+      if (
+        parsedAuthUrl.origin !== "https://github.com" ||
+        parsedAuthUrl.pathname !== "/login/oauth/authorize" ||
+        parsedAuthUrl.username ||
+        parsedAuthUrl.password
+      ) {
+        faucetOut.textContent = "Refused untrusted GitHub OAuth redirect URL from faucet RPC.";
+        return;
+      }
       const state = randomStateHex();
       const redirectUri = canonicalQuickstartRedirectUri();
       try {
@@ -510,7 +533,7 @@ forc 0.9.2`,
         faucetOut.textContent = "Session storage is required for GitHub sign-in. Enable storage or use /engineering/faucet/.";
         return;
       }
-      const authUrl = new URL(faucetConfig.github_oauth_authorize_url || "https://github.com/login/oauth/authorize");
+      const authUrl = new URL("https://github.com/login/oauth/authorize");
       authUrl.searchParams.set("client_id", faucetConfig.github_oauth_client_id);
       authUrl.searchParams.set("redirect_uri", redirectUri);
       authUrl.searchParams.set("state", state);

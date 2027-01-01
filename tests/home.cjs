@@ -14,7 +14,7 @@ async function check(route, file, type, { cacheRegex = /no-store/, dynamicBlog =
     assert.match(response.headers.get("cache-control"), cacheRegex, route);
     assert.match(response.headers.get("content-security-policy"), /script-src 'self'/);
     assert.ok(response.headers.get("permissions-policy"), `${route} missing Permissions-Policy`);
-    assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
+    assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin-allow-popups");
     const body = await response.text();
     if (method === "HEAD") {
       assert.equal(body, "", route);
@@ -116,7 +116,8 @@ function controls() {
   await check("/home.js", "home.js", "application/javascript");
   await check("/home.css", "home.css", "text/css");
   const home = source("index.html");
-  assert.doesNotMatch(home, /src="\/app\.|19,787|19\.8k|private sale/i);
+  assert.doesNotMatch(home, /src="\/app\.|19,787|19\.8k|private sale|GitHub gist|public gist/i);
+  assert.match(home, /sign in with GitHub/i);
   assert.match(home, /Test FORT is free and has no cash value/);
   assert.match(home, /quantum computer/i);
   assert.match(home, /independent security review/i);

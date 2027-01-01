@@ -437,16 +437,25 @@
     const code = params.get("code");
     const state = params.get("state");
     const err = params.get("error");
-    if (err) {
+    if (err || code || state) {
       scrubOAuthUrl();
+    }
+    if (err) {
       try {
         sessionStorage.removeItem(OAUTH_STATE_KEY);
       } catch {}
       faucetOutEl.textContent = "GitHub sign-in was cancelled. No transfer requested.";
       return;
     }
-    if (!code || !state) return;
-    scrubOAuthUrl();
+    if (!code || !state) {
+      if (code) {
+        try {
+          sessionStorage.removeItem(OAUTH_STATE_KEY);
+        } catch {}
+        faucetOutEl.textContent = "GitHub login state was missing. Please sign in again.";
+      }
+      return;
+    }
     try {
       const raw = sessionStorage.getItem(OAUTH_STATE_KEY);
       sessionStorage.removeItem(OAUTH_STATE_KEY);
@@ -574,6 +583,24 @@
         : "Enter your 64-character hexadecimal tFRC20 holder tag.";
       return;
     }
+    let parsedAuthUrl;
+    try {
+      parsedAuthUrl = new URL(
+        faucetInfo.github_oauth_authorize_url || "https://github.com/login/oauth/authorize"
+      );
+    } catch {
+      faucetOutEl.textContent = "Invalid GitHub OAuth authorize URL from faucet RPC.";
+      return;
+    }
+    if (
+      parsedAuthUrl.origin !== "https://github.com" ||
+      parsedAuthUrl.pathname !== "/login/oauth/authorize" ||
+      parsedAuthUrl.username ||
+      parsedAuthUrl.password
+    ) {
+      faucetOutEl.textContent = "Refused untrusted GitHub OAuth redirect URL from faucet RPC.";
+      return;
+    }
     const state = randomStateHex();
     const redirectUri = canonicalRedirectUri();
     try {
@@ -585,9 +612,7 @@
       faucetOutEl.textContent = "Session storage is required for GitHub login.";
       return;
     }
-    const authUrl = new URL(
-      faucetInfo.github_oauth_authorize_url || "https://github.com/login/oauth/authorize"
-    );
+    const authUrl = new URL("https://github.com/login/oauth/authorize");
     authUrl.searchParams.set("client_id", faucetInfo.github_oauth_client_id);
     authUrl.searchParams.set("redirect_uri", redirectUri);
     authUrl.searchParams.set("state", state);

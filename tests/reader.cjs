@@ -140,6 +140,12 @@ function assertSocialMeta(html, label) {
   assert.match(witIdx.headers.get("content-type"), /^text\/html/);
   const witHtml = await witIdx.text();
   assert.ok(witHtml.includes("/wit/contract.wit") && witHtml.includes("chain-state.wit"), "/wit/ must list WIT contracts");
+  assert.ok(witHtml.includes('/reader.css?v=10'), "/wit/ must use standardized /reader.css?v=10");
+
+  const qsRes = await fetch(origin + "/quickstart", { headers: { accept: browser } });
+  assert.equal(qsRes.status, 200);
+  const qsHtml = await qsRes.text();
+  assert.ok(qsHtml.includes("https://fortscan.grexie.com/testnet-maranaia/contract/"), "/quickstart must include /testnet-maranaia/ in Fortscan contract URL");
 
   const svgRes = await fetch(origin + "/tokens/tfrc20.svg");
   assert.equal(svgRes.status, 200);
@@ -148,11 +154,13 @@ function assertSocialMeta(html, label) {
   const homeCsp = (await fetch(origin + "/")).headers.get("content-security-policy") || "";
   assert.ok(!homeCsp.includes("rpc.testnet.fortitude.grexie.com"), "Grok NETWORK-001: stale rpc.testnet.fortitude.grexie.com must not appear in CSP");
   assert.ok(homeCsp.includes("rpc.testnet-maranaia.fortitude.grexie.com"));
-  assert.ok(homeCsp.includes("script-src 'self' https://p.grexie.com;"), "CSP must allow https://p.grexie.com in script-src");
+  assert.ok(homeCsp.includes("style-src 'self' https://hello.grexie.com;"), "CSP must allow https://hello.grexie.com in style-src");
+  assert.ok(homeCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com;"), "CSP must allow https://p.grexie.com and https://hello.grexie.com in script-src");
   assert.ok(homeCsp.includes("https://p.grexie.com"), "CSP must allow https://p.grexie.com in connect-src");
+  assert.ok(homeCsp.includes("https://hello.grexie.com") && homeCsp.includes("wss://hello.grexie.com"), "CSP must allow https://hello.grexie.com and wss://hello.grexie.com in connect-src");
   assert.ok(homeCsp.includes("worker-src 'self' blob:;"), "CSP must allow worker-src 'self' blob: for opt-in replay worker");
   assert.ok(!homeCsp.includes("us.i.posthog.com") && !homeCsp.includes("us-assets.i.posthog.com"), "CSP must not allow direct PostHog domains");
-  assert.ok(!homeCsp.includes("unsafe-inline") && !homeCsp.includes("script-src 'self' https://p.grexie.com blob:"), "CSP must disallow unsafe-inline and blob: in script-src");
+  assert.ok(!homeCsp.includes("unsafe-inline") && !homeCsp.includes("script-src 'self' https://p.grexie.com https://hello.grexie.com blob:"), "CSP must disallow unsafe-inline and blob: in script-src");
 
   const cgRes = await fetch(origin + "/console-guard.js");
   assert.equal(cgRes.status, 200);
