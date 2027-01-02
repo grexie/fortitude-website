@@ -61,7 +61,7 @@ forc abi Counter.for
 - [FIP-4.md](/specs/FIP-4.md) — Canonical ABI wire encoding and selector derivation
 - [FIP-114.md](/specs/FIP-114.md) — Recursive STARKs, Level 2 `circuit` blocks, and Level 3 cross-contract composability
 - [FIP-115.md](/specs/FIP-115.md) — Host-enforced shielded contract custody (Mode A & Mode B)
-- [FIP-101.md](/specs/FIP-101.md) & [FIP-116.md](/specs/FIP-116.md) — 5-pool `40M` DAO v2 genesis vesting (`15M/6M/7M/2M` + `10M` Grexie) & transparent `FORT101V` DAO vesting auto-claim
+- [FIP-101.md](/specs/FIP-101.md), [FIP-116.md](/specs/FIP-116.md), [FIP-119.md](/specs/FIP-119.md), & [FIP-120.md](/specs/FIP-120.md) — `40M` genesis allocation (`27.9M` 4-pool Grants DAO + `2.1M` Fortitude Bounty + `8M` Grexie Dev + `500K` Liquidity Pool + `500K` Advisory + `1M` Investor) & transparent `FORT101V` DAO vesting auto-claim
 - [FIP-117.md](/specs/FIP-117.md) — Native deferred execution (`defer(...)`, reserved consensus slots, V16 hardening, and defer-context-only opcodes)
 - [RPC Reference](/rpc/) — Deploying, calling, and inspecting contracts via Fortitude RPC
 - [Fortitude Agent Skill](/skill/SKILL.md) — Ecosystem skill directory (Fortscan, Honeypot, Grants MCP), testnet faucet assistance, and Forlica agent auditing guidelines

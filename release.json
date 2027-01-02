@@ -5,5 +5,11 @@
   "handoff_ref": "FORT-4314-v0.9.5-R1",
   "s3_archive_prefix": "testnet-maranaia",
   "s3_archive_bucket": "testnet-maranaia",
-  "testnet_codename": "Maranaia"
+  "testnet_codename": "Maranaia",
+  "genesis_hash": "c75bd28546165c461e1d2d49f44cfd314a4e84cbd72f27852d20c3012bd5f5c7",
+  "allocations_root": "4f415fce0b83400ea5f98136779969e00de39e0bc4a63133177c9ebaf0995dc8",
+  "plonky3_recursion_revision": "7011097ca120f730aebb9ce04b5347cd0a853a29",
+  "solid_revision": "940b6d34527acfe08df7a54271620bee0c251a65",
+  "fort_zk_wasm_sha256": "4c2f15c523508dffb59af3c3183c78d28ec56125d8eb0b1569d94ee49fc6c0ec",
+  "fort_zk_wasm_bytes": 1999242
 }

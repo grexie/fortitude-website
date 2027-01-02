@@ -86,10 +86,10 @@
       <div class="grid-3">
         <article class="dark-feature reveal">
           <div class="df-badge">ZK-STARK &amp; Privacy</div>
-          <h3>Hardened v0.9.0 KoalaBear FRI STARKs</h3>
+          <h3>Hardened v0.9.5 KoalaBear FRI STARKs</h3>
           <ul>
             <li>Plonky3 FRI STARK (31-bit KoalaBear + Poseidon2-16, <code>p3-security</code> CI-gated honest LogUp + <code>4*log2(p) = 123.9547</code> union-sum gate: <strong><code>110.92</code> bits proven Johnson LDR / <code>114.97</code> bits conjectured</strong> single-leaf at <code>q = 54</code>; recursive stages <code>L1_BIN</code>/<code>L1_QUAT</code>/<code>L2_QUAT</code>/<code>L3_BIN</code>/<code>OutConfig</code> yielding <strong><code>100.39</code> bits proven / <code>104.75</code> bits conjectured</strong> <code>Batch1024</code> composite union sum against immutable <code>104.97b</code> ceiling; <code>248</code>-bit digests = <code>82.6</code>-bit quantum BHT collision, portable <code>ChaCha12Rng</code>)</li>
-            <li>Zero trusted setup; <code>HidingFriPcs</code> + 124-bit Merkle salts; Protocol V17 wallet leaves (<code>log_blowup=4, q=54, query_pow=18, commit_pow=16, batch_pow=20, ood_pow=12, &lt;= 256 KiB</code>), standalone AIRs (<code>FTL2PF02</code> / <code>FTCSTY01</code> / <code>FTSEAL03</code>: <code>&lt;= 256 KiB</code>), and recursive / outer BLAKE3 seals (<code>q=65</code> recursive / V17 stages <code>L1_BIN</code>–<code>L3_BIN</code> &amp; <code>OutConfig</code> with <code>log_blowup=4, q=52, query_pow=18, commit_pow=16, batch_pow=24, ood_pow=14, lookup_proof_of_work_bits=14</code>)</li>
+            <li>Zero trusted setup; <code>HidingFriPcs</code> + 124-bit Merkle salts; Protocol V18 wallet leaves (<code>log_blowup=4, q=54, query_pow=18, commit_pow=16, batch_pow=20, ood_pow=12, &lt;= 256 KiB</code>), standalone AIRs (<code>FTL2PF02</code> / <code>FTCSTY01</code> / <code>FTSEAL03</code>: <code>&lt;= 256 KiB</code>), and recursive / outer BLAKE3 seals (<code>q=65</code> recursive / V17–V18 stages <code>L1_BIN</code>–<code>L3_BIN</code> &amp; <code>OutConfig</code> with <code>log_blowup=4, q=52, query_pow=18, commit_pow=16, batch_pow=24, ood_pow=14, lookup_proof_of_work_bits=14</code>)</li>
             <li>Client-side browser Wasm L1 &amp; L2 proving (<code>fort_zk.wasm</code> SHA-256 pinned in <code>specs/FIXTURES.json</code>), bulk <code>/notes</code> local sync with <code>computeLocalNoteMerklePath()</code> in Honeypot, &amp; checksummed <code>forts3:</code> (<code>ML-KEM-1024</code>) addresses</li>
             <li>Zero-address-exposure private contracts via <code>FIP-114</code> Level 2 <code>FTL2ST02</code> automatic <code>(chain_id, this.address)</code> domain binding</li>
           </ul>
@@ -186,16 +186,16 @@
           <ul>
             <li><strong>Wired in <code>v0.9.5</code> / Observation on Chain <code>4314</code>:</strong> 11-layer DRG+Feistel <code>KoalaSdrSealAir</code> (<code>FTSEAL03</code>, <code>&gt;= 176</code> samples), all 11 <code>SystemTxAction</code> epoch transitions, <code>FIP-108</code>/<code>113</code> <code>FIP108B2</code> archive &amp; <code>PoR</code>, <code>FIP-102</code>/<code>109</code>–<code>112</code> storage-weighted BFT (<code>10%</code> per-validator-key cap) &amp; 5-pillar emissions, and <code>FIP-101</code>/<code>116</code>/<code>119</code>/<code>120</code> <code>40M</code> genesis (<code>27.9M</code> 4-pool DAO + <code>2.1M</code> Bug Bounty + <code>8M</code> Grexie Dev w/ <code>350K</code> Block-0 + <code>500K</code> Liquidity + <code>500K</code> Advisory + <code>1M</code> Investor)</li>
             <li><strong>Application-layer reference contracts:</strong> <a href="/specs/FRC-134.md"><code>FRC-134</code> v2</a> (<code>0xb198c790</code>) settlement, <a href="/specs/FRC-135.md"><code>FRC-135</code></a> alias registry, and <code>FRC-34/734/3455/2634/4634</code> v2 private token/vault standards</li>
-            <li><strong>Explicit boundary before <code>v1.0.0</code>:</strong> Storage rewards, penalties, storage-weighted committee rotation, and private commit-reveal DAO voting (<code>v1.0.0</code> target; <code>v0.9.0</code> uses visible ballots) remain gated until external audit verification</li>
+            <li><strong>Explicit boundary before <code>v1.0.0</code>:</strong> Storage rewards, penalties, storage-weighted committee rotation, and private commit-reveal DAO voting (<code>v1.0.0</code> target; <code>v0.9.5</code> uses visible ballots) remain gated until external audit verification</li>
           </ul>
         </div>
 
         <div class="roadmap-card reveal">
-          <div class="phase-tag phase-future">Phase 3 · v0.9.0 Audit &amp; Remediations to v1.0.0 Mainnet</div>
-          <h3>External Audits, Fresh v0.9.0 Benchmarks &amp; Chain 4134 Genesis</h3>
+          <div class="phase-tag phase-future">Phase 3 · v0.9.5 Audit &amp; Remediations to v1.0.0 Mainnet</div>
+          <h3>External Audits, Fresh v0.9.5 Benchmarks &amp; Chain 4134 Genesis</h3>
           <ul>
-            <li><strong><code>v0.9.0</code> (Audit, Benchmarks &amp; Remediations Only):</strong> Zero new FIPs or FRCs—dedicated to independent third-party audits of <code>fort-zk</code> AIR constraints &amp; FRI soundness, <code>fort-vm</code> determinism, BFT safety, <code>FIP-115</code> custody, <code>FRC-34</code>/<code>FRC-134</code>/<code>FIP-116</code> contracts, and <code>FTSEAL03</code> PoRep, plus fresh multi-host WAN &amp; 1,024-distinct-leaf benchmarks under hardened FRI parameters</li>
-            <li><strong><code>v0.9.0</code> Dress Rehearsal:</strong> Multi-operator Chain <code>4134</code> dress-rehearsal testnet &amp; end-to-end genesis cold-replay verification</li>
+            <li><strong><code>v0.9.5</code> (Audit, Benchmarks &amp; Remediations):</strong> Dedicated to independent third-party audits of <code>fort-zk</code> AIR constraints &amp; FRI soundness, <code>fort-vm</code> determinism, BFT safety, <code>FIP-115</code> custody, <code>FRC-34</code>/<code>FRC-134</code>/<code>FIP-116</code>/<code>FIP-119</code>/<code>FIP-120</code> contracts, and <code>FTSEAL03</code> PoRep, plus fresh multi-host WAN &amp; 1,024-distinct-leaf benchmarks under hardened FRI parameters</li>
+            <li><strong><code>v0.9.5</code> Dress Rehearsal:</strong> Multi-operator Chain <code>4134</code> dress-rehearsal testnet &amp; end-to-end genesis cold-replay verification</li>
             <li><strong><code>v1.0.0</code> Mainnet Genesis (Chain <code>4134</code>):</strong> Audited public mainnet launch of the remediated protocol (including private commit-reveal DAO voting and full 5-pool <code>40M</code> DAO v2 genesis vesting)</li>
           </ul>
         </div>

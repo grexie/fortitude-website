@@ -147,7 +147,7 @@
           dailyFort,
           dailyCost,
           tierDesc: `c7a.4xlarge Spot (v0.8.3 hist. baseline), ${utilPct}% load`,
-          infraSub: `${nodeCount} workers, ${utilPct}% of 26.4 TPS/node (uncalibrated v0.8.3 q=13 baseline; v0.9.0 re-bench TBD)`,
+          infraSub: `${nodeCount} workers, ${utilPct}% of 26.4 TPS/node (uncalibrated v0.8.3 q=13 baseline; v0.9.5 re-bench TBD)`,
           pillDesc: `20% Proof Network, c7a.4xlarge Spot (v0.8.3 baseline)`,
         };
       },

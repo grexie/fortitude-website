@@ -2,16 +2,16 @@
 
 This walkthrough takes you from zero to compiling, deploying, and calling a Forlica smart contract on **Fortitude Testnet Maranaia** (`Chain 4314`).
 
-## 1. Install `forc` and `fort` (`v0.9.0+`)
+## 1. Install `forc` and `fort` (`v0.9.5+`)
 
-Download the **`v0.9.0`** (or newer) release bundle from [GitHub Releases](https://github.com/grexie/fortitude/releases) — prebuilt binaries for **`linux-amd64`**, **`linux-arm64`**, and **`darwin-arm64`** verified with **`SHA256SUMS.txt`** (and container image `ghcr.io/grexie/fortitude:v0.9.0`), or build from source:
+Download the **`v0.9.5`** (or newer) release bundle from [GitHub Releases](https://github.com/grexie/fortitude/releases) — prebuilt binaries for **`linux-amd64`**, **`linux-arm64`**, and **`darwin-arm64`** verified with **`SHA256SUMS.txt`** (and container image `ghcr.io/grexie/fortitude:v0.9.5`), or build from source:
 
 ```bash
 cargo install --path crates/forc
 forc --version
 ```
 
-> **Minimum Compiler Requirement (`forc >= 0.9.0`):** Use **`forc >= 0.9.0`** for Protocol V17 semantics (`FIP-118` `ML-KEM-1024` / `forts3:` `1,813` B sealed outputs, `FIP-117` Option 1 `defer(...)` funded-from-custody 100% burn on timer expiry, and `MAX_L2_PROOF_BYTES = 262,144` B), alongside earlier `v0.8.7+` / `v0.8.9+` features: `FIP-115` `custody.emitSealedOutput(...)`, host-backed `TxOverlay`-checkpointed `tload`/`tstore` under `--storage slots`, `FTL2ST02` automatic `(chain_id, this.address)` circuit domain binding, big-endian `bytes32`/`tag32`, and exact non-power-of-2 integer widths.
+> **Minimum Compiler Requirement (`forc >= 0.9.5`):** Use **`forc >= 0.9.5`** for Protocol `V18` semantics (`128 KiB` deploy / `512 KiB` delegate-call limits, native `tag40` contract-scoped identities, `FIP-118` `ML-KEM-1024` / `forts3:` `1,813` B sealed outputs, `FIP-117` Option 1 `defer(...)` funded-from-custody 100% burn on timer expiry, and `MAX_L2_PROOF_BYTES = 262,144` B), alongside earlier `v0.8.7+` / `v0.8.9+` features: `FIP-115` `custody.emitSealedOutput(...)`, host-backed `TxOverlay`-checkpointed `tload`/`tstore` under `--storage slots`, `FTL2ST02` automatic `(chain_id, this.address)` circuit domain binding, big-endian `bytes32`/`tag32`, and exact non-power-of-2 integer widths.
 
 ## 2. Write Your First Contract
 
@@ -61,7 +61,7 @@ contract Counter {
 
 ## 3. Compile with `forc`
 
-`forc build` (`v0.9.0+`) defaults to `--storage slots` (Protocol V7–V17 on `Chain 4314` and Mainnet), targeting `solid:chain-state/slots@0.1.0` (including host-backed EIP-1153 `tload`/`tstore`), enabling receipt events, and writing a deterministic storage layout manifest (pass `--storage legacy` only when reproducing historical V6 KV layouts):
+`forc build` (`v0.9.5+`) defaults to `--storage slots` (Protocol V7–V18 on `Chain 4314` and Mainnet), targeting `solid:chain-state/slots@0.1.0` (including host-backed EIP-1153 `tload`/`tstore`), enabling receipt events, and writing a deterministic storage layout manifest (pass `--storage legacy` only when reproducing historical V6 KV layouts):
 
 ```bash
 forc build Counter.for \
@@ -138,7 +138,7 @@ curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
   -d '{"to":"fort1...","data_hex":"3f24a8de"}'
 
-# Historical view call at an earlier finalized block height (Protocol V17 Archive RPC)
+# Historical view call at an earlier finalized block height (Protocol V18 Archive RPC)
 curl -sS -X POST https://rpc.testnet-maranaia.fortitude.grexie.com/call \
   -H 'content-type: application/json' \
   -d '{"to":"fort1...","data_hex":"3f24a8de","height":500}'

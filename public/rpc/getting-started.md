@@ -12,7 +12,7 @@ curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/readyz
 curl -sS https://rpc.testnet-maranaia.fortitude.grexie.com/status | jq '{version, chain_id, protocol_version, height, finalized_height, history_synced_floor, earliest_historical_state_height}'
 ```
 
-> **Live on Maranaia (`v0.9.0` / Protocol `V17`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply`, `FIP-117` `/deferred` queue & Phase 0 receipts/logs, and `POST /prover/submit-batch` are active on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
+> **Live on Maranaia (`v0.9.5` / Protocol `V18`):** `earliest_historical_state_height`, historical `height`/`block` query filtering, `0x`-hex `/supply` (reporting `liquidity_pool_custody` & `bug_bounty_custody`), `FIP-117` `/deferred` queue & Phase 0 receipts/logs, and `POST /prover/submit-batch` are active on public Maranaia (`https://rpc.testnet-maranaia.fortitude.grexie.com`).
 
 ## 2. JSON-RPC 2.0 vs REST Conventions
 

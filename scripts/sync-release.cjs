@@ -302,6 +302,57 @@ syncTextFile("skill/SKILL.md", (src) => {
   return out;
 });
 
+syncTextFile("quickstart/index.html", (src) => {
+  let out = src;
+  out = replaceRequired(
+    out,
+    "quickstart node badge",
+    new RegExp(`<li>Node ${semverPattern}<\\/li>`),
+    `<li>Node ${ver}</li>`
+  );
+  out = replaceRequired(
+    out,
+    "quickstart download url",
+    new RegExp(`releases\\/download\\/${semverPattern}\\/fortitude-${semverPattern}-`, "g"),
+    `releases/download/${ver}/fortitude-${ver}-`
+  );
+  out = replaceRequired(
+    out,
+    "quickstart libfortitude version",
+    /libfortitude@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g,
+    `libfortitude@${release.version}`
+  );
+  return out;
+});
+
+syncTextFile("quickstart.js", (src) => {
+  let out = src;
+  out = replaceRequired(
+    out,
+    "quickstart.js download url",
+    new RegExp(`releases\\/download\\/${semverPattern}\\/fortitude-${semverPattern}-`, "g"),
+    `releases/download/${ver}/fortitude-${ver}-`
+  );
+  out = replaceRequired(
+    out,
+    "quickstart.js SHA256SUMS url",
+    new RegExp(`releases\\/download\\/${semverPattern}\\/SHA256SUMS\\.txt`, "g"),
+    `releases/download/${ver}/SHA256SUMS.txt`
+  );
+  return out;
+});
+
+// Ensure no duplicate public/release.json exists (root release.json is single source of truth).
+if (fs.existsSync(path.join(pubDir, "release.json"))) {
+  if (checkOnly) {
+    console.error("DRIFT: duplicate public/release.json must not exist (use root release.json)");
+    drift++;
+  } else {
+    fs.unlinkSync(path.join(pubDir, "release.json"));
+    console.log("Removed duplicate public/release.json");
+  }
+}
+
 syncRootFile("Cargo.toml", (src) =>
   replaceRequired(
     src,

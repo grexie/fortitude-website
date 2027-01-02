@@ -19,12 +19,12 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Fortitude v0.9.0 scale and hardware benchmarks" />
+  <meta property="og:image:alt" content="Fortitude v0.9.5 scale and hardware benchmarks" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Fortitude (FORT) v0.9.5 | Scale &amp; Hardware Benchmarks" />
   <meta name="twitter:description" content="Measured 3-continent BFT finality (1.6s p50), 42.7k single-node RPC QPS, historical v0.8.3 burst runs, and honest v0.9.0 hardened-FRI scope." />
   <meta name="twitter:image" content="https://fortitude.grexie.com/og-image.jpg" />
-  <meta name="twitter:image:alt" content="Fortitude v0.9.0 scale and hardware benchmarks" />
+  <meta name="twitter:image:alt" content="Fortitude v0.9.5 scale and hardware benchmarks" />
   <link rel="stylesheet" href="/styles.2485a3f8510a.css" />
   <link rel="stylesheet" href="/economics.css" />
   <script src="/console-guard.js"></script>
@@ -134,7 +134,7 @@
   <section id="planetary-campaigns" class="section">
     <div class="container">
       <div class="section-head reveal">
-        <div class="eyebrow">Historical v0.8.3 Burst Campaigns · Hardened v0.9.0 Re-Benchmarks Pending</div>
+        <div class="eyebrow">Historical v0.8.3 Burst Campaigns · Hardened v0.9.5 Re-Benchmarks Pending</div>
         <h2>Planetary V regional burst &amp; Chaos VII global campaign.</h2>
         <p><strong>Campaign Scope Disclosure:</strong> Planetary V and Chaos VII were executed on <code>ghcr.io/grexie/fortitude:v0.8.3</code> using <strong>pre-<code>v0.8.7</code> FRI parameters</strong> (<code>q = 13</code>, <code>commit_pow = 0</code>), pre-sealed synthetic pure-shielded batches (<code>all_pure_shielded</code> fast path), <code>FORT_VALIDATOR_COMPACT_BLOCKS=1</code>, and <code>--role full</code> direct HTTP/JSON <code>broadcast_all</code> (bypassing P2P DA gossip) with <code>WAL + synchronous=FULL</code>. They validate burst execution and Chained HotStuff pipelining, <strong>not</strong> sustained continuous WAN throughput. Fresh end-to-end WAN trials under <strong>hardened V17 FRI parameters</strong> (leaves: <code>log_blowup=4, num_queries=54, query_pow_bits=18, commit_pow_bits=16, batch_pow_bits=20, ood_pow_bits=12</code>; recursive stages <code>L1_BIN (4, 48, 14, 18, 20, 12, 10)</code>, <code>L1_QUAT (3, 76, 17, 18, 26, 14, 17)</code>, <code>L2_QUAT (3, 72, 16, 18, 26, 14, 16)</code>, <code>L3_BIN (3, 72, 16, 18, 25, 14, 15)</code>, <code>OutConfig (4, 52, 16, 18, 24, 14, 14)</code> yielding honest LogUp composite union sums of <code>Compact2</code> <code>103.27b/111.17b</code>, <code>Standard16</code> <code>101.06b/108.34b</code>, <code>Batch256</code> <code>102.36b/106.73b</code>, and <code>Batch1024</code> <code>100.39b</code> proven / <code>104.75b</code> conjectured against the <code>104.97b</code> union ceiling) are scheduled ahead of mainnet.</p>
       </div>
@@ -250,11 +250,11 @@
       <div class="horizon-grid reveal">
         <div class="horizon-card">
           <h3 class="horizon-title">Horizon 1 (Research · 0% Impl): Payment Scale <span class="horizon-badge">50,000 TPS Target</span></h3>
-          <p class="horizon-desc">Reference benchmark: VisaNet peak capacity disclosures (~65k–83k msg/sec; ~8.5k–11.3k TPS average). Reaching 50k sustained TPS would require replacing SQLite commit (actually measured at <strong><code>4.34–4.80 s</code></strong> for 64,512 tx, limiting serialized commit to <code>13.4k–14.9k TPS</code>) with a sub-400 ms NVMe LSM/log store, async receipt indexing, QUIC DA streaming, <code>10 Gbps+</code> validator NICs, <code>~17–24 TB/day</code> archive tiers, and ~470+ 64-vCPU prover nodes (plus <code>v0.9.0</code> FRI hardening headroom).</p>
+          <p class="horizon-desc">Reference benchmark: VisaNet peak capacity disclosures (~65k–83k msg/sec; ~8.5k–11.3k TPS average). Reaching 50k sustained TPS would require replacing SQLite commit (actually measured at <strong><code>4.34–4.80 s</code></strong> for 64,512 tx, limiting serialized commit to <code>13.4k–14.9k TPS</code>) with a sub-400 ms NVMe LSM/log store, async receipt indexing, QUIC DA streaming, <code>10 Gbps+</code> validator NICs, <code>~17–24 TB/day</code> archive tiers, and ~470+ 64-vCPU prover nodes (plus <code>v0.9.5</code> FRI hardening headroom).</p>
         </div>
         <div class="horizon-card">
           <h3 class="horizon-title">Horizon 2 (Research · 0% Impl): Global Retail <span class="horizon-badge">250,000 TPS Target</span></h3>
-          <p class="horizon-desc">6 tx/day across 3.6B active users. Would require 8–16 post-<code>v1.0</code> state shards, erasure-coded DA sampling, and solving open cross-shard shielded UTXO nullifier &amp; anonymity-set fragmentation research problems (none implemented in <code>v0.9.0</code>).</p>
+          <p class="horizon-desc">6 tx/day across 3.6B active users. Would require 8–16 post-<code>v1.0</code> state shards, erasure-coded DA sampling, and solving open cross-shard shielded UTXO nullifier &amp; anonymity-set fragmentation research problems (none implemented in <code>v0.9.5</code>).</p>
         </div>
         <div class="horizon-card">
           <h3 class="horizon-title">Horizon 3 (Research · 0% Impl): Machine Economy <span class="horizon-badge">1,000,000 TPS Target</span></h3>
@@ -262,7 +262,7 @@
         </div>
         <div class="horizon-card">
           <h3 class="horizon-title">Horizon 4 (Research · 0% Impl): Autonomous Mesh <span class="horizon-badge">10,000,000 TPS Target</span></h3>
-          <p class="horizon-desc">Long-term 10–20 year research concept envisioning elastic hyper-sharding, GPU/ASIC KoalaBear recursive folding, and regional finality domains (0% implemented in <code>v0.9.0</code>).</p>
+          <p class="horizon-desc">Long-term 10–20 year research concept envisioning elastic hyper-sharding, GPU/ASIC KoalaBear recursive folding, and regional finality domains (0% implemented in <code>v0.9.5</code>).</p>
         </div>
       </div>
     </div>
@@ -555,19 +555,19 @@
               <td><strong><code>c7i.4xlarge</code></strong><br /><small>8 cores / 16 threads</small></td>
               <td>Intel Xeon Sapphire Rapids<br /><small><code>x86_64 AVX-512</code></small></td>
               <td><strong>44.9 TPS</strong> <small>(16-leaf hot cache)</small></td>
-              <td><em>Pending <code>v0.9.0</code> full-batch run</em></td>
+              <td><em>Pending <code>v0.9.5</code> full-batch run</em></td>
               <td><strong>1.95 ms</strong> <small>(warm cache)</small></td>
               <td>537 MiB / ~4.5 GiB</td>
-              <td><em>Pending <code>v0.9.0</code> full-batch run</em></td>
+              <td><em>Pending <code>v0.9.5</code> full-batch run</em></td>
             </tr>
             <tr>
               <td><strong><code>c8g.4xlarge</code></strong><br /><small>16 ARMv9 cores</small></td>
               <td>AWS Graviton4<br /><small><code>aarch64 NEON</code></small></td>
               <td><strong>35.7 TPS</strong> <small>(16-leaf hot cache)</small></td>
-              <td><em>Pending <code>v0.9.0</code> full-batch run</em></td>
+              <td><em>Pending <code>v0.9.5</code> full-batch run</em></td>
               <td><strong>2.81 ms</strong> <small>(warm cache)</small></td>
               <td>563 MiB / ~4.5 GiB</td>
-              <td><em>Pending <code>v0.9.0</code> full-batch run</em></td>
+              <td><em>Pending <code>v0.9.5</code> full-batch run</em></td>
             </tr>
           </tbody>
         </table>
@@ -703,7 +703,7 @@
         <ul class="caveats-list">
           <li><strong>Cross-architecture determinism &amp; hardened V17 FRI parameters:</strong> Outer BLAKE3 batch seals produce bit-identical proofs across AMD AVX-512, Intel AVX-512, and AWS Graviton4 NEON using portable ChaCha12 RNG. Hardened <code>v0.9.0</code> V17 FRI parameters enforce honest LogUp + <code>4*log2(p)=123.9547</code> composite union-sum soundness: <strong><code>110.92</code> bits proven / <code>114.97</code> bits conjectured</strong> single-leaf <code>FortV05KoalaAir</code> (<code>log_blowup=4, q=54, query_pow=18, commit_pow=16, batch_pow=20, ood_pow=12</code>), standalone AIRs (<code>CustodyTransformAir</code> <code>112.14b/116.03b</code>, <code>KoalaSdrSealAir</code> <code>108.32b/115.36b</code>, <code>Fip114L2Air(2048)</code> <code>108.26b/115.03b</code>), and recursive stages <code>L1_BIN (4,48,14,18,20,12,10)</code>, <code>L1_QUAT (3,76,17,18,26,14,17)</code>, <code>L2_QUAT (3,72,16,18,26,14,16)</code>, <code>L3_BIN (3,72,16,18,25,14,15)</code>, <code>OutConfig (4,52,16,18,24,14,14)</code> yielding <code>Compact2</code> <code>103.27b/111.17b</code>, <code>Standard16</code> <code>101.06b/108.34b</code>, <code>Batch256</code> <code>102.36b/106.73b</code>, and <code>Batch1024</code> <strong><code>100.39b</code> proven / <code>104.75b</code> conjectured</strong> (immutable ceiling <code>104.97b</code>), increasing proof sizes and proving work (~2×–4×) relative to historical <code>v0.8.3</code> <code>q=13</code> runs; fresh 1,024-distinct-leaf and sustained WAN benchmarks will be published ahead of mainnet.</li>
           <li><strong>Current testnet vs. batched archive:</strong> Live Maranaia Testnet (Chain <code>4314</code>) verifies individual shielded wallet leaves directly while Proof Network batch sealing is soak-tested.</li>
-          <li><strong>Audit status:</strong> Hardware rows are initial launch planning targets rather than audited mainnet minimums. Independent cryptographic, consensus, and protocol audits are scheduled for <code>v0.9.0</code> prior to <code>v1.0.0</code> mainnet launch.</li>
+          <li><strong>Audit status:</strong> Hardware rows are initial launch planning targets rather than audited mainnet minimums. Independent cryptographic, consensus, and protocol audits are scheduled for <code>v0.9.5</code> prior to <code>v1.0.0</code> mainnet launch.</li>
         </ul>
       </div>
     </div>
